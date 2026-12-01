@@ -77,10 +77,12 @@ a:focus-visible, button:focus-visible {
 .start .inhalt { display: grid; grid-template-columns: 1.3fr 1fr; gap: 48px; align-items: center; }
 .start .inhalt > * { min-width: 0; }
 .start .unter { font-size: 20px; color: var(--text-leise); }
+/* Rahmen um das Startfoto: das Foto füllt ihn ohne Innenabstand (Verhältnis 3:2, nichts wird beschnitten) */
 .start-flaeche {
   background: var(--weiss); border: 1px solid var(--rand); border-radius: 12px;
-  padding: 32px; display: flex; justify-content: center; align-items: center; min-height: 240px;
+  padding: 0; overflow: hidden;
 }
+.start-flaeche img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; }
 
 /* Buttons */
 .button {
@@ -102,7 +104,12 @@ a:focus-visible, button:focus-visible {
   aspect-ratio: 4 / 3; background: var(--papier); border-radius: 8px;
   display: flex; align-items: center; justify-content: center; margin-bottom: 20px;
 }
-.bild svg { width: 55%; height: auto; }
+/* Produktfotos (4:3): füllen den Rahmen .bild vollständig, nichts wird beschnitten */
+.bild img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
+.bild-figur { margin: 0; }                      /* Standardrand von <figure> entfernen */
+.bild-figur .bild { margin-bottom: 0; }
+/* Hinweis unter dem Bild: dezent, aber gut lesbar (Kontrast ca. 7,6 : 1) */
+.ki-hinweis { font-size: 14px; line-height: 1.4; color: var(--text-leise); margin: 8px 0 20px; }
 .karte p { flex-grow: 1; }
 .preis { font-size: 26px; font-weight: 800; color: var(--text); margin: 0; }
 .preis-hinweis { font-size: 14px; color: var(--text-leise); margin: 0 0 16px; }
@@ -120,7 +127,7 @@ a:focus-visible, button:focus-visible {
 .detail { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
 .detail > * { min-width: 0; }
 .detail .bild { margin-bottom: 0; }
-.detail .bild svg { width: 60%; }
+.detail .ki-hinweis { margin-bottom: 0; }
 .detail .preis { margin-top: 8px; }
 .detail .preis-hinweis { margin-bottom: 24px; }
 .demo-hinweis-klein { font-size: 14px; color: var(--text-leise); margin: 12px 0 0; }
@@ -223,4 +230,19 @@ button.button, .button-zweit { font-family: inherit; }
   .js .nav { order: 4; flex-basis: 100%; display: none; }   /* zugeklappt */
   .js.nav-offen .nav { display: block; }                    /* aufgeklappt */
   .js .nav ul { flex-direction: column; gap: 0; }
+}
+
+/* Bildnachweis (website/bildnachweis.html): Vorschau mit echtem Seitenverhältnis, daneben die Angaben */
+.nachweis { display: grid; grid-template-columns: 240px 1fr; gap: 24px 32px; align-items: start; margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--rand); }
+.nachweis > * { min-width: 0; }
+.nachweis-bild { margin: 0; }
+.nachweis-bild img { display: block; width: 100%; height: auto; border: 1px solid var(--rand); border-radius: 8px; }
+.nachweis h2 { font-size: 22px; }
+.nachweis-daten { margin: 0; }
+.nachweis-daten dt { font-weight: 600; color: var(--haupt); }
+.nachweis-daten dd { margin: 0 0 12px; }
+.nachweis-daten a, .versand-box a { display: inline-block; padding: 2px 0; min-height: 24px; }
+@media (max-width: 800px) {
+  .nachweis { grid-template-columns: 1fr; gap: 16px; }
+  .nachweis-bild { max-width: 240px; }
 }

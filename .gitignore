@@ -25,3 +25,12 @@ Thumbs.db
 *~
 .vscode/
 .idea/
+
+# ===== Unbearbeitete Originalbilder: bleiben lokal, nicht ins Repository =====
+# Nur die optimierten Bilder in website/bilder/ werden gesichert.
+bilder-original/
+
+# ===== Nur lokal: interne Dokumentation und Arbeitsdatei =====
+# Die öffentliche Bilddokumentation ist website/bildnachweis.html.
+/bildliste.md
+/AGENTS.md

@@ -6,7 +6,7 @@
 - Ich soll jede Lösung selbst verstehen und präsentieren können. Unterstütze und erkläre, statt Lösungen ohne Verständnis zu liefern.
 
 ## Zielgruppe und Positionierung
-- Private Heimwerker, vor allem Gelegenheits-Heimwerker und Einsteiger.
+- Private Heimwerker: Einsteiger, Gelegenheits-Heimwerker und kreative Selbermacher.
 - Leitsatz: „Alles, was du für dein Projekt brauchst – easy erklärt, easy gemacht."
 
 ## Startprodukte und Preise (fiktiv)
@@ -51,14 +51,26 @@
 - Beispiele in Commits und Dateien nur mit erfundenen Testdaten.
 
 ## Projektstruktur und Regeln für die Website
-- `website/index.html` = Inhalt und Struktur (inkl. Inline-SVG-Symbole)
+- `website/index.html` = Inhalt und Struktur
 - `website/css/style.css` = Gestaltung (Farbvariablen, Layout, Media Queries)
 - `website/produkte/` = eine Detailseite pro Produkt (siehe Abschnitt „Mehrseitige Website“)
 - `website/warenkorb.html` = Warenkorbseite (siehe Abschnitt „Warenkorb“)
+- `website/bildnachweis.html` = öffentliche Bildnachweisseite (siehe Abschnitt „Bilder“)
+- `website/bilder/` = optimierte Bilder der Website (WebP)
 - `website/js/app.js` = Verhalten (mobiles Menü und Warenkorb)
 - `website/fonts/` = lokale Schriften mit Lizenzen (aktuell nur eine README, es werden Systemschriften genutzt)
+- `bildliste.md` = interne Bilddokumentation (Herkunft, Lizenz, Bearbeitung, Prüfung). Sie liegt ausschließlich lokal, steht in der `.gitignore` und wird nicht im öffentlichen Repository veröffentlicht.
+- `bilder-original/` = Originale und Lizenznachweise, nur lokal, nicht in Git
+- `scripts/bilder-optimieren.py` = Skript zur Bildoptimierung
+- `TODO.md` = Ideen für spätere Verbesserungen (nichts davon ohne meine Freigabe umsetzen)
 - `_sicherung/` = Sicherungskopie des Stands vor dem Umbau
-- Es werden keine externen Ressourcen geladen (keine Google Fonts, CDNs, externe Skripte, Bilder oder Icons).
+- Es werden keine externen Ressourcen geladen (keine Google Fonts, CDNs, externe Skripte, Bilder oder Icons von fremden Servern). Bilder liegen lokal in `website/bilder/`. Verlinkungen auf fremde Seiten (zum Beispiel Quellen- und Lizenzlinks im Bildnachweis) sind erlaubt, laden aber nichts nach.
+- SVG bleibt für geeignete Icons und Grafiken erlaubt (Inline-SVG im HTML). Produktbilder sind keine SVG-Illustrationen mehr, sondern Fotos (siehe „Bilder“).
+- **Barrierefreiheit von Grafiken und Bildern (vier Fälle):**
+  - Rein dekorative SVG-Grafiken: `aria-hidden="true"`.
+  - Rein dekorative `<img>`-Elemente: leeres Alternativattribut `alt=""` (das Attribut muss vorhanden sein).
+  - Inhaltlich relevante Bilder (`<img>`): aussagekräftiger Alternativtext.
+  - Inhaltlich relevante SVG-Grafiken: geeignete zugängliche Beschreibung, zum Beispiel `role="img"` mit `aria-label` oder ein `<title>`.
 - Bei 320 px Breite darf kein seitliches Scrollen entstehen.
 - Tippflächen sind mindestens 24 × 24 CSS-Pixel groß.
 - Ohne JavaScript bleibt die Navigation immer sichtbar.
@@ -68,16 +80,16 @@
 - Jedes Produkt hat genau eine Detailseite in `website/produkte/`.
 - Dateinamen nur mit Kleinbuchstaben und Bindestrichen, Umlaute und ß ausgeschrieben (ü → ue), z. B. `akkuschrauber-w24-compact-18v.html`.
 - Relative Pfade: Startseite nutzt `css/style.css`, `js/app.js` und `produkte/<datei>.html`. Produktseiten nutzen `../css/style.css`, `../js/app.js` und `../index.html`. Keine absoluten Pfade, keine externen Ressourcen.
-- Kopfzeile, Navigation, Demo-Streifen und Fußzeile sind auf allen Seiten gleich. Wird eine davon geändert, werden alle Seiten angepasst. Navigationslinks zeigen immer auf `index.html#…` (bzw. `../index.html#…`).
+- Kopfzeile, Navigation, Demo-Streifen und Fußzeile sind auf allen Seiten gleich. Wird eine davon geändert, werden alle Seiten angepasst. Navigationslinks zeigen immer auf `index.html#…` (bzw. `../index.html#…`). Die Fußzeile enthält auf jeder Seite den Link „Bildnachweis“ (`bildnachweis.html` bzw. `../bildnachweis.html`), auf der Bildnachweisseite selbst mit `aria-current="page"`.
 - Alle Seiten verwenden dieselbe `style.css` und `app.js`. Neue Stile werden nur ergänzt, bestehende nicht ohne Grund geändert.
 - Produktdaten stehen direkt im HTML (keine Datenbank, kein JSON, kein Skript).
 - Produktname, Bild und Preis müssen auf Startseite und Detailseite übereinstimmen. Änderungen nur nach meiner Freigabe.
-- Jede Produktillustration (Startseite und Detailseite) hat einen aussagekräftigen Alternativtext (`role="img"` mit `aria-label`).
+- Jedes Produktbild (Startseite und Detailseite) ist ein `<img>` mit aussagekräftigem Alternativtext (`alt`). Details stehen im Abschnitt „Bilder (Regeln)“.
 - Preise haben immer den Hinweis „inkl. MwSt., zzgl. Versand“.
 - Versand, Lieferzeit und Rückgabe sind fiktiv und auf allen Produktseiten gleich: Versand pauschal 4,90 €, ab 50,00 € Warenwert kostenlos; Lieferzeit 2–4 Werktage; Rückgabe innerhalb von 14 Tagen ab Erhalt.
 - Alle Produktdetailseiten enthalten dieselbe Breadcrumb-Navigation (`<nav class="brotkrumen" aria-label="Brotkrumen">` mit `<ol>`), direkt unter der Kopfzeile und über den Produktinformationen: Startseite (`../index.html`) › Produkte (`../index.html#produkte`) › aktueller Produktname. Der aktuelle Name ist kein Link, sondern `aria-current="page"`. Bei neuen Produktseiten wird sie mit angelegt. Es gibt nur eine Breadcrumb pro Seite.
 - Jede Produktseite hat Rücklinks zur Produktübersicht (`../index.html#produkte`).
-- Neue Produkte: Karte auf der Startseite (mit „Zum Produkt“ und „In den Warenkorb“), neue Detailseite nach dem Muster der bestehenden Seiten und diese Regeln.
+- Neue Produkte: Karte auf der Startseite (mit „Zum Produkt“ und „In den Warenkorb“), neue Detailseite nach dem Muster der bestehenden Seiten und diese Regeln. Dazu gehören ein Produktbild nach den Bildregeln sowie die Aktualisierung von `bildliste.md` und `bildnachweis.html`.
 
 ## Warenkorb (Regeln)
 - Der Warenkorb ist eine Demo: keine echten Bestellungen, keine Zahlung, keine persönlichen Daten, keine Eingabefelder dafür.
@@ -92,3 +104,18 @@
 - Änderungen (Hinzufügen, Menge, Entfernen) werden sichtbar und per `role="status"` angesagt. Der Fokus geht nach dem Neuzeichnen nie verloren.
 - Demo-Bestellung: Button „Demo-Bestellung absenden“ zeigt eine Bestätigung, leert den Warenkorb und löscht den Eintrag.
 - Neue Produkte brauchen keinen Eintrag im Skript, nur den Button mit `data-produkt-id` im HTML.
+
+## Bilder (Regeln)
+- **Zulässige Quellen:** nur Bilder mit geeigneten und geprüften Nutzungsrechten. Das sind Fotos, deren Lizenz Veröffentlichung, Weitergabe (das Repository ist öffentlich) und Veränderung erlaubt (zum Beispiel nach Prüfung der Pexels-Lizenz), sowie selbst erzeugte KI-Bilder, deren Nutzungsbedingungen geprüft sind. „Kostenlos“ allein reicht nicht.
+- **Lizenzprüfung vor dem Einbau:** Lizenz und Nutzungsbedingungen lesen und mit Datum dokumentieren. Keine Marken oder Logos realer Unternehmen (sichtbare Schriftzüge entfernen oder anderes Bild wählen), keine erkennbaren Personen ohne Einwilligung, keine Rechte Dritter. Bei Unsicherheit: nicht einbauen und mich fragen.
+- **Dokumentation:** Jedes Bild hat einen vollständigen Eintrag in `bildliste.md` (Herkunft, Lizenz, Bearbeitung, Prüfung, Alternativtext, Einsatzort). Die Datei liegt ausschließlich lokal und wird nicht im öffentlichen Repository veröffentlicht. Ein Bild kommt erst in die Website, wenn sein Eintrag vollständig ist. Unbekanntes bleibt als „offen“ markiert und wird nicht erfunden.
+- **Originale und Nachweise:** Unbearbeitete Originale und Lizenznachweise (zum Beispiel PDF-Ausdrucke der Lizenzseiten) liegen in `bilder-original/` und werden nie verändert oder überschrieben. Ich sichere sie zusätzlich selbst, weil sie nicht im Repository liegen. Das gilt ebenso für die interne Bildliste `bildliste.md`: Sie muss zusammen mit den Originalbildern und Lizenznachweisen separat gesichert werden (zum Beispiel auf einem externen Datenträger).
+- **Git:** `bilder-original/` steht in der `.gitignore` und bleibt aus Git. Niemals `git add -f`, die Zeile nie entfernen.
+- **Format und Größe:** WebP ist das bevorzugte Format für Fotos. Maximal 300.000 Byte pro Bild (einschließlich Metadaten).
+- **Seitenverhältnis und Auflösung:** Produktbilder haben einheitlich 4:3, das Startseitenbild 3:2 (kein Verzerren, kein unnötiger Zuschnitt). Die Auflösung passt zur Anzeigebreite: nicht größer als nötig, nicht hochskaliert.
+- **Dateinamen:** beschreibend, nur Kleinbuchstaben und Bindestriche, Umlaute ausgeschrieben (zum Beispiel `werkzeugkoffer-w24-basic-45-teilig.webp`).
+- **HTML:** Jedes `<img>` hat ein `alt`-Attribut (inhaltlich relevant: aussagekräftiger Text, rein dekorativ: `alt=""`, siehe „Barrierefreiheit von Grafiken und Bildern“) sowie die echten `width`- und `height`-Attribute, damit nichts springt. Produktbilder stehen in `<figure class="bild-figur">` mit dem Rahmen `.bild`. Lazy Loading (`loading="lazy"`) nur für Bilder unterhalb des sichtbaren Bereichs. Das Startfoto und das Hauptbild einer Detailseite werden sofort geladen (kein Lazy Loading, `fetchpriority="high"`).
+- **KI-Kennzeichnung:** Jedes KI-Bild trägt sichtbar die Bildunterschrift „KI-generierte Produktabbildung (beispielhaft)“ (`<figcaption class="ki-hinweis">`) und maschinenlesbar einen eingebetteten KI-Hinweis (minimales XMP, „trainedAlgorithmicMedia“). Dieser Hinweis ist unsigniert und wird auch so beschrieben.
+- **Herkunftsmetadaten:** Eingebettete Herkunftsangaben der Originale (zum Beispiel C2PA bei KI-Bildern) bleiben im Original erhalten. Gehen sie bei der Umwandlung verloren, wird das in `bildliste.md` dokumentiert. Persönliche Metadaten (EXIF, GPS, Personendaten) kommen nicht in die Webdateien.
+- **Bildoptimierung:** mit dem vorhandenen Skript `scripts/bilder-optimieren.py` (nur Python und Pillow). Es liest Originale nur und überschreibt nichts ohne ausdrückliche Option. Änderungen an Retusche oder Einstellungen nur nach meiner Freigabe.
+- **Bildnachweis:** Bei jedem neuen, ersetzten oder entfernten Bild werden `website/bildnachweis.html` (öffentlich) und `bildliste.md` (intern) im selben Schritt aktualisiert. Die öffentliche Seite nennt nur belegte Angaben, keine Prüfsummen, keine lokalen Pfade, keine Personendaten, keinen Tarif.
