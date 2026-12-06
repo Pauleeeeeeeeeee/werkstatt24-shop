@@ -317,3 +317,38 @@ Durchgeführt vom Projektverantwortlichen mit echten, angemeldeten Supabase-Sitz
 - **Nur simuliert** (Testlauf 6): Bestellungen mit Inhalt (Positionen, Lieferadresse, Summen). Echt erst mit der Bestellfunktion testbar.
 - Sonderfälle des Profil-Triggers mit echten Konten (siehe `datenmodell.md`).
 - Optional: Ansicht ohne JavaScript in einem normalen Browser prüfen (D3).
+
+# Öffentliche Fassung für GitHub Pages
+
+## Testlauf 10 (06.12.2026): öffentliche Fassung lokal gebaut und geprüft (automatisiert)
+Gebaut mit `scripts/oeffentliche-fassung-bauen.py` in einen Testordner außerhalb des Projekts, mit `--entwuerfe-erlauben` (nur lokal). Danach mit einem lokalen Server so ausgeliefert, dass das Paket wie bei GitHub Pages unter `/werkstatt24-shop/` liegt. **Kein Live-Test auf GitHub Pages**, es wurde nichts veröffentlicht.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| V1 | Bau des Pakets | **bestanden**: 21 Dateien (9 Seiten), 11 Dateien bewusst ausgeschlossen |
+| V2 | Bau ohne `--entwuerfe-erlauben` | **bestanden**: Abbruch (Exit-Code 1), weil Datenschutzhinweis und Impressum Entwürfe sind |
+| V3 | Bau in einen nicht leeren Zielordner | **bestanden**: Abbruch |
+| V4 | Alle 21 Dateien abrufbar | **bestanden**: Status 200 |
+| V5 | Ausgeschlossene Seiten und Skripte (Anmeldung, Registrierung, Admin-Seiten, `konto-basis.js`, `konto.js`, `admin.js`) | **bestanden**: Status 404 |
+| V6 | Startseite: Produktdaten aus Supabase | **bestanden**: 79,90 €, 49,90 €, 14,90 €, Buttons freigegeben |
+| V7 | Produktseite | **bestanden**: Daten, Bild und Brotkrumen korrekt |
+| V8 | Warenkorb und Demo-Bestellung | **bestanden**: Summe mit Versand korrekt, Demo-Bestellung leert den Warenkorb |
+| V9 | `konto.html` (Hinweisseite) | **bestanden**: Hinweistext, keine Formulare, nur `app.js`, kein Sitzungsspeicher, keine Cookies |
+| V10 | Keine Formulare, Eingabefelder, Passwortfelder oder Anmeldelogik im Paket | **bestanden** (`signInWithPassword` nur in der unveränderten Bibliothek supabase-js) |
+| V11 | `noindex` und gleich lautende CSP auf allen Seiten | **bestanden** |
+| V12 | Alle relativen Links und Anker vorhanden, keine Links auf ausgeschlossene Seiten | **bestanden** |
+| V13 | 320 px Breite, Konsole | **bestanden**: kein seitliches Scrollen, keine Fehler |
+
+**Negativtests** (absichtlich fehlerhafte Kopien von `website/`, jeweils Abbruch mit Exit-Code 1 erwartet):
+
+| Nr. | Fehler | Ergebnis |
+|---|---|---|
+| N1 | Unbekannte neue Datei | **bestanden**: Abbruch |
+| N2 | Formular mit Eingabefeld auf einer öffentlichen Seite | **bestanden**: Abbruch |
+| N3 | Link auf `anmelden.html` | **bestanden**: Abbruch |
+| N4 | Fehlendes `noindex` | **bestanden**: Abbruch |
+| N5 | Zielordner innerhalb von `website/` | **bestanden**: Abbruch |
+
+**Lokale Vollversion (Regression, Port 8765):** Anmeldeseite mit E-Mail- und Passwortfeld, Registrierung zeigt „zurzeit geschlossen“, Kundenkonto und Admin-Kunden ohne Anmeldung nur mit Anmeldehinweis, Shoppreise korrekt, keine Konsolenfehler: **bestanden**. Anmeldung mit echten Konten wurde dabei nicht erneut getestet (siehe Testlauf 8).
+
+**Workflow:** `.github/workflows/pages.yml` nur lokal geprüft (YAML gültig). Der erste echte Lauf auf GitHub steht aus (siehe `TODO.md`).

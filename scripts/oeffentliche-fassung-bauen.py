@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+"""Baut das Veröffentlichungspaket (öffentliche Fassung) von WERKSTATT24 für GitHub Pages.
+
+Was das Skript tut:
+- Kopiert NUR die Dateien aus der POSITIVLISTE unverändert aus website/ in einen neuen Zielordner.
+- Lässt Anmeldung, Registrierung, Kundenkonto, Admin-Bereich und die nur dafür nötigen Skripte weg.
+- Erzeugt statt der Kontoseite eine Hinweisseite (konto.html) im gleichen Design.
+- Prüft danach das ganze Paket: keine Formulare oder Eingabefelder, keine Konto-/Admin-Skripte,
+  alle Verweise zeigen auf Dateien im Paket, jede Seite hat noindex und dieselbe CSP.
+- Bricht ab, solange Datenschutzhinweis oder Impressum noch Entwürfe sind
+  (nur für lokale Testläufe abschaltbar mit --entwuerfe-erlauben).
+
+Die Quelldateien in website/ werden nur gelesen, nie verändert. Ein vorhandener, nicht leerer
+Zielordner wird nicht überschrieben. Nur Python-Standardbibliothek, keine Installation nötig.
+
+Aufruf:  python3 -I scripts/oeffentliche-fassung-bauen.py website <zielordner> [--entwuerfe-erlauben]
+
+Wichtig: Das Weglassen der Konto- und Admin-Seiten ist KEIN Ersatz für die Zugriffssicherheit
+in der Datenbank (GRANT und RLS). Der Quellcode aller Seiten bleibt im öffentlichen Repository
+einsehbar, und die Datenbank schützt sich selbst.
+"""
+import argparse
+import re
+import shutil
+import sys
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath
+
+# Diese Dateien werden veröffentlicht (Pfade relativ zu website/). Neue Produkte, Bilder oder
+# Seiten müssen hier bewusst ergänzt werden, sonst bricht der Bau ab.
+POSITIVLISTE = [
+    "index.html",
+    "warenkorb.html",
+    "bildnachweis.html",
+    "datenschutz.html",
+    "impressum.html",
+    "produkte/akkuschrauber-w24-compact-18v.html",
+    "produkte/werkzeugkoffer-w24-basic-45-teilig.html",
+    "produkte/schrauben-duebel-set-universal-w24-150-teilig.html",
+    "css/style.css",
+    "js/app.js",
+    "js/produktdaten.js",
+    "js/supabase-config.js",
+    "js/vendor/supabase-js-2.120.0.js",
+    "js/vendor/supabase-js-LIZENZ.txt",
+    "js/vendor/supabase-js-DRITTLIZENZEN.txt",
+    "js/vendor/README.md",
+    "bilder/startseite.webp",
+    "bilder/akkuschrauber-w24-compact-18v.webp",
+    "bilder/werkzeugkoffer-w24-basic-45-teilig.webp",
+    "bilder/schrauben-duebel-set-universal-w24-150-teilig.webp",
+]
+
+# Diese Dateien werden bewusst NICHT veröffentlicht.
+AUSGESCHLOSSEN = [
+    "anmelden.html",
+    "registrieren.html",
+    "konto.html",  # wird durch die Hinweisseite ersetzt
+    "admin.html",
+    "admin-produkt.html",
+    "admin-kunden.html",
+    "admin-bestellungen.html",
+    "js/konto-basis.js",
+    "js/konto.js",
+    "js/admin.js",
+    "fonts/README.txt",  # nur Projektnotiz, wird von keiner Seite geladen
+]
+
+ENTWURFS_MERKMALE = ["Entwurf, nicht veröffentlichungsreif", "[OFFEN]", "[ZU PRÜFEN]"]
+VERBOTENE_TAGS = {"form", "input", "textarea", "select"}
+
+HINWEIS_MAIN = """<main id="hauptinhalt">
+  <div class="produkt-seite">
+    <div class="inhalt">
+
+      <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+          <li><a href="index.html">Startseite</a></li>
+          <li aria-current="page">Konto</li>
+        </ol>
+      </nav>
+
+      <h1>Konto</h1>
+      <div class="korb-box" role="note">
+        <h2>Kundenkonto und Verwaltungsbereich gibt es nur in der Lernversion</h2>
+        <p>Kundenkonto und Verwaltungsbereich sind Bestandteil der lokal funktionsfähigen Lernversion von WERKSTATT24. In dieser öffentlichen Fassung gibt es deshalb keine Anmeldung, keine Registrierung und keinen Admin-Bereich.</p>
+        <p>Hier wirst du nicht nach einem Passwort oder nach persönlichen Daten gefragt.</p>
+      </div>
+
+      <div class="rechtstext">
+        <h2>Was du hier ausprobieren kannst</h2>
+        <ul>
+          <li>Die <a href="index.html#produkte">Produktübersicht</a> mit aktuellen Preisen und Beständen ansehen.</li>
+          <li>Die Detailseiten der Produkte öffnen.</li>
+          <li>Produkte in den <a href="warenkorb.html">Warenkorb</a> legen. Der Warenkorb wird nur in deinem Browser gespeichert. Die Demo-Bestellung bestellt nichts.</li>
+        </ul>
+      </div>
+
+      <p><a class="button" href="index.html#produkte">Zur Produktübersicht</a></p>
+
+    </div>
+  </div>
+</main>"""
+
+
+def fehler(text):
+    sys.exit("FEHLER: " + text)
+
+
+def hinweisseite(vorlage):
+    """Kontoseite für die öffentliche Fassung aus Kopf und Fuß von bildnachweis.html."""
+    kopf, rest = vorlage.split('<main id="hauptinhalt">', 1)
+    _, fuss = rest.split("</main>", 1)
+    ersatz = [
+        (kopf, "<title>Bildnachweis – WERKSTATT24</title>", "<title>Konto – WERKSTATT24</title>"),
+        (kopf, '<a class="konto-link" href="konto.html">Konto</a>',
+         '<a class="konto-link" href="konto.html" aria-current="page">Konto</a>'),
+        (fuss, '<a href="bildnachweis.html" aria-current="page">Bildnachweis</a>',
+         '<a href="bildnachweis.html">Bildnachweis</a>'),
+    ]
+    for teil, alt, _ in ersatz:
+        if teil.count(alt) != 1:
+            fehler(f"Vorlage bildnachweis.html hat sich verändert, Baustein nicht gefunden: {alt}")
+    kopf = kopf.replace(ersatz[0][1], ersatz[0][2]).replace(ersatz[1][1], ersatz[1][2])
+    fuss = fuss.replace(ersatz[2][1], ersatz[2][2])
+    if re.search(r"<script[^>]+src=\"(?!js/app\.js\")", kopf):
+        fehler("Vorlage lädt mehr Skripte als app.js.")
+    return kopf + HINWEIS_MAIN + fuss
+
+
+class Leser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.verweise, self.ids, self.tags, self.meta = [], set(), set(), []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.tags.add(tag)
+        if "id" in a:
+            self.ids.add(a["id"])
+        if tag == "meta":
+            self.meta.append(a)
+        for k in ("href", "src", "action", "srcset"):
+            if a.get(k):
+                self.verweise.append((tag, k, a[k]))
+
+
+def pruefe_paket(ziel):
+    dateien = {p.relative_to(ziel).as_posix() for p in ziel.rglob("*") if p.is_file()}
+    erwartet = set(POSITIVLISTE)
+    if dateien != erwartet:
+        fehler(f"Paketinhalt weicht ab: zu viel {sorted(dateien - erwartet)}, fehlt {sorted(erwartet - dateien)}")
+    csp_werte, seiten = set(), {}
+    for d in sorted(x for x in dateien if x.endswith(".html")):
+        text = (ziel / d).read_text(encoding="utf-8")
+        leser = Leser()
+        leser.feed(text)
+        seiten[d] = leser
+        verboten = leser.tags & VERBOTENE_TAGS
+        if verboten:
+            fehler(f"{d}: enthält Formular-/Eingabeelemente {sorted(verboten)}")
+        if re.search(r"type=\"password\"|autocomplete=\"(current|new)-password\"|data-anmelde-link", text):
+            fehler(f"{d}: enthält Passwortfeld oder Anmeldelink")
+        if not any(m.get("name") == "robots" and m.get("content") == "noindex" for m in leser.meta):
+            fehler(f"{d}: noindex fehlt")
+        csp = [m.get("content") for m in leser.meta if m.get("http-equiv") == "Content-Security-Policy"]
+        if len(csp) != 1:
+            fehler(f"{d}: CSP fehlt oder doppelt")
+        csp_werte.add(csp[0])
+    if len(csp_werte) != 1:
+        fehler("Die CSP ist nicht auf allen Seiten gleich.")
+    verboten_pfade = set(AUSGESCHLOSSEN) - {"konto.html"}
+    for d, leser in seiten.items():
+        for tag, k, v in leser.verweise:
+            if re.match(r"^(https?:|mailto:)", v):
+                if tag != "a":
+                    fehler(f"{d}: externe Ressource {v}")
+                continue
+            if v.startswith("/"):
+                fehler(f"{d}: absoluter Pfad {v}")
+            if v.startswith("#"):
+                if len(v) > 1 and v[1:] not in leser.ids:
+                    fehler(f"{d}: Sprungziel {v} fehlt")
+                continue
+            pfad, _, anker = v.partition("#")
+            pfad = pfad.split("?")[0]
+            teile = []
+            for t in (PurePosixPath(d).parent / pfad).as_posix().split("/"):
+                if t == "..":
+                    if not teile:
+                        fehler(f"{d}: Verweis verlässt das Paket: {v}")
+                    teile.pop()
+                elif t not in ("", "."):
+                    teile.append(t)
+            zielpfad = "/".join(teile)
+            if zielpfad in verboten_pfade:
+                fehler(f"{d}: verweist auf ausgeschlossene Datei {zielpfad}")
+            if zielpfad not in dateien:
+                fehler(f"{d}: Ziel fehlt im Paket: {v}")
+            if anker and zielpfad in seiten and anker not in seiten[zielpfad].ids:
+                fehler(f"{d}: Sprungziel #{anker} fehlt in {zielpfad}")
+    for d in (x for x in dateien if x.endswith(".js")):
+        text = (ziel / d).read_text(encoding="utf-8", errors="replace")
+        if "vendor/" not in d and re.search(r"konto-basis|W24Konto|signInWithPassword|signUp", text):
+            fehler(f"{d}: enthält Anmeldelogik")
+    return len(dateien), len(seiten)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Baut die öffentliche Fassung (nur Positivliste).")
+    ap.add_argument("quelle", help="Ordner website/")
+    ap.add_argument("ziel", help="neuer, leerer Zielordner")
+    ap.add_argument("--entwuerfe-erlauben", action="store_true",
+                    help="NUR für lokale Testläufe: Entwürfe von Datenschutz/Impressum zulassen")
+    args = ap.parse_args()
+    quelle, ziel = Path(args.quelle).resolve(), Path(args.ziel).resolve()
+
+    if not (quelle / "index.html").is_file():
+        fehler(f"{quelle} ist nicht der Ordner website/.")
+    if ziel == quelle or quelle in ziel.parents:
+        fehler("Der Zielordner darf nicht in website/ liegen.")
+    if ziel.exists() and any(ziel.iterdir()):
+        fehler(f"Zielordner {ziel} ist nicht leer, nichts überschrieben.")
+
+    vorhanden = {p.relative_to(quelle).as_posix() for p in quelle.rglob("*") if p.is_file()}
+    unbekannt = vorhanden - set(POSITIVLISTE) - set(AUSGESCHLOSSEN)
+    if unbekannt:
+        fehler(f"Neue Dateien ohne Entscheidung (Positivliste oder Ausschluss ergänzen): {sorted(unbekannt)}")
+    fehlend = set(POSITIVLISTE) - vorhanden
+    if fehlend:
+        fehler(f"Dateien der Positivliste fehlen: {sorted(fehlend)}")
+
+    entwuerfe = [d for d in ("datenschutz.html", "impressum.html")
+                 if any(m in (quelle / d).read_text(encoding="utf-8") for m in ENTWURFS_MERKMALE)]
+    if entwuerfe and not args.entwuerfe_erlauben:
+        fehler(f"Veröffentlichung gesperrt: {', '.join(entwuerfe)} sind noch Entwürfe "
+               "(Angaben ergänzen, rechtlich prüfen, Entwurfskennzeichnung entfernen).")
+
+    for d in POSITIVLISTE:
+        (ziel / d).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(quelle / d, ziel / d)
+    vorlage = (quelle / "bildnachweis.html").read_text(encoding="utf-8")
+    (ziel / "konto.html").write_text(hinweisseite(vorlage), encoding="utf-8")
+    POSITIVLISTE.append("konto.html")
+
+    anzahl, seiten = pruefe_paket(ziel)
+    print(f"Paket gebaut: {ziel}")
+    print(f"{anzahl} Dateien, davon {seiten} Seiten. Ausgeschlossen: {len(AUSGESCHLOSSEN)} Dateien.")
+    if entwuerfe:
+        print(f"ACHTUNG Testlauf: {', '.join(entwuerfe)} sind Entwürfe. Nicht veröffentlichen.")
+
+
+if __name__ == "__main__":
+    main()

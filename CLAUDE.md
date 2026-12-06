@@ -30,6 +30,7 @@
 
 ## Pflichtangaben
 - Der Demo-Hinweis muss gut sichtbar bleiben (Demo-Streifen oben, Hinweise im Fußbereich).
+- Lernprojekt-Hinweis auf allen Seiten, im Demo-Streifen (zweite Zeile, `.demo-zusatz`) und in der Fußzeile: „WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt.“ Dazu die Bitte, keine echten persönlichen Daten einzugeben.
 - Nur erfundene Testdaten verwenden.
 - Keine echten Bestellungen, keine Zahlungsabwicklung. Preise sind fiktiv.
 - Keine geschützten Marken oder Logos realer Unternehmen.
@@ -56,6 +57,9 @@
 - `website/produkte/` = eine Detailseite pro Produkt (siehe Abschnitt „Mehrseitige Website“)
 - `website/warenkorb.html` = Warenkorbseite (siehe Abschnitt „Warenkorb“)
 - `website/bildnachweis.html` = öffentliche Bildnachweisseite (siehe Abschnitt „Bilder“)
+- `website/datenschutz.html`, `website/impressum.html` = **Entwürfe** von Datenschutzhinweis und Impressum (noch nicht veröffentlichungsreif, `noindex`, fehlende Angaben als [OFFEN] bzw. [ZU PRÜFEN] markiert)
+- `.github/workflows/pages.yml` = GitHub-Actions-Workflow, veröffentlicht die öffentliche Fassung auf GitHub Pages, startet nur von Hand (siehe „Veröffentlichung auf GitHub Pages“)
+- `scripts/oeffentliche-fassung-bauen.py` = baut und prüft die öffentliche Fassung aus `website/` (Positivliste, ohne Konto- und Admin-Seiten, Hinweisseite statt `konto.html`)
 - `website/bilder/` = optimierte Bilder der Website (WebP)
 - `website/anmelden.html`, `website/registrieren.html`, `website/konto.html` = Anmeldung, Registrierung, Kundenkonto (siehe „Konto und Admin-Bereich“)
 - `website/admin.html`, `website/admin-produkt.html`, `website/admin-kunden.html`, `website/admin-bestellungen.html` = Admin-Bereich (Produkte, ein Produkt bearbeiten, Kunden, Bestellungen)
@@ -95,7 +99,7 @@
 - Jedes Produkt hat genau eine Detailseite in `website/produkte/`.
 - Dateinamen nur mit Kleinbuchstaben und Bindestrichen, Umlaute und ß ausgeschrieben (ü → ue), z. B. `akkuschrauber-w24-compact-18v.html`.
 - Relative Pfade: Startseite nutzt `css/style.css`, `js/…` und `produkte/<datei>.html`. Produktseiten nutzen `../css/style.css`, `../js/…` und `../index.html`. Keine absoluten Pfade, keine externen Ressourcen.
-- Kopfzeile, Navigation, Demo-Streifen und Fußzeile sind auf allen Seiten gleich. Wird eine davon geändert, werden alle Seiten angepasst. Navigationslinks zeigen immer auf `index.html#…` (bzw. `../index.html#…`). Die Fußzeile enthält auf jeder Seite den Link „Bildnachweis“ (`bildnachweis.html` bzw. `../bildnachweis.html`), auf der Bildnachweisseite selbst mit `aria-current="page"`. Die Kopfzeile enthält auf jeder Seite vor „Warenkorb (n)“ den Link „Konto“ (`konto.html` bzw. `../konto.html`, Klasse `konto-link`), auf `konto.html` mit `aria-current="page"`. Er steht fest im HTML, damit Shopseiten kein Konto-Skript laden müssen.
+- Kopfzeile, Navigation, Demo-Streifen und Fußzeile sind auf allen Seiten gleich. Wird eine davon geändert, werden alle Seiten angepasst. Navigationslinks zeigen immer auf `index.html#…` (bzw. `../index.html#…`). Die Fußzeile enthält auf jeder Seite die Links „Impressum (Entwurf)“ (`impressum.html`), „Datenschutzhinweis (Entwurf)“ (`datenschutz.html`) und „Bildnachweis“ (`bildnachweis.html`), auf Produktseiten jeweils mit `../`. Auf der jeweiligen Seite selbst trägt der Link `aria-current="page"`. Die Kopfzeile enthält auf jeder Seite vor „Warenkorb (n)“ den Link „Konto“ (`konto.html` bzw. `../konto.html`, Klasse `konto-link`), auf `konto.html` mit `aria-current="page"`. Er steht fest im HTML, damit Shopseiten kein Konto-Skript laden müssen.
 - Alle Seiten verwenden dieselbe `style.css` und `app.js`. Neue Stile werden nur ergänzt, bestehende nicht ohne Grund geändert.
 - **Supabase ist die führende Quelle für Produktdaten** (Name, Preis, Kurzbeschreibung, Beschreibung, Lieferumfang, Einsatz, Hinweise, technische Daten, Bestand, Aktiv-Status). Das HTML enthält nur das Gerüst, das Bild mit Alternativtext, feste Überschriften und den Produktnamen als Startwert (in `<title>`, Brotkrumen und `h1`/`h3`, damit ohne JavaScript keine leeren Überschriften entstehen). Texte und Preise stehen nicht mehr im HTML. Einzelheiten: „Supabase-Anbindung der Website“.
 - Bild und Alternativtext stehen im HTML (nicht in der Datenbank). Produktnamen und Preise kommen auf Startseite und Detailseite aus derselben Datenbankzeile und stimmen dadurch überein. Änderungen an Produktdaten nur nach meiner Freigabe.
@@ -104,7 +108,8 @@
 - Versand, Lieferzeit und Rückgabe sind fiktiv und auf allen Produktseiten gleich: Versand pauschal 4,90 €, ab 50,00 € Warenwert kostenlos; Lieferzeit 2–4 Werktage; Rückgabe innerhalb von 14 Tagen ab Erhalt.
 - Alle Produktdetailseiten enthalten dieselbe Breadcrumb-Navigation (`<nav class="brotkrumen" aria-label="Brotkrumen">` mit `<ol>`), direkt unter der Kopfzeile und über den Produktinformationen: Startseite (`../index.html`) › Produkte (`../index.html#produkte`) › aktueller Produktname. Der aktuelle Name ist kein Link, sondern `aria-current="page"`. Bei neuen Produktseiten wird sie mit angelegt. Es gibt nur eine Breadcrumb pro Seite.
 - Jede Produktseite hat Rücklinks zur Produktübersicht (`../index.html#produkte`).
-- Neue Produkte: Datensatz in Supabase (Produkt, Infos, technische Daten; nach meiner Freigabe, SQL bzw. Dashboard nur durch mich), Karte auf der Startseite mit `data-produkt="<slug>"` (mit „Zum Produkt“ und „In den Warenkorb“), neue Detailseite nach dem Muster der bestehenden Seiten (`data-produkt="<slug>"` an `.produkt-seite`) und diese Regeln. Dazu gehören ein Produktbild nach den Bildregeln sowie die Aktualisierung von `bildliste.md` und `bildnachweis.html`. Ein Produkt ohne Karte bzw. Detailseite im HTML wird nicht angezeigt.
+- Neue Produkte: Datensatz in Supabase (Produkt, Infos, technische Daten; nach meiner Freigabe, SQL bzw. Dashboard nur durch mich), Karte auf der Startseite mit `data-produkt="<slug>"` (mit „Zum Produkt“ und „In den Warenkorb“), neue Detailseite nach dem Muster der bestehenden Seiten (`data-produkt="<slug>"` an `.produkt-seite`) und diese Regeln. Dazu gehören ein Produktbild nach den Bildregeln sowie die Aktualisierung von `bildliste.md` und `bildnachweis.html`. Ein Produkt ohne Karte bzw. Detailseite im HTML wird nicht angezeigt. Detailseite und Bild kommen außerdem in die Positivliste von `scripts/oeffentliche-fassung-bauen.py`.
+- Jede Seite hat `<meta name="robots" content="noindex">` direkt nach dem Viewport-Meta (Lernprojekt). Neue Seiten bekommen es mit.
 
 ## Warenkorb (Regeln)
 - Der Warenkorb ist eine Demo: keine echten Bestellungen, keine Zahlung, keine persönlichen Daten, keine Eingabefelder dafür. (Die Konto-Formulare sind davon getrennt und haben eigene Regeln, siehe „Konto und Admin-Bereich“.) Der Warenkorb ist an kein Konto gebunden und bleibt beim An- und Abmelden unverändert.
@@ -170,7 +175,7 @@
 - **Konfiguration** nur in `website/js/supabase-config.js`: Project URL (`https://<projekt-ref>.supabase.co`) und Publishable Key (`sb_publishable_…`). `produktdaten.js` baut keine Verbindung auf, wenn die URL nicht diese Form hat oder der Schlüssel kein Publishable Key ist.
 - **Keine Sitzung speichern (Produktdaten-Client):** Der Client in `produktdaten.js` läuft mit `persistSession: false`, `autoRefreshToken: false`, `detectSessionInUrl: false`. Im LocalStorage gibt es weiterhin nur den Schlüssel `werkstatt24-warenkorb`. Die Anmeldung nutzt einen eigenen Client im sessionStorage (siehe „Konto und Admin-Bereich“).
 - **supabase-js** liegt lokal in `website/js/vendor/` mit fester Versionsnummer im Dateinamen, Lizenzdatei und `README.md` (Version, Quelle, Datum, SHA-512-Prüfsumme, Lizenzen der enthaltenen Pakete). Quelle ist nur die offizielle npm-Registry, die Prüfsumme wird vor dem Einbau verglichen. Ein Update nur nach meiner Freigabe. Kein npm, kein CDN, kein Build-Schritt.
-- **Skriptreihenfolge** (alle mit `defer`) auf Startseite, Produktseiten und Warenkorb: `vendor/supabase-js-<version>.js`, `supabase-config.js`, `produktdaten.js`, `app.js`. Auf Konto- und Admin-Seiten: `vendor/supabase-js-<version>.js`, `supabase-config.js`, `konto-basis.js`, `konto.js` bzw. `admin.js`, `app.js`. `bildnachweis.html` lädt nur `app.js`.
+- **Skriptreihenfolge** (alle mit `defer`) auf Startseite, Produktseiten und Warenkorb: `vendor/supabase-js-<version>.js`, `supabase-config.js`, `produktdaten.js`, `app.js`. Auf Konto- und Admin-Seiten: `vendor/supabase-js-<version>.js`, `supabase-config.js`, `konto-basis.js`, `konto.js` bzw. `admin.js`, `app.js`. `bildnachweis.html`, `datenschutz.html` und `impressum.html` laden nur `app.js`.
 - **Content-Security-Policy** als erstes `<meta>` nach `charset` auf **allen** Seiten, gleich lautend: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://<projekt-ref>.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'`. Deshalb keine Inline-Skripte, keine Inline-Stile, keine `style=`-Attribute. Ändert sich die Project URL, werden `supabase-config.js` und die CSP aller Seiten gemeinsam angepasst. `frame-ancestors` wirkt nur als HTTP-Header (siehe `TODO.md`).
 - **Prüfung der Daten:** Preise sind ganze Zahlen **größer als 0** (Cent), Bestände ganze Zahlen ≥ 0, Texte nicht leer. Ungültige Produkte werden nicht angezeigt und nicht freigegeben. Ausgabe nur mit `textContent`.
 - **Bestandsanzeige (feste Projektregel):** Bestand 0 = „Zurzeit nicht verfügbar“ (Button gesperrt), 1 bis 5 = „Nur noch X Stück auf Lager“, ab 6 = „Auf Lager“.
@@ -217,3 +222,35 @@
 - Ausgabe nur mit `textContent`. Fehlercodes werden in verständliche deutsche Meldungen übersetzt (`fehlertext` in `konto-basis.js`).
 - Alle Konto- und Admin-Seiten haben `<meta name="robots" content="noindex">`, dieselbe CSP, Kopfzeile, Demo-Streifen, Fußzeile und einen `<noscript>`-Hinweis.
 - Nur erfundene Testdaten in allen Formularen (Namen, Adressen, `@example.com`).
+
+## Veröffentlichung auf GitHub Pages (Regeln)
+**Stand 06.12.2026 (lesend geprüft):** Für das Repository ist GitHub Pages schon aktiv, mit „Deploy from a branch“ (`main`, Hauptordner). Veröffentlicht ist dort ein alter Stand (`d47cf41`), darunter auch Projektdateien wie `CLAUDE.md`. Laut GitHub-Dokumentation wird bei dieser Einstellung **jeder Push auf `main` automatisch veröffentlicht**.
+
+**Vorgesehener Weg**
+- Veröffentlicht wird nur über `.github/workflows/pages.yml`, Start nur von Hand (`workflow_dispatch`) mit einer Bestätigung, dass Datenschutzhinweis und Impressum fertig sind, nur vom Branch `main`.
+- Veröffentlicht wird die **öffentliche Fassung**: Der Workflow baut sie mit `scripts/oeffentliche-fassung-bauen.py` aus `website/`. Grundlage ist eine **Positivliste**: Startseite, Produktseiten, Warenkorb, Bildnachweis, Datenschutz, Impressum, `style.css`, `app.js`, `produktdaten.js`, `supabase-config.js`, supabase-js mit Lizenzdateien und die Bilder. Ausgeschlossen sind Anmeldung, Registrierung, Kundenkonto, Admin-Seiten, `konto-basis.js`, `konto.js`, `admin.js` und `fonts/README.txt`. Statt `konto.html` erzeugt das Skript eine Hinweisseite: „Kundenkonto und Verwaltungsbereich sind Bestandteil der lokal funktionsfähigen Lernversion.“
+- Das Skript ändert nichts in `website/`, kopiert die Dateien unverändert und prüft das Paket. Es bricht ab bei: neuen Dateien ohne Entscheidung (Positivliste oder Ausschluss), Formularen oder Eingabefeldern, Passwortfeldern, Verweisen auf ausgeschlossene Seiten, fehlenden Zielen, fehlendem `noindex`, abweichender CSP, Anmeldelogik in den Skripten und, solange `datenschutz.html` oder `impressum.html` noch Entwürfe sind. Nur für lokale Testläufe gibt es `--entwuerfe-erlauben`, im Workflow nie.
+- **Neue Dateien in `website/`** (Produkte, Bilder, Seiten) werden bewusst in die Positivliste oder die Ausschlussliste des Skripts aufgenommen. Sonst bricht der Bau ab.
+- Lokaler Testbau (Ziel außerhalb von `website/`, Zielordner muss leer sein): `python3 -I scripts/oeffentliche-fassung-bauen.py website <ordner>/werkstatt24-shop --entwuerfe-erlauben`. Den Ordner danach mit einem lokalen Server prüfen, so dass das Paket wie bei GitHub Pages im Unterverzeichnis `/werkstatt24-shop/` liegt.
+- Alle Seiten haben `<meta name="robots" content="noindex">` (Lernprojekt).
+- Minimale Rechte: global keine, beim Vorbereiten nur `contents: read`, beim Veröffentlichen nur `pages: write` und `id-token: write`. Die Actions sind auf feste Commits (SHA) gepinnt. Es werden keine Geheimnisse gebraucht.
+- **Vor dem nächsten Push** stelle ich selbst unter Settings → Pages → Source auf „GitHub Actions“ um. Sonst veröffentlicht der Push automatisch den ganzen Hauptordner, einschließlich der Konto- und Admin-Seiten.
+- Claude ändert keine GitHub-Einstellungen, startet den Workflow nicht und pusht nicht ohne meine ausdrückliche Anweisung.
+
+**Keine Passwortübermittlung über GitHub Pages**
+- GitHub schreibt in den Nutzungsgrenzen von Pages, dass Pages-Seiten nicht für sensible Vorgänge wie das Senden von Passwörtern oder Kreditkartennummern genutzt werden sollen. Pages ist außerdem nicht für echten Online-Handel gedacht. WERKSTATT24 verkauft nichts, das zeigt der Lernprojekt-Hinweis.
+- **Entscheidung (06.12.2026):** Die öffentliche Fassung hat keine Anmeldung, keine Registrierung, kein Kundenkonto und keinen Admin-Bereich. Sie fragt keine Passwörter und keine persönlichen Kundendaten ab. Der Shop (Produktdaten aus Supabase, Produktseiten, Warenkorb) funktioniert öffentlich, denn er liest nur als `anon`.
+- Die **lokale Lernversion** (`website/`, `http://127.0.0.1:8765`) behält den vollen Umfang: Registrierung, Anmeldung, Kundenkonto und Admin-Bereich. Vorgeführt werden sie lokal, live oder mit Bildschirmfotos bzw. einem Video mit Testdaten.
+- **Kein Ersatz für die Zugriffssicherheit:** Das Weglassen der Seiten schützt keine Daten. Geschützt werden sie ausschließlich durch GRANT und RLS in Supabase und die geschlossene Registrierung. Jede Person kann mit der öffentlichen Project URL und dem Publishable Key direkt die Supabase-Schnittstelle ansprechen.
+- **Veröffentlichte Website ≠ Quellcode:** Veröffentlicht wird nur das Paket (Website-Dateien). Der vollständige Quellcode ist trotzdem im öffentlichen Repository auf GitHub einsehbar, auch Konto- und Admin-Seiten, `admin.js`, SQL-Dateien, Tests und diese Dokumentation. Daher gehören auch dort nie Geheimnisse hinein.
+- Die öffentliche Registrierung in Supabase bleibt ausgeschaltet. Geprüft wird das nur lesend.
+
+**Bekannte Einschränkungen von GitHub Pages**
+- **Gemeinsamer Ursprung:** Alle Projektseiten unter `pauleeeeeeeeeee.github.io` haben denselben Ursprung (Origin). Sie teilen sich LocalStorage (`werkstatt24-warenkorb`), im selben Tab auch den SessionStorage (`werkstatt24-sitzung`), und `'self'` in der CSP gilt für alle diese Projekte. Unkritisch, solange alle Projekte unter dieser Adresse von mir stammen und vertrauenswürdig sind.
+- **Keine eigenen HTTP-Header:** GitHub Pages erlaubt keine eigenen Sicherheitsheader. Die CSP wirkt nur als `<meta>`. `frame-ancestors` und `X-Frame-Options` sind nicht möglich.
+- **Clickjacking:** Deshalb könnten fremde Seiten die Website unsichtbar in einen Rahmen einbetten und Klicks unterschieben. Das beträfe vor allem Konto- und Admin-Seiten. Sie werden deshalb (und wegen der Passwörter) nicht öffentlich angeboten. Für die öffentlichen Shopseiten bleibt das Risiko gering, denn dort gibt es keine Anmeldung und keine Eingaben.
+- **Anmeldeseite nicht öffentlich:** `anmelden.html` wird nicht veröffentlicht. Die Supabase-Anmeldeschnittstelle selbst ist trotzdem über die öffentliche Project URL erreichbar (Versuche begrenzt Supabase, Leaked Password Protection ist im kostenlosen Tarif aus). Deshalb starke, einmalige Passwörter für Test- und Admin-Konten.
+- GitHub protokolliert laut eigener Dokumentation die IP-Adressen der Besucher. Das gehört in den Datenschutzhinweis.
+
+**Rechtstexte**
+- `datenschutz.html` und `impressum.html` sind Entwürfe. Sie beschreiben nur tatsächlich genutzte Technik. Betreiberangaben, Rechtsgrundlagen, Speicherfristen und Verträge werden nicht erfunden, sondern als [OFFEN] bzw. [ZU PRÜFEN] markiert. Veröffentlichungsreif sind sie erst nach meinen Angaben und einer rechtlichen Prüfung.

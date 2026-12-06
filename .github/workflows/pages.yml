@@ -1,0 +1,82 @@
+# Veröffentlichung von WERKSTATT24 auf GitHub Pages
+#
+# - Startet NUR von Hand: GitHub → Actions → „GitHub Pages veröffentlichen (manuell)“ → „Run workflow“.
+#   Es gibt bewusst keinen automatischen Start bei einem Push.
+# - Veröffentlicht wird eine öffentliche Fassung aus website/ (Struktur bleibt erhalten), gebaut von
+#   scripts/oeffentliche-fassung-bauen.py nach einer festen Positivliste: Shop, Produktseiten,
+#   Warenkorb, Bildnachweis, Datenschutz, Impressum. Anmeldung, Registrierung, Kundenkonto und
+#   Admin-Bereich werden nicht veröffentlicht (keine Passwortübermittlung über GitHub Pages).
+#   Projektdokumentation, SQL-Dateien, Skripte und _sicherung/ werden nicht veröffentlicht.
+#   Hinweis: Der Quellcode bleibt im öffentlichen Repository einsehbar. Die Zugriffssicherheit
+#   kommt aus der Datenbank (GRANT und RLS), nicht aus dem Weglassen von Seiten.
+# - Voraussetzung: In den Repository-Einstellungen steht unter Settings → Pages → Source
+#   „GitHub Actions“ (nicht „Deploy from a branch“). Das stellt der Projektverantwortliche selbst um.
+# - Vor dem Start müssen Datenschutzhinweis und Impressum fertig und geprüft sein (siehe TODO.md,
+#   Abschnitt „Veröffentlichung auf GitHub Pages“). Die Bestätigung beim Start erinnert daran,
+#   das Bauskript sperrt die Veröffentlichung zusätzlich, solange die Seiten Entwürfe sind.
+# - Keine Geheimnisse nötig: Die Website enthält nur die öffentliche Project URL und den Publishable Key.
+# - Actions sind auf feste Commits (SHA) gepinnt, die Versionsnummer steht als Kommentar dahinter.
+
+name: GitHub Pages veröffentlichen (manuell)
+
+on:
+  workflow_dispatch:
+    inputs:
+      offene_punkte_geklaert:
+        description: "Datenschutzhinweis und Impressum sind fertig und geprüft (siehe TODO.md)"
+        type: boolean
+        required: true
+        default: false
+
+# Standard: keine Rechte. Jeder Job bekommt nur, was er braucht.
+permissions: {}
+
+# Nie zwei Veröffentlichungen gleichzeitig; eine laufende wird nicht abgebrochen.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  bauen:
+    name: Öffentliche Fassung vorbereiten
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    steps:
+      - name: Bestätigung prüfen
+        if: ${{ !inputs.offene_punkte_geklaert }}
+        run: |
+          echo "::error::Abgebrochen: Bitte erst die offenen Punkte klären und beim Start bestätigen."
+          exit 1
+
+      - name: Repository auschecken
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      # Öffentliche Fassung: nur die Positivliste aus website/, ohne Anmeldung, Registrierung,
+      # Kundenkonto und Admin-Bereich; konto.html wird durch eine Hinweisseite ersetzt.
+      # Das Skript bricht ab, solange Datenschutzhinweis oder Impressum Entwürfe sind.
+      - name: Öffentliche Fassung bauen und prüfen
+        run: python3 -I scripts/oeffentliche-fassung-bauen.py website "$RUNNER_TEMP/oeffentlich"
+
+      - name: Öffentliche Fassung als Pages-Paket hochladen
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0
+        with:
+          path: ${{ runner.temp }}/oeffentlich
+
+  veroeffentlichen:
+    name: Auf GitHub Pages veröffentlichen
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.veroeffentlichung.outputs.page_url }}
+    steps:
+      - name: Veröffentlichen
+        id: veroeffentlichung
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Datenschutzhinweis (Entwurf) – WERKSTATT24</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#hauptinhalt">Zum Inhalt springen</a>
+
+<div class="demo-streifen" role="note">Demo-Shop: keine echten Bestellungen<span class="demo-zusatz">WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt. Bitte gib keine echten persönlichen Daten ein.</span></div>
+
+<header class="kopf">
+  <div class="inhalt">
+    <a class="logo" href="index.html">WERKSTATT24</a>
+    <button type="button" class="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+    <nav class="nav" id="hauptnavigation" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html#start">Start</a></li>
+        <li><a href="index.html#produkte">Produkte</a></li>
+        <li><a href="index.html#service">Service</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="konto-link" href="konto.html">Konto</a>
+    <a class="warenkorb" href="warenkorb.html">Warenkorb (0)</a>
+  </div>
+</header>
+
+<main id="hauptinhalt">
+  <div class="produkt-seite">
+    <div class="inhalt">
+
+      <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+          <li><a href="index.html">Startseite</a></li>
+          <li aria-current="page">Datenschutzhinweis</li>
+        </ol>
+      </nav>
+
+      <div class="rechtstext">
+      <h1>Datenschutzhinweis</h1>
+      <div class="entwurf-hinweis" role="note">
+        <p><strong>Entwurf, nicht veröffentlichungsreif.</strong> Der Text beschreibt nur die Technik, die diese Website tatsächlich nutzt. Angaben zur verantwortlichen Person, zu Rechtsgrundlagen, Speicherfristen und zu Verträgen mit Dienstleistern fehlen noch.</p>
+        <p>Markierte Stellen sind noch nicht geklärt: <span class="offen">[OFFEN]</span> = Angabe fehlt, <span class="offen">[ZU PRÜFEN]</span> = rechtlich zu prüfen. Dieser Entwurf ist keine Rechtsberatung.</p>
+      </div>
+
+      <h2>Worum es geht</h2>
+      <p>WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt. Bitte gib keine echten persönlichen Daten ein. Für Tests sind nur erfundene Daten vorgesehen, zum Beispiel E-Mail-Adressen mit <code>@example.com</code>.</p>
+
+      <h2>Verantwortlich</h2>
+      <p><span class="offen">[OFFEN]</span> Name und Kontaktadresse der verantwortlichen Person.</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Ob eine Datenschutzbeauftragte oder ein Datenschutzbeauftragter benannt werden muss.</p>
+
+      <h2>Bereitstellung der Website (GitHub Pages)</h2>
+      <p>Die öffentliche Fassung dieser Website wird über GitHub Pages ausgeliefert, einen Dienst von GitHub. Laut der Dokumentation von GitHub wird beim Aufruf einer GitHub-Pages-Seite die IP-Adresse der Besucherinnen und Besucher aus Sicherheitsgründen protokolliert und gespeichert, auch ohne Anmeldung bei GitHub.</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Speicherdauer bei GitHub, Rechtsgrundlage, mögliche Übermittlung in Länder außerhalb der EU und Verweis auf die Datenschutzerklärung von GitHub.</p>
+
+      <h2>Produktdaten aus Supabase</h2>
+      <p>Startseite, Produktseiten und Warenkorb laden Namen, Preise, Beschreibungen und Bestände direkt im Browser von Supabase, einem Datenbankdienst. Die Datenbank ist für die Region Frankfurt eingerichtet. Bei jeder Abfrage erhält Supabase technisch bedingt die IP-Adresse und die Angaben, die ein Browser bei jeder Anfrage mitschickt. Die Warenkorbseite fragt zur Prüfung von Preis und Bestand die Produktkennungen der Artikel im Warenkorb ab.</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Welche Daten Supabase dabei protokolliert, wie lange, auf welcher Rechtsgrundlage und ob ein Vertrag zur Auftragsverarbeitung nötig ist bzw. besteht.</p>
+
+      <h2>Warenkorb im Browser (LocalStorage)</h2>
+      <p>Der Warenkorb wird nur in deinem Browser gespeichert, unter dem Schlüssel <code>werkstatt24-warenkorb</code>. Gespeichert werden Produktkennung, Produktname, Preis und Menge, keine persönlichen Daten. Der Eintrag entsteht erst, wenn du etwas in den Warenkorb legst. Er wird gelöscht, wenn der Warenkorb leer ist oder du die Demo-Bestellung absendest. Sonst bleibt er im Browser, bis du ihn dort löschst.</p>
+
+      <h2>Konto, Anmeldung und Registrierung (Supabase Auth)</h2>
+      <p><strong>Die öffentliche Fassung dieser Website hat keine Anmeldung, keine Registrierung, kein Kundenkonto und keinen Admin-Bereich.</strong> Dort werden keine Passwörter und keine persönlichen Kundendaten abgefragt. Dieser Abschnitt gilt nur für die lokal betriebene Lernversion.</p>
+      <p>In der Lernversion nutzt die Website den Anmeldedienst von Supabase (Supabase Auth). Verarbeitet werden E-Mail-Adresse und Passwort sowie im Kundenprofil Vorname, Nachname und eine Rechnungsadresse. Das Passwort verarbeitet nur Supabase Auth, die Website speichert es nicht. Kundinnen und Kunden sehen nur ihre eigenen Daten. Ein Admin-Konto kann Kundenprofile und Rechnungsadressen ansehen und ändern. Bestellungen gibt es noch nicht. Die freie Registrierung ist ausgeschaltet und wird nur für gezielte Tests geöffnet.</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Rechtsgrundlage, Speicherdauer der Konten und Löschung auf Anfrage.</p>
+
+      <h2>Anmeldesitzung im Browser (SessionStorage)</h2>
+      <p>Nur in der lokalen Lernversion: Nach der Anmeldung speichert die Website die Sitzung von Supabase Auth im SessionStorage deines Browsers, unter dem Schlüssel <code>werkstatt24-sitzung</code>. Darin stehen unter anderem ein Zugangsschlüssel (Token) und Angaben zum Benutzerkonto. Das geschieht nur auf den Konto- und Admin-Seiten. Die Sitzung wird beim Abmelden gelöscht und endet, wenn du den Tab schließt. Manche Browser stellen geschlossene Tabs samt SessionStorage wieder her. Deshalb prüft die Website jede Sitzung vor dem Anzeigen persönlicher Daten beim Server.</p>
+
+      <h2>Keine Cookies, kein Tracking</h2>
+      <p>Die Website selbst setzt keine Cookies. Sie nutzt keine Analyse- oder Werbedienste und lädt keine Schriften, Skripte oder Bilder von fremden Servern. Die einzige Verbindung zu einem fremden Dienst ist die zu Supabase.</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Ob GitHub Pages oder Supabase selbst Cookies oder ähnliche Techniken einsetzen.</p>
+
+      <h2>Links auf andere Websites</h2>
+      <p>Einige Seiten, zum Beispiel der <a href="bildnachweis.html">Bildnachweis</a>, verlinken auf fremde Websites. Erst wenn du einen solchen Link anklickst, werden Daten an die jeweilige Website übertragen.</p>
+
+      <h2>Deine Rechte</h2>
+      <p><span class="offen">[ZU PRÜFEN]</span> Beschreibung der Rechte betroffener Personen nach der Datenschutz-Grundverordnung (DSGVO), des Beschwerderechts bei einer Aufsichtsbehörde und des Kontaktwegs.</p>
+
+      <h2>Speicherdauer</h2>
+      <p><span class="offen">[OFFEN]</span> Speicherfristen für Konten und Profile. <span class="offen">[ZU PRÜFEN]</span> Speicherfristen bei GitHub und Supabase.</p>
+
+      <p><small>Stand: Entwurf vom 06.12.2026</small></p>
+      </div>
+
+    </div>
+  </div>
+</main>
+
+<footer class="fuss" id="kontakt">
+  <div class="inhalt">
+    <ul>
+      <li><a href="impressum.html">Impressum (Entwurf)</a></li>
+      <li><a href="datenschutz.html" aria-current="page">Datenschutzhinweis (Entwurf)</a></li>
+      <li><a href="bildnachweis.html">Bildnachweis</a></li>
+    </ul>
+    <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung. Bitte gib keine echten persönlichen Daten ein, auch nicht in Formularen.</p>
+    <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>
+  </div>
+</footer>
+
+</body>
+</html>

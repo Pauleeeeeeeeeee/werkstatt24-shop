@@ -367,3 +367,19 @@ code { overflow-wrap: anywhere; }
   .admin-tabelle td[data-label]::before { content: attr(data-label); font-weight: 600; color: var(--text-leise); }
   .aktionen { white-space: normal; }
 }
+
+/* ===== Lernprojekt-Hinweis und Rechtstexte (Entwürfe) ===== */
+/* Zweite, ruhigere Zeile im Demo-Streifen (weiß auf Petrol, Kontrast wie der Streifen) */
+.demo-zusatz { display: block; font-weight: 400; font-size: 14px; margin-top: 2px; }
+
+/* Seiten Datenschutzhinweis und Impressum */
+.rechtstext { max-width: 75ch; }
+.rechtstext h2 { margin-top: 40px; }
+.rechtstext ul { padding-left: 24px; margin: 0 0 16px; }
+.rechtstext li { margin-bottom: 8px; }
+.entwurf-hinweis {
+  background: var(--papier); border: 2px solid var(--akzent); border-radius: 12px;
+  padding: 20px 24px; margin: 24px 0 32px;
+}
+.entwurf-hinweis p:last-child { margin-bottom: 0; }
+.offen { background: #FFF1E6; color: var(--text); font-weight: 700; padding: 0 4px; border-radius: 4px; }
