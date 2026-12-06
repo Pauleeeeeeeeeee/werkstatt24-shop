@@ -275,12 +275,12 @@ Eine Zeile je Statistikereignis. Erfasst wird nur nach Einwilligung, nur auf Sta
 | seitenpfad | text | je Typ | nur `/index.html`, `/warenkorb.html` oder `/produkte/<slug>.html`; bei einem Produktpfad muss ein aktives Produkt mit diesem slug existieren; keine Abfrageparameter, keine Sprungmarken | /index.html |
 | produkt_slug | text | je Typ | FK → produkte.slug (Produkte werden nie gelöscht, der slug nie geändert); slug-Format | schrauben-duebel-set-universal-w24-150-teilig |
 | menge | smallint | je Typ | 1 bis 10; hinzugefügte bzw. entfernte Stückzahl | 1 |
-| artikel_anzahl | smallint | je Typ | 0 bis 30 (view_cart, vom Browser) bzw. 1 bis 200 (purchase, berechnet der Server) | 2 |
+| artikel_anzahl | smallint | je Typ | 0 bis 30 (view_cart, vom Browser) bzw. 1 bis 30 (purchase, berechnet der Server) | 2 |
 | wert_cent | integer | je Typ | 0 bis 1000000; bei view_cart vom Browser, sonst berechnet der Server (siehe unten) | 1490 |
 | wert_angezeigt_cent | integer | je Typ | 0 bis 1000000; nur purchase: der im Browser angezeigte Gesamtbetrag, nur für den Abgleich | 3470 |
 | bestell_id | uuid | je Typ | nur purchase; UNIQUE (Teilindex, wo nicht leer); zufällige Demo-Kennung | 00000000-0000-4000-8000-0000000006a1 |
-| bestell_slugs | text[] | je Typ | nur purchase; 1 bis 20 Einträge, alle verschieden, jeder ein vorhandener Produkt-slug (prüft der Trigger) | {schrauben-duebel-set-universal-w24-150-teilig} |
-| bestell_mengen | smallint[] | je Typ | nur purchase; genauso lang wie `bestell_slugs`, jeder Wert 1 bis 10 | {2} |
+| bestell_slugs | text[] | je Typ | nur purchase; 1 bis 3 Einträge (höchstens drei verschiedene Produkte je Bestellung), alle verschieden, jeder ein vorhandener Produkt-slug (prüft der Trigger) | {schrauben-duebel-set-universal-w24-150-teilig} |
+| bestell_mengen | smallint[] | je Typ | nur purchase; genauso lang wie `bestell_slugs`, jeder Wert 1 bis 10, zusammen höchstens 30 Stück (wie im Warenkorb) | {2} |
 
 **Welche Felder je Ereignistyp belegt sind** („leer“ = muss `null` sein). Das prüft ein CHECK-Constraint (`statistik_ereignisse_felder_je_typ`).
 
@@ -298,7 +298,16 @@ Eine Zeile je Statistikereignis. Erfasst wird nur nach Einwilligung, nur auf Sta
 - Bei view_item ist `wert_cent` der aktuelle `produkte.preis_cent`, bei add_to_cart der Preis × Menge.
 - Bei purchase wird `artikel_anzahl` = Summe von `bestell_mengen`. `wert_cent` = Warenwert + Versand. Der Warenwert ist die Summe aus `preis_cent × Menge` mit den aktuellen Preisen. Der Versand beträgt 490 Cent unter 5000 Cent Warenwert, sonst 0, nach den Regeln in „Summen werden berechnet, nicht gespeichert“.
 - Werte, die der Browser für diese Felder schickt, werden überschrieben. `wert_angezeigt_cent` bleibt nur zum Vergleich erhalten.
+- Bestellgrenzen bei purchase: höchstens 3 verschiedene Produkte, je Produkt 1 bis 10 Stück, insgesamt höchstens 30 Stück. Mehr wird abgelehnt.
 - Mengenbremsen: höchstens 200 Ereignisse und 5 purchase je `sitzung_id`, insgesamt etwa 1000 Ereignisse pro Stunde. Darüber wird der Eintrag abgelehnt. Die Zählung arbeitet ohne Sperren und ist deshalb nur ungefähr. Bei gleichzeitigen Anfragen kann die Grenze etwas überschritten werden.
+- Reihenfolge der Prüfungen beim Eintragen: erst der Trigger, dann die RLS-Regel (`with check`), dann NOT NULL, CHECK und Fremdschlüssel. Ein unbekannter oder leerer Typ scheitert deshalb über die API an der RLS-Regel (Fehler 42501).
+
+**Wie weit man den Statistikwerten trauen kann (drei Stufen):**
+1. **Produktpreise:** ermittelt der Server aus `produkte.preis_cent` (aktueller Preis beim Eintragen). Preise vom Browser werden überschrieben.
+2. **Beträge und Versandkosten:** rechnet der Server aus den gemeldeten Produkten und Mengen korrekt aus (Wert bei add_to_cart, Bestellwert inkl. Versand und Artikelanzahl bei purchase).
+3. **Die Ereignisse selbst:** sind **nicht** überprüft. Jeder mit dem öffentlichen Schlüssel kann gültig aussehende, aber erfundene Ereignisse senden, auch Demo-Bestellungen, die nie stattgefunden haben. Eine mathematisch korrekte Berechnung heißt nicht, dass die gemeldete Demo-Bestellung tatsächlich stattgefunden hat. Es gibt keine Verbindung zur Tabelle `bestellungen`.
+
+Nur vom Browser und nur auf erlaubte Bereiche geprüft sind außerdem Artikelanzahl und Wert bei view_cart, `wert_angezeigt_cent`, `folge` und `sitzung_id`.
 
 **Indizes:** UNIQUE auf `ereignis_id`, UNIQUE auf `bestell_id` (nur wo nicht leer), `(sitzung_id, folge)` für Trichter und Mengenbremse, `(erfasst_am)` für Auswertungsfenster, Stundengrenze und Löschung, `(produkt_slug)` für den Fremdschlüssel.
 
@@ -365,7 +374,7 @@ Festgelegt am 06.12.2026. Die SQL-Dateien liegen in `supabase/`. Ausgeführt wer
 | `supabase/tests/rls-test.sql` | prüft Rechte, Zugriffsregeln und Trigger mit Besucher, zwei Testkunden, einem Admin und Testkonten mit ungültigen Namen; nimmt am Ende alle Daten zurück (`rollback`), siehe „IDs und Bestellnummern“ |
 | `supabase/statistik.sql` (geplant) | Tabelle `statistik_ereignisse`, Trigger, Hilfs- und Auswertungsfunktionen, Rechte und RLS (siehe „Statistik in Supabase“) |
 | `supabase/statistik-loeschjob.sql` (geplant) | stündlicher Cron-Job für die automatische Löschung |
-| `supabase/tests/statistik-test.sql` (geplant) | prüft Statistik-Tabelle, Rechte, Kennzahlen und Löschung; `rollback` |
+| `supabase/tests/statistik-test.sql` (geplant) | prüft Statistik-Tabelle, Rechte, Kennzahlen, Bestellgrenzen, Mengenbremsen (die Stundenbremse durch vollständiges Auffüllen auf 1000 Ereignisse in der Transaktion) und Löschung; `rollback`. Vorübergehend bis zu etwa 800 zusätzliche Zeilen; die id-Zähler laufen trotz `rollback` weiter (bis zu etwa 1100 ids je Lauf). |
 | `supabase/pruefung/statistik-testdaten-entfernen.sql` (geplant) | entfernt gezielt notierte Test-Sitzungen aus Browser-Tests (Vorschau, dann Löschen) |
 
 **Wiederholbar:** Beide Skripte lassen sich mehrfach ausführen. Sie löschen keine Daten (kein `drop table`, `truncate`, `delete`), legen nichts doppelt an und überschreiben keine Änderungen. Ändert sich später eine Tabelle, kommen dafür gezielte `alter table`-Befehle dazu. Die Prüfregeln für Vor- und Nachname werden bei jedem Lauf neu gesetzt (`drop constraint if exists` und `add constraint`). So gilt eine geänderte Regel auch für eine schon bestehende Tabelle. Dabei werden keine Daten gelöscht. Verletzt eine vorhandene Zeile die Regel, bricht das Skript ab und ändert nichts.
@@ -463,8 +472,8 @@ Niemand darf `id` und `erfasst_am` setzen. Kein Update-Recht. Das Schema `privat
 
 | Regel | für | Aktion | Bedingung |
 |---|---|---|---|
-| statistik_ereignisse_anlegen_besucher | anon | insert | `with check (true)`: ruft keine Funktion auf (Regel für anon). Die Prüfung übernehmen CHECK-Constraints und der Trigger. |
-| statistik_ereignisse_anlegen_angemeldet | authenticated | insert | `with check (not (select privat.ist_admin()))`: Kunden ja, Admins nein |
+| statistik_ereignisse_anlegen_besucher | anon | insert | `with check (typ in (<die 6 Typen>))`: ruft keine Funktion auf (Regel für anon). Die Typprüfung wiederholt bewusst die CHECK-Regel, damit es keine Regel `with check (true)` gibt (mögliche Warnung im Security Advisor). Die eigentliche Prüfung übernehmen CHECK-Constraints und der Trigger. |
+| statistik_ereignisse_anlegen_angemeldet | authenticated | insert | `with check (typ in (<die 6 Typen>) and not (select privat.ist_admin()))`: Kunden ja, Admins nein |
 | statistik_ereignisse_lesen_admin | authenticated | select | `using ((select privat.ist_admin()))` |
 | statistik_ereignisse_loeschen_admin | authenticated | delete | `using ((select privat.ist_admin()))` |
 
@@ -516,7 +525,7 @@ Je Stufe gibt die Funktion die Sitzungen, den Anteil an Stufe 1 und den Anteil a
 - bestellte Stück (Summe aus `bestell_mengen` je slug).
 
 **Automatische Löschung**
-- Der Cron-Job `statistik-aufraeumen` (Erweiterung `pg_cron`, im Dashboard unter Integrations → Cron einzuschalten) läuft stündlich. Er ruft `privat.statistik_aufraeumen()` auf und leert Cron-Protokolle, die älter als 7 Tage sind.
+- Der Cron-Job `statistik-aufraeumen` (Erweiterung `pg_cron`, im Dashboard unter Integrations → Cron einzuschalten) läuft stündlich. Er ruft `privat.statistik_aufraeumen()` auf und löscht ausschließlich seine eigenen Ausführungsprotokolle (`cron.job_run_details` dieses Jobs), die älter als 7 Tage sind. Protokolle anderer Cron-Jobs bleiben unberührt.
 - Im laufenden Betrieb sind Ereignisse spätestens etwa eine Stunde nach Ablauf von 29 Tagen gelöscht.
 - **Keine Garantie:** Ein pausiertes Supabase-Projekt (kostenloser Tarif, nach einer Woche ohne Nutzung) führt keine Jobs aus. Gelöscht wird dann beim ersten Lauf nach dem Fortsetzen. Die Auswertung zeigt unabhängig davon nur 29 Tage.
 - Ob Cron im kostenlosen Tarif verfügbar ist, prüft der Projektverantwortliche. Sonst wird eine Alternative gesondert abgestimmt.
@@ -748,7 +757,7 @@ Erfundene Ereignisse aus drei Statistik-Sitzungen (Erweiterung Statistik, geplan
 - Schrauben und Dübel-Set Universal W24, 150-teilig: 1 / 1 / 1 / 1 / 2
 
 ## Offene Punkte
-- **Statistik (geplant):** Die Tabelle `statistik_ereignisse` ist hier beschrieben, aber noch nicht in Supabase angelegt. Die SQL-Dateien folgen nach eigener Freigabe. Es gelten die akzeptierten Grenzen aus `implementierungsplan.md`: ungefähre Mengenbremsen, keine garantierte Löschung bei pausiertem Projekt, manipulierbare Ereignisse, Einwilligung nicht auf dem Server prüfbar.
+- **Statistik (geplant):** Die Tabelle `statistik_ereignisse` ist hier beschrieben, aber noch nicht in Supabase angelegt. Die SQL-Dateien folgen nach eigener Freigabe. Es gelten die akzeptierten Grenzen aus `implementierungsplan.md`: ungefähre Mengenbremsen, keine garantierte Löschung bei pausiertem Projekt, nicht überprüfbare (möglicherweise erfundene) Ereignisse trotz korrekt berechneter Beträge, Einwilligung nicht auf dem Server prüfbar.
 - Das Supabase-Projekt `werkstatt24` ist eingerichtet (kostenloser Tarif, Region Frankfurt). Die Shopseiten lesen nur (Produktdaten, Rolle `anon`). Der Warenkorb bleibt eine Demo ohne persönliche Daten. Konto- und Admin-Seiten (freigegeben am 06.12.2026) schreiben als angemeldeter Nutzer nur, was GRANT und RLS erlauben. Die Regeln dazu stehen in `CLAUDE.md` („Konto und Admin-Bereich“). Die Bestellfunktion braucht eine eigene Freigabe.
 - Bewusst **nicht in der Oberfläche**, obwohl die Datenbank es berechtigten Admins erlaubt: Produkte anlegen und den Status von Bestellungen ändern.
 - `lieferadressen` ist im Modell vorgesehen, wird aber erst mit der Bestellfunktion befüllt (je Bestellung eine Lieferadresse). Bis dahin gibt es kein Eingabeformular dafür.

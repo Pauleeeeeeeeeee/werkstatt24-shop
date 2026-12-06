@@ -63,7 +63,7 @@ Die Bonusaufgabe mit weiteren Ereignistypen ist zurückgestellt (siehe `TODO.md`
 - Ein Entwurf mit dem Abschnitt „Keine Cookies, kein Tracking“, der angepasst werden muss.
 
 **Supabase Free**
-- Cron (`pg_cron`) lässt sich unter Integrations → Cron einschalten. Ob das im kostenlosen Tarif geht, prüft der Projektverantwortliche im Dashboard.
+- Cron (`pg_cron`) lässt sich unter Integrations → Cron einschalten. **Bestätigt am 06.12.2026:** In unserem Free-Projekt ist `pg_cron` verfügbar und eingeschaltet.
 - Ein Projekt wird nach einer Woche ohne Nutzung pausiert. Dann läuft auch Cron nicht.
 - 500 MB Datenbank, danach eine Einschränkung mit Fehler 402.
 - Kein festes Limit für Anfragen an die Datenschnittstelle.
@@ -270,8 +270,8 @@ Die vollständige Beschreibung von Tabelle, Prüfregeln und Beispieldaten steht 
 
 | Regel | Rolle | Bedingung |
 |---|---|---|
-| `statistik_ereignisse_anlegen_besucher` | anon | `with check (true)`. Keine Funktion, wie es die Regel für anon verlangt. Die Prüfung machen Constraints und Trigger. |
-| `statistik_ereignisse_anlegen_angemeldet` | authenticated | `with check (not (select privat.ist_admin()))` |
+| `statistik_ereignisse_anlegen_besucher` | anon | `with check (typ in (<die 6 Typen>))`. Keine Funktion, wie es die Regel für anon verlangt. Die Typprüfung wiederholt bewusst die CHECK-Regel, damit es keine Regel `with check (true)` gibt (mögliche Warnung im Security Advisor). Die eigentliche Prüfung machen Constraints und Trigger. |
+| `statistik_ereignisse_anlegen_angemeldet` | authenticated | `with check (typ in (<die 6 Typen>) and not (select privat.ist_admin()))` |
 | `statistik_ereignisse_lesen_admin` | authenticated | `using ((select privat.ist_admin()))` |
 | `statistik_ereignisse_loeschen_admin` | authenticated | `using ((select privat.ist_admin()))` |
 
@@ -292,7 +292,7 @@ Die vollständige Beschreibung von Tabelle, Prüfregeln und Beispieldaten steht 
 - **Voraussetzung:** Der Projektverantwortliche schaltet im Dashboard Integrations → Cron ein. Ist Cron im kostenlosen Tarif nicht verfügbar, wird eine Alternative gesondert abgestimmt.
 - **Job `statistik-aufraeumen`:** läuft stündlich (Minute 17) und
   - ruft `privat.statistik_aufraeumen()` auf,
-  - löscht Einträge in `cron.job_run_details`, die älter als 7 Tage sind.
+  - löscht ausschließlich seine eigenen Ausführungsprotokolle in `cron.job_run_details`, die älter als 7 Tage sind. Protokolle anderer Cron-Jobs bleiben unberührt.
 - **Wirkung:** Im laufenden Betrieb sind Ereignisse nach 29 Tagen plus höchstens etwa einer Stunde gelöscht, also in der Regel vor Tag 30.
 - **Grenze, ehrlich formuliert:**
   - Ist das Supabase-Projekt pausiert (nach einer Woche ohne Nutzung), läuft der Job nicht. Gelöscht wird dann erst beim ersten Lauf nach dem Fortsetzen.
@@ -350,7 +350,8 @@ Grundlage sind immer die Ereignisse im Fenster der letzten 29 Tagen. Eine Sitzun
 |---|---|
 | Spalten-GRANT, kein UPDATE, kein SELECT für anon | Nichts lässt sich ändern oder auslesen. |
 | CHECK je Ereignistyp, festes Pfadmuster, slug-Format, Fremdschlüssel, Bereiche (Menge 1–10, Werte 0–1.000.000), UUID-Typen | Kein Freitext, keine personenbezogenen Daten möglich. |
-| Server setzt Zeit, Preise, Bestellwert und Artikelanzahl | Manipulierte Beträge sind wirkungslos. |
+| Server setzt Zeit, Preise, Bestellwert und Artikelanzahl | Manipulierte Beträge sind wirkungslos. Erfundene Ereignisse verhindert das nicht (siehe unten). |
+| Bestellgrenzen: höchstens 3 verschiedene Produkte, je 1–10 Stück, insgesamt höchstens 30 Stück | entspricht dem Warenkorb, begrenzt Größe und Wert eines purchase |
 | eindeutige `ereignis_id` und `bestell_id` | Wiederholte Anfragen zählen nicht doppelt. |
 | Mengenbremsen im Trigger: 200 Ereignisse je Sitzung, 5 purchase je Sitzung, **etwa 1.000 Ereignisse pro Stunde insgesamt** | schützt das Kontingent: höchstens etwa 700.000 Zeilen in 29 Tagen, grob 150 MB |
 | Auswertung nur für Admins (Funktionen und RLS) | Kein fremder Lesezugriff. |
@@ -360,8 +361,15 @@ Grundlage sind immer die Ereignisse im Fenster der letzten 29 Tagen. Eine Sitzun
 - Das ist für das Lernprojekt als **ungefährer Schutz** akzeptiert, nicht als hartes Limit.
 - Leistung: zwei kleine Indexabfragen pro Ereignis. Bei dieser Größenordnung ist das unkritisch.
 
+**Wie weit man den Statistikwerten trauen kann (drei Stufen)**
+1. **Produktpreise:** ermittelt der Server aus `produkte` (aktueller Preis beim Eintragen).
+2. **Beträge und Versandkosten:** rechnet der Server aus den gemeldeten Produkten und Mengen korrekt aus.
+3. **Die Ereignisse selbst:** sind nicht überprüft und können erfunden sein, auch Demo-Bestellungen. Eine mathematisch korrekte Berechnung heißt nicht, dass die gemeldete Demo-Bestellung tatsächlich stattgefunden hat.
+
+Nur vom Browser kommen und nur auf Bereiche geprüft sind die Werte bei view_cart, `wert_angezeigt_cent`, `folge` und `sitzung_id`.
+
 **Bewusst akzeptierte Grenzen**
-- Jeder kann mit dem öffentlichen Schlüssel gültige, aber erfundene Ereignisse senden und so die Statistik verfälschen.
+- Jeder kann mit dem öffentlichen Schlüssel gültige, aber erfundene Ereignisse senden und so die Statistik verfälschen. Das gilt auch für Demo-Bestellungen mit korrekt berechnetem Betrag.
 - Die Einwilligung lässt sich auf dem Server nicht prüfen.
 - Ein Angreifer kann die Stundengrenze ausschöpfen. Dann fehlen echte Statistikdaten. Der Shop ist nicht betroffen.
 - Supabase verarbeitet technisch die IP-Adresse jeder Anfrage (Protokolle). In der Tabelle steht sie nicht.
@@ -469,12 +477,20 @@ Nach jeder Aufgabe erinnert Claude an die Sicherung mit Git. Commit und Push nur
 
 **A. SQL-Test `supabase/tests/statistik-test.sql`** (`begin … rollback`, funktioniert mit vorhandenen Daten, wiederholbar)
 
+Belastung und Nebenwirkungen des SQL-Tests:
+- **Vorübergehende Datenbankbelastung:** Für die Stundengrenze entstehen in der Transaktion bis zu etwa 800 zusätzliche kleine Zeilen. Je Zeile laufen der Trigger und einige kleine Indexabfragen, erwartet sind wenige Sekunden. Andere Nutzer sehen diese Zeilen nicht und werden nicht blockiert. Die Testprodukte sind während des Laufs kurz gesperrt.
+- **ID-Zähler:** Sie laufen trotz `rollback` weiter. Ein Lauf verbraucht bis zu etwa 1.100 ids von `statistik_ereignisse`. Die Lücken sind akzeptiert.
+- **Löschtest:** Echte Ereignisse, die älter als 29 Tage sind, werden vorübergehend mitgelöscht. Das `rollback` holt sie zurück.
+
 | Bereich | Fälle |
 |---|---|
 | Gültige Ereignisse (anon) | alle 6 Typen. Der Server setzt Zeit, Preise, Bestellwert inkl. Versand (unter und über 50 €). |
 | Ungültige Ereignisse | unbekannter Typ; Felder eines anderen Typs; Pfad mit `?`, `#`, `/admin.html` oder unbekanntem slug; inaktives Produkt bei view_item; Menge 0 und 11; ungültige UUID; Arrays verschieden lang; doppelter slug in einer Bestellung; `erfasst_am` oder `id` selbst setzen → Rechtefehler; `wert_cent` oder `artikel_anzahl` bei purchase vorgeben → werden vom Server überschrieben |
 | Duplikate | gleiche `ereignis_id` und gleiche `bestell_id` → 23505 |
-| Mengenbremsen | 5 purchase je Sitzung, das sechste wird abgelehnt; 200 Ereignisse je Sitzung (eine Test-Sitzung, 201 Einfügungen); die Stundengrenze nur als Prüfung der Abfrage, **ohne** Auffüllen auf 1.000 Zeilen |
+| Mengenbremsen | 5 purchase je Sitzung, das sechste wird abgelehnt; 200 Ereignisse je Sitzung (eine Test-Sitzung, 201 Einfügungen); Stundengrenze vollständig: Der Test füllt die Ereignisse der letzten Stunde in der Transaktion bis 1.000 auf und prüft, dass das 1.001. abgelehnt wird. Vorher Abbruch, wenn schon mehr als 700 Ereignisse in der letzten Stunde liegen. |
+| Bestellgrenzen | 4 verschiedene Produkte → abgelehnt (mit Meldung geprüft); 21 Positionen → abgelehnt; 3 Produkte × 10 Stück = 30 Stück → angenommen, Artikelanzahl und Betrag vom Server |
+| Fehlercodes | unbekannter oder leerer Typ über anon bzw. Kunde → 42501 (RLS-Regel greift vor CHECK); zusätzlich als postgres ohne RLS → 23514 (CHECK) bzw. 23502 (NOT NULL) |
+| Erfolgsmeldung | erscheint nur, wenn der letzte Test erreicht wurde (Merker per Sitzungssperre, die ein `rollback` nicht aufhebt); sonst „FEHLER“ |
 | Rechte anon | select, update, delete und die 4 Funktionen → abgelehnt |
 | Rechte Kunde | eintragen ok; lesen 0 Zeilen; update abgelehnt; delete 0 Zeilen; Funktionen → 42501 |
 | Rechte Admin | eintragen abgelehnt (RLS); lesen und löschen ok; update abgelehnt; Funktionen ok |
@@ -562,8 +578,10 @@ Nach jeder Aufgabe erinnert Claude an die Sicherung mit Git. Commit und Push nur
 4. **Ohne `keepalive` für Kunden:** Ereignisse angemeldeter Kunden laufen über supabase-js. Unkritisch, weil alle Ereignisse ohne Seitenwechsel entstehen.
 5. **Versandregel doppelt** (`app.js` und SQL), nur gemeinsam ändern.
 6. **Ungefähre Grenzen:** Die Mengenbremsen können bei parallelen Anfragen etwas überschritten werden. Gleiche `folge` aus zwei Tabs ist möglich.
-7. **Löschung nicht garantiert,** wenn das Projekt pausiert ist. Ob Cron im kostenlosen Tarif verfügbar ist, prüft der Projektverantwortliche.
+7. **Löschung nicht garantiert,** wenn das Projekt pausiert ist. `pg_cron` ist in unserem Free-Projekt verfügbar, der Job ist eingerichtet (06.12.2026). Der erste erfolgreiche Lauf ist noch nicht im Ausführungsprotokoll bestätigt.
 8. **Manipulierbar:** Erfundene Ereignisse sind möglich, und die Einwilligung lässt sich auf dem Server nicht prüfen.
 9. **Rechtliches:** Rechtsgrundlage (Einwilligung, unter anderem § 25 TDDDG) und Bannertext sind [ZU PRÜFEN]. Hier stehen keine Rechtsaussagen.
 
-**Technischer Punkt, wird in Aufgabe 3 geprüft:** Für anonyme Anfragen wird nur der Header `apikey` mit dem Publishable Key erwartet. Verlangt Supabase zusätzlich einen `Authorization`-Header, wird die Prüfung im Bauskript (kein `Authorization` im öffentlichen JavaScript) vor der Umsetzung mit dem Projektverantwortlichen neu abgestimmt.
+**Stand der Umsetzung (06.12.2026):** Aufgabe 2 ist in Supabase ausgeführt und getestet (`tests/funktionstests.md`, Testlauf 11 und 12). Offen sind dort nur der Nachweis des ersten Cron-Laufs und das Eintragen über die echte REST-Schnittstelle.
+
+**Technischer Punkt, teilweise geklärt (Testlauf 12):** Lesende Anfragen funktionieren mit dem Header `apikey` und dem Publishable Key ohne `Authorization`-Header. Für das Eintragen (POST) wird das in Aufgabe 3 geprüft. Bisher gilt: Für anonyme Anfragen wird nur der Header `apikey` mit dem Publishable Key erwartet. Verlangt Supabase zusätzlich einen `Authorization`-Header, wird die Prüfung im Bauskript (kein `Authorization` im öffentlichen JavaScript) vor der Umsetzung mit dem Projektverantwortlichen neu abgestimmt.

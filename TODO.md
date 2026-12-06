@@ -19,14 +19,18 @@ Hier stehen Punkte, die bewusst **nicht** jetzt umgesetzt werden. Neue Funktione
 Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Statistik“.
 
 - [x] **Aufgabe 1 Planen:** Plan zusammengeführt und freigegeben. `datenmodell.md`, `CLAUDE.md` und `TODO.md` sind ergänzt (06.12.2026).
-- [ ] **Aufgabe 2 Tabelle in Supabase:**
-  - SQL-Dateien schreiben (nach Freigabe): `statistik.sql`, `statistik-loeschjob.sql`, `tests/statistik-test.sql`, `pruefung/statistik-testdaten-entfernen.sql`.
-  - Durch den Projektverantwortlichen: SQL ausführen, Cron im Dashboard einschalten (Verfügbarkeit im kostenlosen Tarif prüfen), Löschjob anlegen, Security Advisor prüfen.
+- [ ] **Aufgabe 2 Tabelle in Supabase** (weitgehend erledigt, 06.12.2026, siehe `tests/funktionstests.md`, Testlauf 11 und 12):
+  - [x] `statistik.sql`, `statistik-loeschjob.sql`, `tests/statistik-test.sql` geschrieben, geprüft und in Supabase ausgeführt. Statistik-Test und `rls-test.sql` bestanden.
+  - [x] Cron (`pg_cron`) ist in unserem Free-Projekt verfügbar und eingeschaltet. Job `statistik-aufraeumen` angelegt (ID 1, `17 * * * *`, aktiv, Rolle postgres).
+  - [x] Security Advisor: 0 Errors, 1 bekannte Warning (Leaked Password Protection), 0 Suggestions. Keine neue Warnung.
+  - [x] API-Rechte als anon nur lesend geprüft: Produkte lesbar, Statistiktabelle und alle vier Auswertungsfunktionen gesperrt (42501).
+  - [ ] **Ersten automatischen Cron-Lauf kontrollieren** (`cron.job_run_details`, Status `succeeded`). Die Einrichtung allein belegt noch keine erfolgreiche Ausführung. Erste Kontrolle am 06.12.2026: Abfrage fehlerfrei, aber noch keine Zeilen. Später wiederholen (Abfrage in `tests/funktionstests.md`, Testlauf 11).
+  - [ ] `pruefung/statistik-testdaten-entfernen.sql` schreiben (wird erst für die Browser-Tests mit der echten Datenbank gebraucht, eigene Freigabe).
 - [ ] **Aufgabe 3 Banner und Tracking:** `einwilligung.js`, `statistik.js`, `statistik-konto.js`, Einhängepunkte in `app.js`, Fußzeile aller Seiten, CSS, Datenschutzseite. Dazu die Browser-Tests (erst mit dem nachgebauten Test-Server, dann mit der echten Datenbank nach Freigabe).
 - [ ] **Aufgabe 4 Tab Statistik:** `admin-statistik.html`, `admin.js`, Admin-Navigation, CSS. Test mit dem nachgebauten Test-Server, danach mit dem echten Admin.
 - [ ] **Aufgabe 5 Testen und veröffentlichen:** Gesamttest, Angreifer-Sicht, Bauskript, Testprotokoll. Veröffentlichung, Online-Test, mobile Ansicht und Webbkoll erst nach eigener Freigabe.
-- [ ] **Vor Aufgabe 3 klären:** Reicht für anonyme Anfragen an Supabase der Header `apikey` mit dem Publishable Key? Wenn nicht, die geplante Prüfung „kein `Authorization` im öffentlichen JavaScript“ neu abstimmen.
-- [ ] **Falls Cron im kostenlosen Tarif nicht verfügbar ist:** Alternative für die Löschung gesondert abstimmen.
+- [ ] **In Aufgabe 3 klären (teilweise geklärt):** Lesende Anfragen funktionieren mit dem Header `apikey` und dem Publishable Key **ohne** `Authorization`-Header (Testlauf 12, 06.12.2026). Für das **Eintragen** (POST) ist das noch nicht geprüft. Klappt es dort nicht, die geplante Prüfung „kein `Authorization` im öffentlichen JavaScript“ neu abstimmen.
+- [x] ~~Falls Cron im kostenlosen Tarif nicht verfügbar ist: Alternative abstimmen.~~ Entfällt: `pg_cron` ist in unserem Free-Projekt verfügbar (06.12.2026).
 - [ ] **Bonusaufgabe:** zusätzliche Ereignistypen, zurückgestellt.
 - [ ] **Später, optional:** Limit pro IP-Adresse über `pgrst.db_pre_request` (Supabase-Doku „Securing your API“), erneute Einwilligung bei geänderten Bannertexten (Feld `version`).
 

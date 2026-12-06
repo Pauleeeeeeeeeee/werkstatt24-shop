@@ -352,3 +352,53 @@ Gebaut mit `scripts/oeffentliche-fassung-bauen.py` in einen Testordner außerhal
 **Lokale Vollversion (Regression, Port 8765):** Anmeldeseite mit E-Mail- und Passwortfeld, Registrierung zeigt „zurzeit geschlossen“, Kundenkonto und Admin-Kunden ohne Anmeldung nur mit Anmeldehinweis, Shoppreise korrekt, keine Konsolenfehler: **bestanden**. Anmeldung mit echten Konten wurde dabei nicht erneut getestet (siehe Testlauf 8).
 
 **Workflow:** `.github/workflows/pages.yml` nur lokal geprüft (YAML gültig). Der erste echte Lauf auf GitHub steht aus (siehe `TODO.md`).
+
+# Statistik (Webanalyse), Aufgabe 2: Tabelle in Supabase
+
+## Testlauf 11 (06.12.2026): SQL in Supabase ausgeführt (manuell, Projektverantwortlicher)
+Ausgeführt vom Projektverantwortlichen im SQL-Editor von Supabase. Die Ergebnisse wurden anhand von Screenshots gemeinsam mit ChatGPT kontrolliert. Claude hat kein SQL ausgeführt.
+
+| Nr. | Schritt | Ergebnis |
+|---|---|---|
+| T1 | `supabase/statistik.sql` | **ausgeführt, bestanden**: vollständig gelaufen, einschließlich der eingebauten Selbstprüfung (Struktur, Regeln, Trigger, Rechte, RLS, keine Publikation). Ein erster Lauf war an einem mehrdeutigen Operator (`text || "char"`, Fehler 42725) abgebrochen und hatte nichts gespeichert. Nach der Korrektur (`attidentity::text`) lief das Skript vollständig. |
+| T2 | `supabase/tests/statistik-test.sql` | **ausgeführt, bestanden**: „Alle Statistik-Tests bestanden“. Alle Testdaten wurden per `rollback` zurückgenommen. Die id-Zähler von `statistik_ereignisse` sind dabei weitergelaufen (akzeptiert). |
+| T3 | `supabase/tests/rls-test.sql` (Regression) | **ausgeführt, bestanden**: Die bisherigen Zugriffsregeln sind unverändert. Testdaten zurückgenommen. |
+| T4 | Erweiterung `pg_cron` | **verfügbar und eingeschaltet** (Dashboard → Integrations → Cron), und zwar in unserem konkreten Projekt im kostenlosen Tarif (Free). Das war vorher nur vermutet. |
+| T5 | `supabase/statistik-loeschjob.sql` | **ausgeführt, bestanden**: Job-ID 1, Name `statistik-aufraeumen`, Zeitplan `17 * * * *`, `active = true`, ausführende Rolle `postgres`. |
+| T6 | Security Advisor danach | 0 Errors, **1 Warning** („Leaked Password Protection Disabled“, bekannt und akzeptiert, siehe Testlauf 8), 0 Suggestions. **Keine neue Warnung** durch die Statistik. |
+| T7 | Erster automatischer Lauf des Cron-Jobs | **offen**: Der Job ist eingerichtet, das ist aber noch kein Beleg für eine erfolgreiche Ausführung. Zu prüfen im Ausführungsprotokoll (`cron.job_run_details`, Status `succeeded`), siehe unten. |
+
+**Kontrolle des Cron-Laufs (offen, durch den Projektverantwortlichen, nur lesend):**
+```sql
+select status, start_time, end_time, return_message
+  from cron.job_run_details
+ where jobid in (select jobid from cron.job where jobname = 'statistik-aufraeumen')
+ order by start_time desc limit 5;
+```
+Erwartet: mindestens ein Eintrag mit `status = 'succeeded'` nach Minute 17 einer vollen Stunde.
+
+**Erste Kontrolle (06.12.2026, Projektverantwortlicher, gemeinsam mit ChatGPT):** Die Abfrage für Job-ID 1 lief fehlerfrei, lieferte aber **noch keine Zeilen**. Der erste automatische Lauf ist damit weiterhin **nicht bestätigt** (T7 bleibt offen). Das ist kein Hindernis für die weitere Entwicklung. Die Kontrolle wird später wiederholt (`TODO.md`).
+
+## Testlauf 12 (06.12.2026): API-Rechte als anonymer Besucher (automatisiert, nur lesend)
+Durchgeführt von Claude per Skript, nur mit **GET**-Anfragen an die REST-Schnittstelle. Gesendet wurde nur der Header `apikey` mit dem öffentlichen Publishable Key aus `website/js/supabase-config.js`, **ohne `Authorization`-Header**. Es wurde nichts eingetragen, geändert oder gelöscht. Schlüssel, Project URL und Tokens wurden nicht ausgegeben. Die Löschfunktion im Schema `privat` wurde absichtlich nicht aufgerufen.
+
+| Nr. | Anfrage | Erwartung | Ergebnis |
+|---|---|---|---|
+| API1 | `produkte` lesen (`slug, ist_aktiv`) | aktive Produkte | **bestanden**: HTTP 200, 3 Produkte, alle `ist_aktiv = true` |
+| API2 | `produkte` mit `ist_aktiv = false` | keine Zeilen (RLS) | **bestanden**: HTTP 200, 0 Zeilen |
+| API3 | `produkt_infos` lesen | lesbar | **bestanden**: HTTP 200 |
+| API4 | `produkt_daten` lesen | lesbar | **bestanden**: HTTP 200 |
+| API5 | `statistik_ereignisse` lesen | verweigert | **bestanden**: HTTP 401, Code 42501 „permission denied for table statistik_ereignisse“ |
+| API6 | `statistik_ereignisse` zählen (`select=count`) | verweigert | **bestanden**: HTTP 401, 42501 |
+| API7 | `rpc/statistik_kennzahlen` | verweigert | **bestanden**: HTTP 401, 42501 „permission denied for function“ |
+| API8 | `rpc/statistik_trichter` | verweigert | **bestanden**: HTTP 401, 42501 |
+| API9 | `rpc/statistik_ereignisse_uebersicht` | verweigert | **bestanden**: HTTP 401, 42501 |
+| API10 | `rpc/statistik_produkte` | verweigert | **bestanden**: HTTP 401, 42501 |
+| API11 | `rpc/statistik_kennzahlen` mit `p_bis` | verweigert | **bestanden**: HTTP 401, 42501 |
+
+**Ergebnis zum offenen technischen Punkt:** Lesende Anfragen funktionieren mit dem Publishable Key im Header `apikey` **ohne** `Authorization`-Header (API1–API4). Ob das auch für das **Eintragen** von Statistikereignissen (POST) gilt, ist noch **nicht** geprüft, weil in diesem Testlauf nichts eingetragen werden durfte. Das wird in Aufgabe 3 mit dem Test-Server bzw. nach Freigabe mit der echten Datenbank geprüft.
+
+### Noch offen nach Testlauf 11 und 12
+- Erster automatischer Cron-Lauf (T7): Ausführungsprotokoll kontrollieren.
+- Eintragen als anon über die echte REST-Schnittstelle (POST, nur `apikey`) sowie als angemeldeter Kunde und Admin: erst in Aufgabe 3, nach Freigabe. Bisher nur im SQL-Test mit nachgestellten Rollen geprüft (T2).
+- Gleichzeitige Anfragen (Mengenbremsen, doppelte IDs): nur statisch bewertet, nicht getestet.
