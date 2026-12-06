@@ -22,7 +22,7 @@
   var ZEITLIMIT_MS = 8000;
   var SITZUNG_SCHLUESSEL = "werkstatt24-sitzung";
   // Erlaubte Ziele nach der Anmeldung (Schutz vor Weiterleitung auf fremde Seiten)
-  var ZIELE = ["konto.html", "admin.html", "admin-kunden.html", "admin-bestellungen.html"];
+  var ZIELE = ["konto.html", "admin.html", "admin-kunden.html", "admin-bestellungen.html", "admin-statistik.html"];
   var SLUG_MUSTER = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
   var euroFormat = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });

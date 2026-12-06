@@ -434,3 +434,50 @@ code { overflow-wrap: anywhere; }
   .einwilligung h2 { font-size: 20px; }
   .einwilligung-knoepfe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ===== Admin: Statistik-Dashboard (nur lokale Lernversion, Logik in js/admin.js) ===== */
+.statistik-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 0 0 16px; }
+.statistik-werkzeuge .formular-meldung { margin: 0; }
+.button-zweit[aria-disabled="true"] { color: var(--text-leise); border-color: var(--rand); cursor: progress; }
+.statistik-zeitraum { font-weight: 600; color: var(--text-leise); }
+.statistik-abschnitt { margin-top: 48px; }
+/* KPI-Kacheln: 4 Spalten auf großen Bildschirmen, dann 2, auf dem Handy 1 */
+.kpi-raster {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+}
+.kpi-kachel {
+  display: flex; flex-direction: column; gap: 4px; min-width: 0;
+  background: var(--papier); border: 1px solid var(--rand); border-top: 4px solid var(--haupt);
+  border-radius: 12px; padding: 16px;
+}
+.kpi-titel { font-size: 16px; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.kpi-wert { font-size: 30px; font-weight: 800; line-height: 1.2; color: var(--haupt); overflow-wrap: anywhere; }
+.kpi-zusatz { font-size: 14px; color: var(--text-leise); overflow-wrap: anywhere; }
+/* Trichter als Balken. Die Zahlen stehen immer als Text daneben (auch ohne Farben verständlich). */
+.trichter { list-style: none; margin: 0 0 16px; padding: 0; max-width: 760px; }
+.trichter-stufe { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr); gap: 4px 16px; align-items: center; margin-bottom: 12px; }
+.trichter-name { font-weight: 700; overflow-wrap: anywhere; }
+.trichter-balken { display: block; height: 28px; border: 2px solid var(--haupt); border-radius: 4px; background: var(--weiss); overflow: hidden; }
+.trichter-fuellung { display: block; height: 100%; width: var(--anteil, 0%); background: var(--haupt); }
+.trichter-wert { grid-column: 2; font-size: 16px; color: var(--text-leise); }
+.statistik-tabelle caption { text-align: left; font-weight: 700; color: var(--haupt); padding-bottom: 8px; }
+/* Spaltenköpfe nach Silben trennen statt mitten im Wort (zum Beispiel „Produkt-ansichten“) */
+.statistik-tabelle thead th { overflow-wrap: normal; hyphens: auto; }
+.erlaeuterungen { max-width: 75ch; margin: 0; }
+.erlaeuterungen dt { font-weight: 700; color: var(--haupt); margin-top: 16px; }
+.erlaeuterungen dd { margin: 4px 0 0; }
+
+@media (max-width: 960px) {
+  .kpi-raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 800px) {
+  /* Tabellen werden hier zu Karten: Überschrift über die volle Breite */
+  .statistik-tabelle caption { display: block; }
+}
+@media (max-width: 520px) {
+  .kpi-raster { grid-template-columns: minmax(0, 1fr); }
+  .trichter-stufe { grid-template-columns: minmax(0, 1fr); }
+  .trichter-wert { grid-column: 1; }
+  .kpi-wert { font-size: 26px; }
+}

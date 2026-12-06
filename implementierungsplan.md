@@ -5,8 +5,9 @@ WERKSTATT24 · KI-Weiterbildung, Tag 49 und 50 · Stand 06.12.2026 · Freigegebe
 **Status (06.12.2026):**
 - Aufgabe 1 (Planen): erledigt.
 - Aufgabe 2 (Tabelle in Supabase): ausgeführt und getestet (Testlauf 11 und 12), committet.
-- Aufgabe 3 (Banner und Tracking): umgesetzt und getestet (Testlauf 13 simuliert, Testlauf 14 gegen Supabase als anon, Testlauf 15 manuell mit echten Konten), **noch nicht committet**. Offen: ungeklärte Abweichung M6, direkte Admin-POST-Anfrage, einige Einzeltests. Die Testdaten bleiben bis Aufgabe 5 erhalten (Prüfung des Dashboards in Aufgabe 4).
-- Aufgabe 4 (Dashboard) und 5 (Gesamttest, Veröffentlichung): noch nicht begonnen.
+- Aufgabe 3 (Banner und Tracking): umgesetzt und getestet (Testlauf 13 simuliert, Testlauf 14 gegen Supabase als anon, Testlauf 15 manuell mit echten Konten), committet (`cfee1e6`). Offen: ungeklärte Abweichung M6, direkte Admin-POST-Anfrage, einige Einzeltests. Diese Punkte gehen in Aufgabe 5 über. Die Testdaten bleiben bis Aufgabe 5 erhalten (Prüfung des Dashboards in Aufgabe 4).
+- Aufgabe 4 (Dashboard): funktional abgeschlossen, getestet mit nachgebauter Schnittstelle (Testlauf 16) und mit dem echten Admin gegen die Rohdaten (Testlauf 17), lokal committet. Restprüfungen (zwei Ereignistypen, Netzwerktests, echter Zwischenspeicher) gehen in Aufgabe 5 über.
+- Aufgabe 5 (Gesamttest, Veröffentlichung): noch nicht begonnen.
 
 Jeder weitere Schritt braucht eine eigene Freigabe.
 

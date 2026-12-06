@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin: Statistik – WERKSTATT24</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/einwilligung.js" defer></script>
+<script src="js/konto-basis.js" defer></script>
+<script src="js/admin.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#hauptinhalt">Zum Inhalt springen</a>
+
+<div class="demo-streifen" role="note">Demo-Shop: keine echten Bestellungen<span class="demo-zusatz">WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt. Bitte gib keine echten persönlichen Daten ein.</span></div>
+
+<header class="kopf">
+  <div class="inhalt">
+    <a class="logo" href="index.html">WERKSTATT24</a>
+    <button type="button" class="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+    <nav class="nav" id="hauptnavigation" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html#start">Start</a></li>
+        <li><a href="index.html#produkte">Produkte</a></li>
+        <li><a href="index.html#service">Service</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="konto-link" href="konto.html">Konto</a>
+    <a class="warenkorb" href="warenkorb.html">Warenkorb (0)</a>
+  </div>
+</header>
+
+<main id="hauptinhalt">
+  <div class="konto-seite">
+    <div class="inhalt">
+      <h1>Admin: Statistik</h1>
+      <p class="demo-hinweis-klein">Admin-Bereich des Demo-Shops. Alle Bestellungen und Umsätze in dieser Statistik sind fiktive Demo-Werte.</p>
+      <noscript>
+        <p class="daten-hinweis">Anmeldung und Kundenkonto brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <div id="konto-status" class="korb-hinweis" role="status" aria-live="polite" hidden></div>
+      <div id="nicht-angemeldet" class="korb-box" hidden>
+        <h2>Bitte melde dich an</h2>
+        <p>Diese Seite ist nur nach der Anmeldung sichtbar.</p>
+        <a class="button" href="anmelden.html" data-anmelde-link>Zur Anmeldung</a>
+      </div>
+      <div id="kein-zugriff" class="korb-box" hidden>
+        <h2>Kein Zugriff</h2>
+        <p>Dieser Bereich ist nur für Admins. Mit deinem Konto kannst du ihn nicht nutzen.</p>
+        <a class="button" href="konto.html">Zu deinem Konto</a>
+      </div>
+      <div id="admin-bereich" data-geschuetzt hidden>
+      <nav class="admin-nav" aria-label="Admin-Bereich">
+        <ul>
+          <li><a href="admin.html">Produkte</a></li>
+          <li><a href="admin-kunden.html">Kunden</a></li>
+          <li><a href="admin-bestellungen.html">Bestellungen</a></li>
+          <li><a href="admin-statistik.html" aria-current="page">Statistik</a></li>
+          <li><a href="konto.html">Zum Konto</a></li>
+        </ul>
+      </nav>
+        <p>Auswertung der Statistik der letzten 29 Tage. Erfasst werden nur Startseite, Produktseiten und Warenkorb, und nur bei Besucherinnen, Besuchern und Kunden, die der Statistik zugestimmt haben. Admins werden nicht erfasst. Alle Werte berechnet die Datenbank.</p>
+        <div class="statistik-werkzeuge">
+          <button type="button" class="button-zweit" id="statistik-aktualisieren">Aktualisieren</button>
+          <p class="formular-meldung" id="statistik-meldung" role="status" aria-live="polite" data-ausgabe></p>
+        </div>
+        <div id="statistik-fehler" class="korb-hinweis hinweis-fehler" role="alert" tabindex="-1" hidden></div>
+
+        <div id="statistik-daten" hidden>
+          <p class="statistik-zeitraum" id="statistik-zeitraum" data-ausgabe></p>
+          <p id="statistik-leer" class="korb-hinweis" hidden>In den letzten 29 Tagen wurden keine Statistikdaten erfasst. Quoten erscheinen deshalb als „–“.</p>
+
+          <section class="statistik-abschnitt" aria-labelledby="kennzahlen-titel">
+            <h2 id="kennzahlen-titel">Kennzahlen</h2>
+            <ul class="kpi-raster" id="statistik-kacheln" data-liste></ul>
+            <p class="korb-hinweis" id="statistik-abweichung" data-ausgabe></p>
+          </section>
+
+          <section class="statistik-abschnitt" aria-labelledby="trichter-titel">
+            <h2 id="trichter-titel">Bestellweg (Trichter)</h2>
+            <p>Wie viele Sitzungen kommen Schritt für Schritt bis zur Demo-Bestellung? Eine Stufe zählt nur, wenn sie in der Sitzung <strong>nach</strong> der vorherigen Stufe erreicht wurde.</p>
+            <ol class="trichter" id="statistik-trichter" aria-hidden="true" data-liste></ol>
+            <table class="admin-tabelle statistik-tabelle">
+              <caption>Trichter als Tabelle: Sitzungen je Stufe und Anteile</caption>
+              <thead>
+                <tr><th scope="col">Stufe</th><th scope="col">Sitzungen</th><th scope="col">Anteil am Start</th><th scope="col">Anteil an der Vorstufe</th></tr>
+              </thead>
+              <tbody id="trichter-zeilen" data-liste></tbody>
+            </table>
+          </section>
+
+          <section class="statistik-abschnitt" aria-labelledby="ereignisse-titel">
+            <h2 id="ereignisse-titel">Ereignisse im Vergleich</h2>
+            <p>Je Ereignistyp: wie oft er vorkam und in wie vielen Sitzungen. Ohne Reihenfolge, das ist ausdrücklich kein Trichter.</p>
+            <table class="admin-tabelle statistik-tabelle">
+              <caption class="nur-leser">Ereignisse und Sitzungen je Ereignistyp</caption>
+              <thead>
+                <tr><th scope="col">Ereignis</th><th scope="col">Anzahl</th><th scope="col">Sitzungen</th></tr>
+              </thead>
+              <tbody id="ereignis-zeilen" data-liste></tbody>
+            </table>
+          </section>
+
+          <section class="statistik-abschnitt" aria-labelledby="produkte-titel">
+            <h2 id="produkte-titel">Produkte</h2>
+            <table class="admin-tabelle statistik-tabelle">
+              <caption class="nur-leser">Auswertung je Produkt</caption>
+              <thead>
+                <tr><th scope="col">Produkt</th><th scope="col">Produktansichten</th><th scope="col">Sitzungen mit Ansicht</th><th scope="col">In den Warenkorb (Stück)</th><th scope="col">Demo-bestellt (Stück)</th></tr>
+              </thead>
+              <tbody id="produkt-statistik-zeilen" data-liste></tbody>
+            </table>
+          </section>
+
+          <section class="statistik-abschnitt" aria-labelledby="erlaeuterung-titel">
+            <h2 id="erlaeuterung-titel">So sind die Zahlen zu lesen</h2>
+            <dl class="erlaeuterungen">
+              <dt>Zeitraum</dt>
+              <dd>Ausgewertet werden die Ereignisse der letzten 29 Tage. Ältere Ereignisse werden in der Regel stündlich gelöscht, bei pausiertem Datenbankdienst auch später.</dd>
+              <dt>Sitzung</dt>
+              <dd>Eine zufällige Statistik-Kennung im Browser, ohne Bezug zu einem Konto. Nach 30 Minuten ohne Aktivität beginnt eine neue Sitzung.</dd>
+              <dt>Seitenaufrufe</dt>
+              <dd>Seitenaufrufe zählen nur Startseite, Produktseiten und Warenkorb. Mehrfache Aufrufe zählen mit.</dd>
+              <dt>Produktansichten</dt>
+              <dd>Aufrufe von Produktdetailseiten, nachdem die Produktdaten geladen sind.</dd>
+              <dt>Warenkorbquote</dt>
+              <dd>Sitzungen mit mindestens einem „In den Warenkorb“ (auch „Plus“) geteilt durch alle Sitzungen.</dd>
+              <dt>Bestellquote</dt>
+              <dd>Sitzungen mit mindestens einer Demo-Bestellung geteilt durch alle Sitzungen. Sie kann über der Warenkorbquote liegen, wenn der Warenkorb schon vor der Einwilligung oder in einer früheren Sitzung gefüllt wurde.</dd>
+              <dt>Warenkorbabbruchquote</dt>
+              <dd>Sitzungen mit „In den Warenkorb“, aber ohne Demo-Bestellung, geteilt durch alle Sitzungen mit „In den Warenkorb“.</dd>
+              <dt>Demo-Bestellungen und Demo-Umsatz</dt>
+              <dd>Fiktive Werte: Es gibt keine echten Bestellungen. Der Demo-Umsatz ist der Bruttobetrag inklusive Versand. Die Datenbank berechnet ihn selbst aus den Produktpreisen beim Eintragen, nicht aus dem Betrag, den der Browser anzeigt.</dd>
+              <dt>Betragsabweichung</dt>
+              <dd>Weicht der im Browser angezeigte Betrag vom Serverwert ab, zählt die Demo-Bestellung als „mit Betragsabweichung“. In den Umsatz geht immer der Serverwert ein. Ursache kann eine Preisänderung genau während des Absendens sein oder eine Manipulation.</dd>
+              <dt>Quoten ohne Daten</dt>
+              <dd>Ohne Sitzungen lässt sich keine Quote berechnen. Sie erscheint dann als „–“.</dd>
+              <dt>Verlässlichkeit</dt>
+              <dd>Die Ereignisse kommen aus dem Browser und sind nicht überprüfbar. Mit dem öffentlichen Schlüssel lassen sich auch erfundene Ereignisse senden. Die Statistik ist deshalb eine Lernhilfe, keine belastbare Geschäftszahl.</dd>
+            </dl>
+          </section>
+        </div>
+        <p class="admin-abmelden"><button type="button" class="button-zweit" data-abmelden>Abmelden</button></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="fuss" id="kontakt">
+  <div class="inhalt">
+    <ul>
+      <li><a href="impressum.html">Impressum (Entwurf)</a></li>
+      <li><a href="datenschutz.html">Datenschutzhinweis (Entwurf)</a></li>
+      <li><a href="bildnachweis.html">Bildnachweis</a></li>
+      <li><button type="button" class="fuss-knopf" data-einwilligung-oeffnen hidden>Datenschutz-Einstellungen</button></li>
+    </ul>
+    <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung. Bitte gib keine echten persönlichen Daten ein, auch nicht in Formularen.</p>
+    <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>
+  </div>
+</footer>
+
+</body>
+</html>

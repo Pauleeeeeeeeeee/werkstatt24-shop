@@ -26,7 +26,7 @@ Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Sta
   - [x] API-Rechte als anon nur lesend geprüft: Produkte lesbar, Statistiktabelle und alle vier Auswertungsfunktionen gesperrt (42501).
   - [x] **Ersten automatischen Cron-Lauf kontrolliert** (`cron.job_run_details`): Status `succeeded` (06.12.2026, Projektverantwortlicher). Erste Kontrolle vorher: noch keine Zeilen. Dokumentiert in `tests/funktionstests.md`, Testlauf 11 (T7).
   - [x] `pruefung/statistik-testdaten-entfernen.sql` geschrieben (06.12.2026, in Aufgabe 3). Noch nicht ausgeführt.
-- [ ] **Aufgabe 3 Banner und Tracking** (umgesetzt am 06.12.2026, noch nicht committet, siehe `tests/funktionstests.md`, Testlauf 13, 14 und 15):
+- [x] **Aufgabe 3 Banner und Tracking** (umgesetzt und committet am 06.12.2026, `cfee1e6`, siehe `tests/funktionstests.md`, Testlauf 13, 14 und 15). Die offenen Punkte darunter gehen in Aufgabe 5 über:
   - [x] `einwilligung.js`, `statistik.js`, `statistik-konto.js`, Einhängepunkte in `app.js`, Fußzeile und Skripte aller 15 Seiten, CSS, Datenschutzseite, Bauskript.
   - [x] Browser-Tests mit nachgebauter Schnittstelle (lokale und öffentliche Fassung), Fehlertests des Bauskripts.
   - [x] Kontrollierte API- und Browser-Tests gegen Supabase als anon (Test-Sitzungs-IDs im Testprotokoll).
@@ -36,9 +36,24 @@ Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Sta
   - [ ] Direkte, angemeldete POST-Anfrage eines echten Admins an die REST-Schnittstelle (nur abgesichert). Bisher geprüft: Oberfläche (M7) und SQL-Test mit nachgestelltem Admin.
   - [ ] Restliche Schritte aus `tests/anleitung-statistik.md` (Konsolen-Tests als Kunde, Admin → Kunde im selben Tab, Zurück-Taste bei der Statistik).
   - [ ] Testdaten (34 Zeilen in 4 Sitzungen, Tabelle in Testlauf 15) **erst in Aufgabe 5** mit `supabase/pruefung/statistik-testdaten-entfernen.sql` entfernen. Bis dahin bleiben sie für die Prüfung des Dashboards in Aufgabe 4.
-  - [ ] Lokalen Commit freigeben.
-- [ ] **Aufgabe 4 Tab Statistik:** `admin-statistik.html`, `admin.js`, Admin-Navigation, CSS. Test mit dem nachgebauten Test-Server, danach mit dem echten Admin.
-- [ ] **Aufgabe 5 Testen und veröffentlichen:** Gesamttest, Angreifer-Sicht, Bauskript, Testprotokoll. Veröffentlichung, Online-Test, mobile Ansicht und Webbkoll erst nach eigener Freigabe.
+  - [x] Lokaler Commit (`cfee1e6`, 06.12.2026).
+- [x] **Aufgabe 4 Tab Statistik** (funktional abgeschlossen und lokal committet am 06.12.2026, siehe `tests/funktionstests.md`, Testlauf 16 und 17). Die offenen Punkte gehen in Aufgabe 5 über:
+  - [x] `admin-statistik.html`, Zweig in `admin.js`, Admin-Navigation auf allen fünf Admin-Seiten, `ZIELE` in `konto-basis.js`, CSS, Bauskript (neue Prüfung gegen Dashboard-Reste im Paket).
+  - [x] Tests mit nachgebauter Schnittstelle: Besucher, Kunde, Admin, leere Daten, Fehler, Zeitlimit, entzogene Berechtigung, ungültige Sitzung, Abmelden und Zurück-Taste, Zwischenspeicher (nachgestellt), Benutzerwechsel, Tastatur, 320 px, Shop unverändert, öffentliche Fassung, 22 Fehlerfälle des Bauskripts.
+  - [x] Meine Prüfung mit dem echten Admin (Testlauf 17): 8 Kennzahlen, Trichter und 12 Produktwerte gegen die Rohdaten bestätigt, 4 von 6 Ereignistypen bestätigt, Zugriff ohne Anmeldung, als Kunde und nach Abmeldung mit Zurück-Taste gesperrt, mobile Ansicht, Tastatur, Gestaltung akzeptiert.
+  - [x] Lokaler Commit (06.12.2026).
+- [ ] **Aufgabe 5 Testen und veröffentlichen:** Gesamttest, Angreifer-Sicht, Bauskript, Testprotokoll. Veröffentlichung, Online-Test, mobile Ansicht und Webbkoll erst nach eigener Freigabe. **Übernommen aus Aufgabe 3 (nicht bestanden, sondern offen):**
+  - [ ] Ungeklärte Abweichung M6 klären (Abfrage 2 in Testlauf 15).
+  - [ ] Direkte, angemeldete POST-Anfrage eines echten Admins an die REST-Schnittstelle (nur abgesichert).
+  - [ ] Restliche Schritte aus `tests/anleitung-statistik.md`, Teil 1 (Konsolen-Tests als Kunde, Admin → Kunde im selben Tab, Zurück-Taste bei der Statistik).
+  - [ ] Testdaten (34 Zeilen in 4 Sitzungen, plus eventuelle weitere Tests) gezielt löschen.
+
+  **Übernommen aus Aufgabe 4 (nicht bestanden, sondern offen, Testlauf 17):**
+  - [ ] Ereignistabelle: `view_cart` (4) und `purchase` (3) im Dashboard ausdrücklich bestätigen.
+  - [ ] Netzwerktest Dashboard (Anleitung D3): nur die vier Auswertungsfunktionen, keine Anfrage an `statistik_ereignisse`, Bestand bleibt gleich.
+  - [ ] Netzwerktest als Kunde (Anleitung D4): keine Anfrage an `rpc/…`.
+  - [ ] Zeitraumangabe und Hinweis zur Betragsabweichung im Dashboard prüfen.
+  - [ ] Zurück-Taste mit nachweislich echtem Browser-Zwischenspeicher (bfcache).
 - [x] **Geklärt (Testlauf 14, 06.12.2026):** Auch das Eintragen (POST) als anon funktioniert nur mit dem Header `apikey` (Publishable Key), **ohne** `Authorization`. Die Prüfung „kein `Authorization` im öffentlichen JavaScript“ im Bauskript bleibt deshalb wie geplant.
 - [x] ~~Falls Cron im kostenlosen Tarif nicht verfügbar ist: Alternative abstimmen.~~ Entfällt: `pg_cron` ist in unserem Free-Projekt verfügbar (06.12.2026).
 - [ ] **Bonusaufgabe:** zusätzliche Ereignistypen, zurückgestellt.

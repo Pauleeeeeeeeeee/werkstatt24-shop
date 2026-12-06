@@ -23,6 +23,7 @@
   else if ($("text-formular")) { produktSeite(); }
   else if ($("kunden-liste")) { K.schuetzeSeite({ admin: true, zeige: kundenListe }); }
   else if ($("bestell-liste")) { K.schuetzeSeite({ admin: true, zeige: bestellListe }); }
+  else if ($("statistik-kacheln")) { statistikSeite(); }
 
   function istText(t) { return typeof t === "string" && t.trim() !== ""; }
   function istGanzzahl(n) { return typeof n === "number" && Number.isSafeInteger(n); }
@@ -544,5 +545,245 @@
       $("keine-bestellungen").hidden = zeilen.length > 0;
       $("admin-bereich").hidden = false;
     }).catch(ladeFehler);
+  }
+
+  // ================================================================ Statistik (nur lesen)
+  // Alle Kennzahlen berechnet die Datenbank (vier Auswertungsfunktionen, nur für Admins).
+  // Hier wird nur geprüft und formatiert, nichts nachgerechnet. Die Seite lädt kein statistik.js
+  // und löst deshalb selbst keine Statistikereignisse aus.
+
+  function statistikSeite() {
+    var zahlFormat = new Intl.NumberFormat("de-DE");
+    var quotenFormat = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    var knopf = $("statistik-aktualisieren");
+    var laedt = false;
+    var nr = 0;   // verspätete Antworten eines älteren Ladevorgangs verwerfen
+
+    var EREIGNIS_NAMEN = {
+      page_view: "Seitenaufruf",
+      view_item: "Produktansicht",
+      add_to_cart: "In den Warenkorb (auch „Plus“)",
+      remove_from_cart: "Aus dem Warenkorb (auch „Minus“, „Entfernen“)",
+      view_cart: "Warenkorb angesehen",
+      purchase: "Demo-Bestellung"
+    };
+
+    function istZahl(n) { return istGanzzahl(n) && n >= 0; }
+    // Quoten kommen als numeric (Prozent, eine Nachkommastelle) oder NULL, wenn der Nenner 0 ist
+    function istQuote(q) {
+      if (q === null) { return true; }
+      if (typeof q === "string" && /^\d{1,3}(\.\d+)?$/.test(q)) { q = Number(q); }
+      return typeof q === "number" && isFinite(q) && q >= 0 && q <= 100;
+    }
+    function zahl(n) { return zahlFormat.format(n); }
+    function quote(q) { return q === null ? "–" : quotenFormat.format(Number(q)) + " %"; }
+
+    function pruefeKennzahlen(z) {
+      if (!Array.isArray(z) || z.length !== 1) { return null; }
+      var k = z[0];
+      var zahlen = ["sitzungen", "seitenaufrufe", "produktansichten", "sitzungen_mit_warenkorb", "sitzungen_mit_bestellung",
+        "sitzungen_mit_abbruch", "demo_bestellungen", "demo_umsatz_cent", "bestellungen_mit_abweichung"];
+      var ok = k && zahlen.every(function (f) { return istZahl(k[f]); }) &&
+        ["warenkorbquote", "bestellquote", "abbruchquote"].every(function (f) { return istQuote(k[f]); }) &&
+        typeof k.zeitraum_von === "string" && typeof k.zeitraum_bis === "string";
+      return ok ? k : null;
+    }
+    function pruefeTrichter(z) {
+      if (!Array.isArray(z) || z.length !== 4) { return null; }
+      var ok = z.every(function (s, i) {
+        return s && s.stufe === i + 1 && istText(s.bezeichnung) && istZahl(s.sitzungen) &&
+          istQuote(s.anteil_start) && istQuote(s.anteil_vorstufe);
+      });
+      return ok ? z : null;
+    }
+    function pruefeEreignisse(z) {
+      if (!Array.isArray(z) || z.length !== 6) { return null; }
+      var ok = z.every(function (e) {
+        return e && Object.prototype.hasOwnProperty.call(EREIGNIS_NAMEN, e.ereignistyp) && istZahl(e.ereignisse) && istZahl(e.sitzungen);
+      });
+      return ok ? z : null;
+    }
+    function pruefeProdukte(z) {
+      if (!Array.isArray(z)) { return null; }
+      var ok = z.every(function (p) {
+        return p && typeof p.kennung === "string" && K.SLUG_MUSTER.test(p.kennung) && istText(p.produktname) &&
+          typeof p.aktiv === "boolean" && istZahl(p.ansichten) && istZahl(p.sitzungen_mit_ansicht) &&
+          istZahl(p.warenkorb_zugaenge) && istZahl(p.hinzugefuegte_stueck) && istZahl(p.bestellte_stueck);
+      });
+      return ok ? z : null;
+    }
+
+    function rpc(name) {
+      return K.anfrage(function (c, s) { return c.rpc(name).abortSignal(s); });
+    }
+
+    // Eine Tabellenzelle; auf dem Handy erscheint die Spaltenüberschrift als Beschriftung (data-label)
+    function zelle(text, label) {
+      var td = neu("td", text);
+      td.dataset.label = label;
+      return td;
+    }
+    function kopfzelle(text, zusatz) {
+      var th = neu("th");
+      th.scope = "row";
+      th.appendChild(neu("span", text, "produkt-name"));
+      if (zusatz) { th.appendChild(neu("span", zusatz, "produkt-info")); }
+      return th;
+    }
+
+    function kachel(titel, wert, zusatz) {
+      var li = neu("li", null, "kpi-kachel");
+      li.append(neu("span", titel, "kpi-titel"), neu("span", wert, "kpi-wert"));
+      if (zusatz) { li.appendChild(neu("span", zusatz, "kpi-zusatz")); }
+      return li;
+    }
+
+    function zeigeKennzahlen(k) {
+      $("statistik-zeitraum").textContent = "Zeitraum: " + K.formatDatum(k.zeitraum_von) + " bis " +
+        K.formatDatum(k.zeitraum_bis) + " (die letzten 29 Tage bis zum Zeitpunkt der Abfrage).";
+      $("statistik-leer").hidden = k.sitzungen > 0;
+      var ziel = $("statistik-kacheln");
+      ziel.replaceChildren(
+        kachel("Sitzungen", zahl(k.sitzungen), "mit mindestens einem Ereignis"),
+        kachel("Seitenaufrufe", zahl(k.seitenaufrufe), "Startseite, Produktseiten, Warenkorb"),
+        kachel("Produktansichten", zahl(k.produktansichten), "Aufrufe von Produktseiten"),
+        kachel("Warenkorbquote", quote(k.warenkorbquote),
+          k.warenkorbquote === null ? "noch keine Daten" : zahl(k.sitzungen_mit_warenkorb) + " von " + zahl(k.sitzungen) + " Sitzungen"),
+        kachel("Bestellquote", quote(k.bestellquote),
+          k.bestellquote === null ? "noch keine Daten" : zahl(k.sitzungen_mit_bestellung) + " von " + zahl(k.sitzungen) + " Sitzungen"),
+        kachel("Warenkorbabbruchquote", quote(k.abbruchquote),
+          k.abbruchquote === null ? "noch keine Sitzung mit Warenkorb" :
+            zahl(k.sitzungen_mit_abbruch) + " von " + zahl(k.sitzungen_mit_warenkorb) + " Sitzungen mit Warenkorb"),
+        kachel("Demo-Bestellungen", zahl(k.demo_bestellungen), "fiktiv, keine echten Bestellungen"),
+        kachel("Demo-Umsatz (fiktiv)", K.formatEuro(k.demo_umsatz_cent), "brutto inkl. Versand, von der Datenbank berechnet")
+      );
+      $("statistik-abweichung").textContent = "Demo-Bestellungen mit Betragsabweichung (angezeigter Betrag ≠ Serverwert): " +
+        zahl(k.bestellungen_mit_abweichung) + ". In den Demo-Umsatz geht immer der Serverwert ein.";
+    }
+
+    function zeigeTrichter(stufen) {
+      var balken = $("statistik-trichter");
+      var tbody = $("trichter-zeilen");
+      balken.replaceChildren();
+      tbody.replaceChildren();
+      stufen.forEach(function (s) {
+        var name = s.stufe + ". " + s.bezeichnung;
+        var anteilText = quote(s.anteil_start);
+        // Balken: nur Darstellung. Die Breite ist der Anteil am Start, den die Datenbank liefert.
+        var li = neu("li", null, "trichter-stufe");
+        var kopf = neu("span", name, "trichter-name");
+        var rahmen = neu("span", null, "trichter-balken");
+        var fuellung = neu("span", null, "trichter-fuellung");
+        fuellung.style.setProperty("--anteil", (s.anteil_start === null ? 0 : Number(s.anteil_start)) + "%");
+        rahmen.appendChild(fuellung);
+        var wert = neu("span", zahl(s.sitzungen) + " Sitzungen · " + anteilText, "trichter-wert");
+        li.append(kopf, rahmen, wert);
+        balken.appendChild(li);
+
+        var tr = neu("tr");
+        tr.appendChild(kopfzelle(name));
+        tr.append(zelle(zahl(s.sitzungen), "Sitzungen"), zelle(anteilText, "Anteil am Start"),
+          zelle(s.stufe === 1 ? "–" : quote(s.anteil_vorstufe), "Anteil an der Vorstufe"));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function zeigeEreignisse(zeilen) {
+      var tbody = $("ereignis-zeilen");
+      tbody.replaceChildren();
+      zeilen.forEach(function (e) {
+        var tr = neu("tr");
+        tr.appendChild(kopfzelle(EREIGNIS_NAMEN[e.ereignistyp], e.ereignistyp));
+        tr.append(zelle(zahl(e.ereignisse), "Anzahl"), zelle(zahl(e.sitzungen), "Sitzungen"));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function zeigeProdukte(zeilen) {
+      var tbody = $("produkt-statistik-zeilen");
+      tbody.replaceChildren();
+      if (!zeilen.length) {
+        var tr = neu("tr");
+        var td = neu("td", "Es sind keine Produkte vorhanden.");
+        td.colSpan = 5;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+      zeilen.forEach(function (p) {
+        var tr = neu("tr");
+        tr.appendChild(kopfzelle(p.produktname, p.aktiv ? null : "inaktiv (nicht im Shop)"));
+        tr.append(zelle(zahl(p.ansichten), "Produktansichten"), zelle(zahl(p.sitzungen_mit_ansicht), "Sitzungen mit Ansicht"),
+          zelle(zahl(p.hinzugefuegte_stueck), "In den Warenkorb (Stück)"), zelle(zahl(p.bestellte_stueck), "Demo-bestellt (Stück)"));
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Angezeigte Zahlen ausblenden UND löschen (bei Fehlern, Abmeldung, Verlassen der Seite)
+    function leereDaten() {
+      $("statistik-daten").hidden = true;
+      $("statistik-leer").hidden = true;
+      ["statistik-kacheln", "statistik-trichter", "trichter-zeilen", "ereignis-zeilen", "produkt-statistik-zeilen"].forEach(function (id) {
+        $(id).replaceChildren();
+      });
+      $("statistik-zeitraum").textContent = "";
+      $("statistik-abweichung").textContent = "";
+    }
+
+    function leeren() {
+      nr++;
+      laedt = false;
+      knopf.removeAttribute("aria-disabled");
+      leereDaten();
+      $("statistik-fehler").hidden = true;
+      $("statistik-fehler").textContent = "";
+    }
+
+    function lade(manuell) {
+      if (laedt) { return; }
+      laedt = true;
+      var meine = ++nr;
+      knopf.setAttribute("aria-disabled", "true");
+      $("statistik-fehler").hidden = true;
+      $("statistik-meldung").textContent = manuell ? "Statistik wird aktualisiert …" : "Statistik wird geladen …";
+      if (!manuell) { $("admin-bereich").hidden = false; }
+      Promise.all([rpc("statistik_kennzahlen"), rpc("statistik_trichter"), rpc("statistik_ereignisse_uebersicht"), rpc("statistik_produkte")])
+        .then(function (r) {
+          if (meine !== nr) { return; }
+          var k = pruefeKennzahlen(r[0]), t = pruefeTrichter(r[1]), e = pruefeEreignisse(r[2]), p = pruefeProdukte(r[3]);
+          if (!k || !t || !e || !p) { throw K.fehler("antwort"); }
+          zeigeKennzahlen(k);
+          zeigeTrichter(t);
+          zeigeEreignisse(e);
+          zeigeProdukte(p);
+          $("statistik-daten").hidden = false;
+          $("statistik-meldung").textContent = manuell ? "Statistik aktualisiert." : "";
+        })
+        .catch(function (err) {
+          if (meine !== nr || (err && err.code === "verworfen")) { return; }
+          var code = err && err.code, status = err && err.status;
+          if (code === "42501" || status === 401 || status === 403) {
+            // Keine Berechtigung (mehr): alles sperren, keine Statistik zeigen
+            K.sperre();
+            K.zeigeStatus("Die Statistik ist nur für Admins sichtbar. " + K.fehlertext(err), true);
+            return;
+          }
+          // Datenbank- oder Verbindungsfehler: keine (alten) Zahlen zeigen, erneuter Versuch möglich
+          leereDaten();
+          $("statistik-meldung").textContent = "";
+          var box = $("statistik-fehler");
+          box.textContent = (code === "antwort" ? "Die Antwort der Datenbank war unvollständig oder ungültig. " :
+            "Die Statistik konnte nicht geladen werden. ") + K.fehlertext(err) + " Mit „Aktualisieren“ kannst du es erneut versuchen.";
+          box.hidden = false;
+        })
+        .finally(function () {
+          if (meine !== nr) { return; }
+          laedt = false;
+          knopf.removeAttribute("aria-disabled");
+        });
+    }
+
+    knopf.addEventListener("click", function () { lade(true); });
+    K.schuetzeSeite({ admin: true, zeige: function () { lade(false); }, leeren: leeren });
   }
 })();

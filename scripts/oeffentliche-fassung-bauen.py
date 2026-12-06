@@ -12,6 +12,8 @@ Was das Skript tut:
   alle Verweise zeigen auf Dateien im Paket, jede Seite hat noindex und dieselbe CSP,
   jede Seite lädt einwilligung.js, statistik.js nur auf den Shopseiten, öffentliches JavaScript
   enthält keine Anmeldelogik, keine Auswertungsfunktionen der Statistik und kein Authorization/access_token.
+  Kein Paketteil (HTML, CSS, JavaScript außer supabase-js) erwähnt das Statistik-Dashboard
+  (admin-statistik, statistik-kacheln) oder ruft Datenbankfunktionen auf (.rpc().
 - Bricht ab, solange Datenschutzhinweis oder Impressum noch Entwürfe sind
   (nur für lokale Testläufe abschaltbar mit --entwuerfe-erlauben).
 
@@ -83,6 +85,8 @@ def ist_shopseite(d):
 NUR_LOKAL_SKRIPTE = ("konto-basis.js", "statistik-konto.js")
 # Namen der Auswertungsfunktionen (nur Admin) und Anmeldedaten haben im öffentlichen JavaScript nichts zu suchen
 VERBOTEN_IM_JS = r"statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|Authorization|access_token"
+# Statistik-Dashboard (nur lokal): weder Seite noch Logik noch Verweise im Paket (HTML, CSS, JavaScript außer vendor)
+VERBOTEN_DASHBOARD = r"admin-statistik|statistik-kacheln|statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|\.rpc\("
 
 ENTWURFS_MERKMALE = ["Entwurf, nicht veröffentlichungsreif", "[OFFEN]", "[ZU PRÜFEN]"]
 VERBOTENE_TAGS = {"form", "input", "textarea", "select"}
@@ -240,6 +244,10 @@ def pruefe_paket(ziel):
                 fehler(f"{d}: Ziel fehlt im Paket: {v}")
             if anker and zielpfad in seiten and anker not in seiten[zielpfad].ids:
                 fehler(f"{d}: Sprungziel #{anker} fehlt in {zielpfad}")
+    for d in (x for x in dateien if x.endswith((".html", ".css", ".js")) and "vendor/" not in x):
+        text = (ziel / d).read_text(encoding="utf-8", errors="replace")
+        if re.search(VERBOTEN_DASHBOARD, text):
+            fehler(f"{d}: enthält Verweis oder Logik des Statistik-Dashboards (admin-statistik, Auswertungsfunktion oder .rpc)")
     for d in (x for x in dateien if x.endswith(".js")):
         text = (ziel / d).read_text(encoding="utf-8", errors="replace")
         if "vendor/" not in d and re.search(r"konto-basis|W24Konto|signInWithPassword|signUp", text):

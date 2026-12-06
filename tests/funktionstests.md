@@ -555,3 +555,119 @@ Die Spalte `id` ist die Eingangsreihenfolge beim Server, `folge` die Reihenfolge
 - Aus `tests/anleitung-statistik.md` nicht gemeldet und darum offen: Konsolen-Tests als Kunde (Schritt 2: Lesen, Ändern, Löschen, Auswertung), Prüfung von `W24Statistik.zustand()` und des `Authorization`-Headers, Wechsel Admin → Kunde im selben Tab (Schritt 5), Zurück-Taste bei der Statistik (Schritt 6; M9 betrifft das Kundenkonto).
 - Testdaten (34 Zeilen in 4 Sitzungen) erst in Aufgabe 5 entfernen.
 - **Alle offenen Punkte dieses Abschnitts werden in Aufgabe 5 übernommen. Sie sind nicht bestanden, sondern nicht durchgeführt bzw. ungeklärt.**
+
+# Statistik (Webanalyse), Aufgabe 4: Dashboard
+
+## Testlauf 16 (06.12.2026): Statistik-Dashboard mit nachgebauter Schnittstelle (simuliert, Claude)
+**Aufbau:** Testkopie von `website/` mit einer nachgebauten Supabase-Schnittstelle (nur im Testordner, nicht im Projekt). Sie beantwortet Anmeldung, Admin-Prüfung und die vier Auswertungsfunktionen mit **erfundenen** Zahlen (zum Beispiel 1.234 Seitenaufrufe, 1.234,56 € Demo-Umsatz). Erfundene Sitzungen mit Benutzer-IDs der Form `00000000-0000-4000-8000-0000000009xx` und `@example.com`. Die echten Zahlen aus Supabase wurden **nicht** angezeigt, weil Claude sich nicht mit echten Konten anmeldet.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| D1 | Besucher (ohne Anmeldung) öffnet `admin-statistik.html` | bestanden: „Bitte melde dich an“, Link `anmelden.html?ziel=admin-statistik.html`, **0 Anfragen** an Supabase |
+| D2 | Kunde angemeldet | bestanden: „Kein Zugriff“, nur `/auth/v1/user` und `admins`, **kein** Aufruf einer Auswertungsfunktion |
+| D3 | Admin angemeldet, volle Daten | bestanden: 8 Kacheln mit den erwarteten Werten und deutschen Formaten (1.234; 75,0 %; 33,3 %; 1.234,56 €), Zusatztexte („3 von 4 Sitzungen“), Trichter mit Balken und Tabelle, Ereignistabelle (6 Zeilen), Produkttabelle (inaktives Produkt gekennzeichnet), Hinweis „Demo-Bestellungen mit Betragsabweichung …: 1“, Zeitraum. Genau 4 `rpc`-Anfragen, **0 Anfragen an `statistik_ereignisse`**, keine Konsolenfehler, Balkenbreite trotz CSP gesetzt |
+| D4 | Leere Daten (Quoten NULL) | bestanden: Nullen, Quoten als „–“ mit „noch keine Daten“, Hinweis auf fehlende Daten, nirgends „NaN“ oder „null“ |
+| D5 | Fehler 500, unvollständige Antwort, Netzwerkfehler | bestanden: Fehlerhinweis (`role="alert"`), alte Zahlen ausgeblendet **und gelöscht**, Fokus bleibt, „Aktualisieren“ lädt danach erfolgreich |
+| D6 | Antwort hängt | bestanden: Zeitlimit nach etwa 8 Sekunden, Fehlerhinweis. Doppelklick auf „Aktualisieren“ startet nur einmal 4 Anfragen |
+| D7 | Berechtigung entzogen (42501) | bestanden: ganze Seite gesperrt, Inhalte gelöscht, Statusmeldung |
+| D8 | Ungültige Sitzung (401) | bestanden: Sitzung lokal gelöscht, „Bitte melde dich an“ |
+| D9 | Abmelden, dann Zurück-Taste | bestanden: Navigation `back_forward`, nur der Anmeldehinweis, keine Zahlen |
+| D10 | `pagehide`/`pageshow` mit Zwischenspeicher (nachgestellt) | bestanden: sofort geleert, danach neu geprüft und erst dann geladen. **Ein echter Zwischenspeicher-Fall ist nicht getestet** |
+| D11 | Abmeldung von außen (`signOut` über die Konsole) | bestanden: sofort gesperrt, danach „Bitte melde dich an“ |
+| D12 | Wechsel Admin → Kunde im selben Tab (nachgestellt) | bestanden: „Kein Zugriff“, kein `rpc` |
+| D13 | Tastatur | bestanden: Tab erreicht „Aktualisieren“, Fokusrahmen sichtbar, Enter lädt neu, Meldung über `role="status"`, Fokus bleibt |
+| D14 | Breite 1280 px und 320 px | bestanden: 4 Spalten bzw. 1 Spalte, bei 320 px `scrollWidth` = 320 (kein seitliches Scrollen), Tabellen als Karten, Tippflächen mindestens 44 px |
+| D15 | Weiterleitung nach der Anmeldung | bestanden: `admin-statistik.html` ist erlaubtes Ziel |
+
+**Echte lokale Website (`http://127.0.0.1:8765`), Statistik abgelehnt, ohne Anmeldung:**
+- Shop unverändert: Preise 79,90 / 49,90 / 14,90 €, „In den Warenkorb“, „Plus“ und Demo-Bestellung funktionieren.
+- Rolle „besucher“, keine Statistik-Sitzung, 0 Statistik-Anfragen.
+- `admin-statistik.html` ohne Anmeldung: 0 Anfragen an Supabase.
+- Keine neuen Ereignisse: Die 34 Testereignisse bleiben unverändert.
+
+**Öffentliche Fassung (Bauskript):**
+- Bau mit `--entwuerfe-erlauben`: ok, 23 Dateien, 9 Seiten. Ohne die Option weiterhin gesperrt (Entwürfe).
+- Im Paket keine Admin-Seite, kein `admin.js`, kein Verweis auf `admin-statistik.html`. Die gemeinsame `style.css` enthält wie bisher Gestaltungsklassen des Admin-Bereichs, aber keinen Namen der Seite oder einer Auswertungsfunktion.
+- **22 von 22 Fehlerfällen** werden erkannt (Bau bricht ab), davon 6 neu für Aufgabe 4: Dashboard-Name im CSS, Element-ID `statistik-kacheln` in einer Shopseite, `.rpc(` im öffentlichen JavaScript, Auswertungsfunktion im HTML, Verweis auf `admin-statistik` als Text, neue Admin-Datei ohne Entscheidung.
+
+**Vorfall während des Tests (offen dokumentiert):** In einer frühen Fassung der Testhilfe wurde **einmal** eine Leseanfrage (`GET /rest/v1/produkte`) mit dem **erfundenen** Test-Token an das echte Supabase weitergeleitet. Supabase hat sie abgelehnt, es wurde nichts gelesen oder geändert, und es war kein echtes Token beteiligt. Danach wurde die Testhilfe so geändert, dass Anfragen mit `Authorization` nie mehr weitergeleitet werden.
+
+**Gefundene und behobene Fehler:**
+- Bei Fehlern waren alte Zahlen nur ausgeblendet. Jetzt werden sie auch gelöscht.
+- „Produktansichten“ brach im Tabellenkopf mitten im Wort um. Jetzt mit Silbentrennung.
+- Der Tabellentitel war auf dem Handy schmal gequetscht. Jetzt eigene Zeile.
+
+### Noch offen nach Testlauf 16
+- Prüfung mit dem **echten Admin** gegen die 34 Testereignisse (`tests/anleitung-statistik.md`, Teil 2, D1–D6).
+- Kunde und Besucher mit echten Konten (D4 der Anleitung).
+- Zurück-Taste mit echtem Browser-Zwischenspeicher.
+- Diese Punkte sind **nicht bestanden, sondern noch nicht durchgeführt.**
+
+## Testlauf 17 (06.12.2026): Statistik-Dashboard mit echtem Admin und echten Daten (manuell, Projektverantwortlicher, mit ChatGPT)
+**Grundlage:** die 34 Testereignisse in 4 Sitzungen aus Testlauf 14 und 15 (nicht gelöscht). Die Vergleichswerte wurden unabhängig mit Abfragen im SQL-Editor aus den Rohdaten berechnet (nur lesend). Claude war an diesem Testlauf nicht beteiligt und hat die Ergebnisse nur eingetragen.
+
+**Kennzahlen (alle 8 bestätigt):** Dashboard und Nachrechnung aus den Rohdaten stimmen exakt überein.
+
+| Kennzahl | Wert | Ergebnis |
+|---|---|---|
+| Sitzungen | 4 | bestanden |
+| Seitenaufrufe | 12 | bestanden |
+| Produktansichten | 4 | bestanden |
+| Warenkorbquote | 100 % | bestanden |
+| Bestellquote | 75 % | bestanden |
+| Warenkorbabbruchquote | 25 % | bestanden |
+| Demo-Bestellungen | 3 | bestanden |
+| Demo-Umsatz (fiktiv) | 179,60 € | bestanden |
+
+**Trichter (entspricht den Erwartungen):**
+
+| Stufe | Sitzungen | Anteil am Start |
+|---|---|---|
+| Besuch | 4 | 100 % |
+| In den Warenkorb | 4 | 100 % |
+| Warenkorb angesehen | 3 | 75 % |
+| Demo-Bestellung | 2 | 50 % |
+
+Anteil der letzten Stufe an der Vorstufe: 66,7 %. Dass der Trichter 2 Bestellungen zeigt, die Kennzahl aber 3 Sitzungen mit Bestellung (75 %), ist erwartet: Der Trichter zählt eine Stufe nur, wenn sie nach der vorherigen Stufe kam (Reihenfolge `folge`).
+
+**Produkte (alle 12 Einzelwerte mit unabhängigen SQL-Abfragen bestätigt).** Reihenfolge: Produktansichten / Sitzungen mit Ansicht / In den Warenkorb (Stück) / Demo-bestellt (Stück).
+
+| Produkt | Werte | Ergebnis |
+|---|---|---|
+| Akkuschrauber W24 Compact 18V | 1 / 1 / 2 / 2 | bestanden |
+| Werkzeugkoffer W24 Basic, 45-teilig | 3 / 2 / 3 / 0 | bestanden |
+| Schrauben und Dübel-Set Universal W24, 150-teilig | 0 / 0 / 2 / 1 | bestanden |
+
+**Ereignisse im Vergleich:**
+
+| Ereignistyp | Referenzwert | Im Dashboard bestätigt |
+|---|---|---|
+| page_view | 12 | ja (Bildschirmfoto) |
+| view_item | 4 | ja (Bildschirmfoto) |
+| add_to_cart | 7 | ja (Bildschirmfoto) |
+| remove_from_cart | 4 | ja (Bildschirmfoto) |
+| view_cart | 4 | **nicht ausdrücklich bestätigt (offen)** |
+| purchase | 3 | **nicht ausdrücklich bestätigt (offen)** |
+
+Summe der Referenzwerte: 12 + 4 + 7 + 4 + 4 + 3 = 34, passt zum Bestand.
+
+**Weitere manuelle Tests:**
+
+| Test | Ergebnis |
+|---|---|
+| Zugriff als Admin | bestanden |
+| Zugriff ohne Anmeldung | bestanden (gesperrt) |
+| Zugriff als angemeldeter Kunde | bestanden (gesperrt) |
+| Nach Admin-Abmeldung mit der Zurück-Taste zurück | bestanden (gesperrt). Ob der Browser die Seite dabei aus dem Zwischenspeicher (bfcache) geholt oder neu geladen hat, ist nicht festgehalten |
+| Mobile Darstellung | bestanden (vom Projektverantwortlichen bestätigt) |
+| Tastaturbedienung und „Aktualisieren“ | bestanden (vom Projektverantwortlichen bestätigt) |
+| Gestaltung des Dashboards | akzeptiert |
+
+**Ergebnis:** Aufgabe 4 ist funktional abgeschlossen. Die Restprüfungen unten sind **nicht bestanden, sondern nicht durchgeführt** und werden in Aufgabe 5 übernommen.
+
+### Noch offen nach Testlauf 17 (geht in Aufgabe 5 über)
+- Ereignistabelle: `view_cart` (4) und `purchase` (3) im Dashboard ausdrücklich bestätigen.
+- Netzwerktest (Anleitung D3): Das Dashboard fragt nur die vier Auswertungsfunktionen ab, keine Anfrage an `statistik_ereignisse`. Bestand vorher und nachher unverändert (34).
+- Netzwerktest beim Kunden (Anleitung D4): keine Anfrage an `rpc/…`.
+- Nicht ausdrücklich geprüft: Zeitraumangabe und Hinweis zur Betragsabweichung (erwartet laut Rohdaten-Abfrage D-a).
+- Zurück-Taste mit nachweislich echtem Browser-Zwischenspeicher (bfcache).
