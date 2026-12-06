@@ -2,11 +2,16 @@
 """Baut das Veröffentlichungspaket (öffentliche Fassung) von WERKSTATT24 für GitHub Pages.
 
 Was das Skript tut:
-- Kopiert NUR die Dateien aus der POSITIVLISTE unverändert aus website/ in einen neuen Zielordner.
+- Kopiert NUR die Dateien aus der POSITIVLISTE aus website/ in einen neuen Zielordner. Unverändert,
+  mit einer Ausnahme: Aus Startseite, Produktseiten und Warenkorb entfernt es genau die zwei
+  Skriptzeilen mit data-nur-lokal (Rollenprüfung der Statistik mit konto-basis.js und
+  statistik-konto.js, nur für die lokale Vollversion) und prüft das.
 - Lässt Anmeldung, Registrierung, Kundenkonto, Admin-Bereich und die nur dafür nötigen Skripte weg.
 - Erzeugt statt der Kontoseite eine Hinweisseite (konto.html) im gleichen Design.
 - Prüft danach das ganze Paket: keine Formulare oder Eingabefelder, keine Konto-/Admin-Skripte,
-  alle Verweise zeigen auf Dateien im Paket, jede Seite hat noindex und dieselbe CSP.
+  alle Verweise zeigen auf Dateien im Paket, jede Seite hat noindex und dieselbe CSP,
+  jede Seite lädt einwilligung.js, statistik.js nur auf den Shopseiten, öffentliches JavaScript
+  enthält keine Anmeldelogik, keine Auswertungsfunktionen der Statistik und kein Authorization/access_token.
 - Bricht ab, solange Datenschutzhinweis oder Impressum noch Entwürfe sind
   (nur für lokale Testläufe abschaltbar mit --entwuerfe-erlauben).
 
@@ -39,6 +44,8 @@ POSITIVLISTE = [
     "produkte/schrauben-duebel-set-universal-w24-150-teilig.html",
     "css/style.css",
     "js/app.js",
+    "js/einwilligung.js",
+    "js/statistik.js",
     "js/produktdaten.js",
     "js/supabase-config.js",
     "js/vendor/supabase-js-2.120.0.js",
@@ -63,8 +70,19 @@ AUSGESCHLOSSEN = [
     "js/konto-basis.js",
     "js/konto.js",
     "js/admin.js",
+    "js/statistik-konto.js",  # Rollenprüfung der Statistik, nur lokal (braucht die Anmeldung)
+    "admin-statistik.html",   # Statistik-Dashboard (Aufgabe 4), nur lokal
     "fonts/README.txt",  # nur Projektnotiz, wird von keiner Seite geladen
 ]
+
+# Shopseiten: laden statistik.js, lokal zusätzlich zwei Skriptzeilen mit data-nur-lokal
+def ist_shopseite(d):
+    return d in ("index.html", "warenkorb.html") or d.startswith("produkte/")
+
+
+NUR_LOKAL_SKRIPTE = ("konto-basis.js", "statistik-konto.js")
+# Namen der Auswertungsfunktionen (nur Admin) und Anmeldedaten haben im öffentlichen JavaScript nichts zu suchen
+VERBOTEN_IM_JS = r"statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|Authorization|access_token"
 
 ENTWURFS_MERKMALE = ["Entwurf, nicht veröffentlichungsreif", "[OFFEN]", "[ZU PRÜFEN]"]
 VERBOTENE_TAGS = {"form", "input", "textarea", "select"}
@@ -107,6 +125,20 @@ def fehler(text):
     sys.exit("FEHLER: " + text)
 
 
+def ohne_nur_lokal(d, text):
+    """Entfernt aus einer Shopseite genau die zwei Zeilen mit data-nur-lokal und prüft sie."""
+    zeilen = text.splitlines(keepends=True)
+    lokal = [z for z in zeilen if "data-nur-lokal" in z]
+    praefix = "../" if d.startswith("produkte/") else ""
+    erwartet = [f'<script src="{praefix}js/{name}" defer data-nur-lokal></script>' for name in NUR_LOKAL_SKRIPTE]
+    if [z.strip() for z in lokal] != erwartet:
+        fehler(f"{d}: erwartet genau diese 2 Zeilen mit data-nur-lokal: {erwartet}, gefunden {len(lokal)}")
+    rest = "".join(z for z in zeilen if "data-nur-lokal" not in z)
+    if len(rest.splitlines()) != len(zeilen) - 2:
+        fehler(f"{d}: Entfernen der data-nur-lokal-Zeilen fehlgeschlagen")
+    return rest
+
+
 def hinweisseite(vorlage):
     """Kontoseite für die öffentliche Fassung aus Kopf und Fuß von bildnachweis.html."""
     kopf, rest = vorlage.split('<main id="hauptinhalt">', 1)
@@ -123,8 +155,9 @@ def hinweisseite(vorlage):
             fehler(f"Vorlage bildnachweis.html hat sich verändert, Baustein nicht gefunden: {alt}")
     kopf = kopf.replace(ersatz[0][1], ersatz[0][2]).replace(ersatz[1][1], ersatz[1][2])
     fuss = fuss.replace(ersatz[2][1], ersatz[2][2])
-    if re.search(r"<script[^>]+src=\"(?!js/app\.js\")", kopf):
-        fehler("Vorlage lädt mehr Skripte als app.js.")
+    skripte = re.findall(r"<script[^>]*>", kopf)
+    if skripte != ['<script src="js/einwilligung.js" defer>', '<script src="js/app.js" defer>']:
+        fehler("Vorlage lädt andere Skripte als einwilligung.js und app.js.")
     return kopf + HINWEIS_MAIN + fuss
 
 
@@ -163,6 +196,14 @@ def pruefe_paket(ziel):
             fehler(f"{d}: enthält Passwortfeld oder Anmeldelink")
         if not any(m.get("name") == "robots" and m.get("content") == "noindex" for m in leser.meta):
             fehler(f"{d}: noindex fehlt")
+        skripte = [v for tag, k, v in leser.verweise if tag == "script" and k == "src"]
+        praefix = "../" if d.startswith("produkte/") else ""
+        if skripte.count(praefix + "js/einwilligung.js") != 1:
+            fehler(f"{d}: lädt einwilligung.js nicht (genau einmal)")
+        if (praefix + "js/statistik.js" in skripte) != ist_shopseite(d):
+            fehler(f"{d}: statistik.js gehört nur auf Startseite, Produktseiten und Warenkorb")
+        if "data-nur-lokal" in text or any(n in text for n in NUR_LOKAL_SKRIPTE):
+            fehler(f"{d}: Verweis auf nur lokale Skripte übrig (data-nur-lokal, konto-basis.js, statistik-konto.js)")
         csp = [m.get("content") for m in leser.meta if m.get("http-equiv") == "Content-Security-Policy"]
         if len(csp) != 1:
             fehler(f"{d}: CSP fehlt oder doppelt")
@@ -203,6 +244,8 @@ def pruefe_paket(ziel):
         text = (ziel / d).read_text(encoding="utf-8", errors="replace")
         if "vendor/" not in d and re.search(r"konto-basis|W24Konto|signInWithPassword|signUp", text):
             fehler(f"{d}: enthält Anmeldelogik")
+        if "vendor/" not in d and re.search(VERBOTEN_IM_JS, text):
+            fehler(f"{d}: enthält Auswertungsfunktion der Statistik oder Anmeldedaten (Authorization/access_token)")
     return len(dateien), len(seiten)
 
 
@@ -238,7 +281,11 @@ def main():
 
     for d in POSITIVLISTE:
         (ziel / d).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(quelle / d, ziel / d)
+        if d.endswith(".html") and ist_shopseite(d):
+            text = (quelle / d).read_text(encoding="utf-8")
+            (ziel / d).write_text(ohne_nur_lokal(d, text), encoding="utf-8")
+        else:
+            shutil.copyfile(quelle / d, ziel / d)
     vorlage = (quelle / "bildnachweis.html").read_text(encoding="utf-8")
     (ziel / "konto.html").write_text(hinweisseite(vorlage), encoding="utf-8")
     POSITIVLISTE.append("konto.html")

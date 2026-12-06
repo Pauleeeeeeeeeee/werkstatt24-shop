@@ -383,3 +383,54 @@ code { overflow-wrap: anywhere; }
 }
 .entwurf-hinweis p:last-child { margin-bottom: 0; }
 .offen { background: #FFF1E6; color: var(--text); font-weight: 700; padding: 0 4px; border-radius: 4px; }
+
+/* ===== Einwilligung zur Statistik (js/einwilligung.js) ===== */
+/* Banner unten fixiert, nicht modal: Der Shop bleibt bedienbar. Weiß auf dunklem Petrol. */
+.einwilligung {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: var(--haupt-dunkel); color: var(--weiss);
+  border-top: 4px solid var(--akzent);
+  max-height: 70vh; overflow-y: auto;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.25);
+}
+.einwilligung-inhalt { padding-top: 20px; padding-bottom: 20px; }
+.einwilligung h2 { color: var(--weiss); font-size: 22px; margin: 0 0 8px; }
+.einwilligung h2:focus { outline: 3px solid var(--weiss); outline-offset: 3px; }
+.einwilligung p, .einwilligung li { font-size: 16px; max-width: 80ch; }
+.einwilligung p { margin: 0 0 8px; }
+.einwilligung-liste { margin: 0 0 8px; padding-left: 22px; }
+.einwilligung-liste li { margin-bottom: 4px; }
+.einwilligung a { color: var(--weiss); display: inline-block; min-height: 24px; }
+.einwilligung a:focus-visible, .einwilligung button:focus-visible { outline: 3px solid var(--weiss); outline-offset: 3px; }
+.einwilligung-stand { font-weight: 700; }
+/* Ablehnen und Annehmen: gleiche Klasse, gleiche Größe, gleiche Gestaltung */
+/* Die Knöpfe bleiben beim Scrollen im Banner sichtbar (kleine Bildschirme) */
+.einwilligung-knoepfe {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 12em)); gap: 12px; margin-top: 12px;
+  position: sticky; bottom: 0; background: var(--haupt-dunkel); padding: 8px 0;
+}
+.einwilligung-knopf {
+  font: inherit; font-size: 18px; font-weight: 700; color: var(--haupt-dunkel); background: var(--weiss);
+  border: 2px solid var(--weiss); border-radius: 8px; padding: 10px 16px; min-height: 44px; cursor: pointer;
+}
+.einwilligung-knopf:hover { background: var(--papier); }
+.einwilligung-schliessen {
+  font: inherit; font-size: 16px; color: var(--weiss); background: none; border: 0;
+  text-decoration: underline; cursor: pointer; min-height: 44px; padding: 0; margin-top: 8px;
+}
+/* Platz unten freihalten, solange das Banner sichtbar ist (Höhe setzt einwilligung.js) */
+.einwilligung-offen body { padding-bottom: var(--einwilligung-hoehe, 0px); }
+
+/* Fußzeilen-Knopf "Datenschutz-Einstellungen": sieht aus wie die Links daneben */
+.fuss-knopf {
+  font: inherit; color: var(--weiss); background: none; border: 0; padding: 0;
+  text-decoration: underline; cursor: pointer; min-height: 24px;
+}
+.fuss-knopf:focus-visible { outline: 3px solid var(--weiss); outline-offset: 3px; }
+/* Ohne JavaScript bleibt der Knopf versteckt, dann auch kein leerer Listenpunkt */
+.fuss li:has(> .fuss-knopf[hidden]) { display: none; }
+
+@media (max-width: 800px) {
+  .einwilligung h2 { font-size: 20px; }
+  .einwilligung-knoepfe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

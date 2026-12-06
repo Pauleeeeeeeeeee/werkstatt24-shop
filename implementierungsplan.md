@@ -2,13 +2,13 @@
 
 WERKSTATT24 · KI-Weiterbildung, Tag 49 und 50 · Stand 06.12.2026 · Freigegeben vom Projektverantwortlichen (Version 2, zusammengeführt)
 
-**Status:** Planung abgeschlossen. Umgesetzt ist bisher nur die Dokumentation:
-- dieser Plan,
-- `datenmodell.md`,
-- `CLAUDE.md`,
-- `TODO.md`.
+**Status (06.12.2026):**
+- Aufgabe 1 (Planen): erledigt.
+- Aufgabe 2 (Tabelle in Supabase): ausgeführt und getestet (Testlauf 11 und 12), committet.
+- Aufgabe 3 (Banner und Tracking): umgesetzt und getestet (Testlauf 13 simuliert, Testlauf 14 gegen Supabase als anon, Testlauf 15 manuell mit echten Konten), **noch nicht committet**. Offen: ungeklärte Abweichung M6, direkte Admin-POST-Anfrage, einige Einzeltests. Die Testdaten bleiben bis Aufgabe 5 erhalten (Prüfung des Dashboards in Aufgabe 4).
+- Aufgabe 4 (Dashboard) und 5 (Gesamttest, Veröffentlichung): noch nicht begonnen.
 
-SQL, Website und Supabase sind noch unverändert. Jeder weitere Schritt braucht eine eigene Freigabe.
+Jeder weitere Schritt braucht eine eigene Freigabe.
 
 Alle Daten in Beispielen und Tests sind erfunden. Alle Bestellungen und Umsätze sind Demo-Werte.
 
@@ -578,10 +578,13 @@ Belastung und Nebenwirkungen des SQL-Tests:
 4. **Ohne `keepalive` für Kunden:** Ereignisse angemeldeter Kunden laufen über supabase-js. Unkritisch, weil alle Ereignisse ohne Seitenwechsel entstehen.
 5. **Versandregel doppelt** (`app.js` und SQL), nur gemeinsam ändern.
 6. **Ungefähre Grenzen:** Die Mengenbremsen können bei parallelen Anfragen etwas überschritten werden. Gleiche `folge` aus zwei Tabs ist möglich.
-7. **Löschung nicht garantiert,** wenn das Projekt pausiert ist. `pg_cron` ist in unserem Free-Projekt verfügbar, der Job ist eingerichtet (06.12.2026). Der erste erfolgreiche Lauf ist noch nicht im Ausführungsprotokoll bestätigt.
+7. **Löschung nicht garantiert,** wenn das Projekt pausiert ist. `pg_cron` ist in unserem Free-Projekt verfügbar, der Job ist eingerichtet (06.12.2026). Der erste automatische Lauf ist im Ausführungsprotokoll mit Status `succeeded` bestätigt (06.12.2026).
 8. **Manipulierbar:** Erfundene Ereignisse sind möglich, und die Einwilligung lässt sich auf dem Server nicht prüfen.
 9. **Rechtliches:** Rechtsgrundlage (Einwilligung, unter anderem § 25 TDDDG) und Bannertext sind [ZU PRÜFEN]. Hier stehen keine Rechtsaussagen.
+10. **Späte Rollenklärung (seit Aufgabe 3):** Dauert die Rollenprüfung länger als 8 Sekunden, werden die bis dahin wartenden Ereignisse verworfen. Wird die Rolle danach doch noch geklärt, werden spätere Ereignisse wieder erfasst. Es fehlen dann nur die frühen Ereignisse dieses Seitenaufrufs (zum Beispiel page_view).
+11. **Rückkehr aus dem Browser-Zwischenspeicher** ist nur mit einem nachgestellten `pageshow`-Ereignis getestet, nicht mit der echten Zurück-Taste.
+12. **Banner auf kleinen Bildschirmen:** Es nimmt höchstens 70 % der Höhe ein und ist in sich scrollbar. Die beiden Knöpfe bleiben dabei sichtbar.
 
-**Stand der Umsetzung (06.12.2026):** Aufgabe 2 ist in Supabase ausgeführt und getestet (`tests/funktionstests.md`, Testlauf 11 und 12). Offen sind dort nur der Nachweis des ersten Cron-Laufs und das Eintragen über die echte REST-Schnittstelle.
+**Stand der Umsetzung (06.12.2026):** Aufgabe 2 ist in Supabase ausgeführt und getestet (Testlauf 11 und 12). Aufgabe 3 ist umgesetzt und getestet (Testlauf 13 und 14), aber noch nicht committet. Der erste automatische Cron-Lauf ist bestätigt (Status `succeeded`, 06.12.2026). Die manuellen Tests mit echten Konten sind überwiegend bestanden (Testlauf 15). Offen sind die Klärung der Abweichung M6 und eine direkte angemeldete Admin-POST-Anfrage.
 
-**Technischer Punkt, teilweise geklärt (Testlauf 12):** Lesende Anfragen funktionieren mit dem Header `apikey` und dem Publishable Key ohne `Authorization`-Header. Für das Eintragen (POST) wird das in Aufgabe 3 geprüft. Bisher gilt: Für anonyme Anfragen wird nur der Header `apikey` mit dem Publishable Key erwartet. Verlangt Supabase zusätzlich einen `Authorization`-Header, wird die Prüfung im Bauskript (kein `Authorization` im öffentlichen JavaScript) vor der Umsetzung mit dem Projektverantwortlichen neu abgestimmt.
+**Technischer Punkt, geklärt (Testlauf 14):** Lesen (Testlauf 12) und **Eintragen (POST)** funktionieren als anon nur mit dem Header `apikey` (Publishable Key), **ohne** `Authorization`-Header. Die Prüfung im Bauskript (kein `Authorization` im öffentlichen JavaScript) bleibt deshalb unverändert.

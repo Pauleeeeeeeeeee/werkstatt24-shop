@@ -366,9 +366,9 @@ Ausgeführt vom Projektverantwortlichen im SQL-Editor von Supabase. Die Ergebnis
 | T4 | Erweiterung `pg_cron` | **verfügbar und eingeschaltet** (Dashboard → Integrations → Cron), und zwar in unserem konkreten Projekt im kostenlosen Tarif (Free). Das war vorher nur vermutet. |
 | T5 | `supabase/statistik-loeschjob.sql` | **ausgeführt, bestanden**: Job-ID 1, Name `statistik-aufraeumen`, Zeitplan `17 * * * *`, `active = true`, ausführende Rolle `postgres`. |
 | T6 | Security Advisor danach | 0 Errors, **1 Warning** („Leaked Password Protection Disabled“, bekannt und akzeptiert, siehe Testlauf 8), 0 Suggestions. **Keine neue Warnung** durch die Statistik. |
-| T7 | Erster automatischer Lauf des Cron-Jobs | **offen**: Der Job ist eingerichtet, das ist aber noch kein Beleg für eine erfolgreiche Ausführung. Zu prüfen im Ausführungsprotokoll (`cron.job_run_details`, Status `succeeded`), siehe unten. |
+| T7 | Erster automatischer Lauf des Cron-Jobs | **bestanden (06.12.2026)**: Im Ausführungsprotokoll (`cron.job_run_details`) steht für den ersten automatischen Lauf der Status `succeeded`, siehe „Zweite Kontrolle“ unten. |
 
-**Kontrolle des Cron-Laufs (offen, durch den Projektverantwortlichen, nur lesend):**
+**Kontrolle des Cron-Laufs (durch den Projektverantwortlichen, nur lesend):**
 ```sql
 select status, start_time, end_time, return_message
   from cron.job_run_details
@@ -378,6 +378,8 @@ select status, start_time, end_time, return_message
 Erwartet: mindestens ein Eintrag mit `status = 'succeeded'` nach Minute 17 einer vollen Stunde.
 
 **Erste Kontrolle (06.12.2026, Projektverantwortlicher, gemeinsam mit ChatGPT):** Die Abfrage für Job-ID 1 lief fehlerfrei, lieferte aber **noch keine Zeilen**. Der erste automatische Lauf ist damit weiterhin **nicht bestätigt** (T7 bleibt offen). Das ist kein Hindernis für die weitere Entwicklung. Die Kontrolle wird später wiederholt (`TODO.md`).
+
+**Zweite Kontrolle (06.12.2026, Projektverantwortlicher, SQL-Editor, nur lesend):** Der erste automatische Lauf des Jobs `statistik-aufraeumen` ist im Ausführungsprotokoll vorhanden, Status **`succeeded`**. **T7 ist damit bestätigt.** Belegt ist, dass der Job automatisch startet und fehlerfrei durchläuft. Wie viele Zeilen er gelöscht hat, ist damit nicht belegt (zu diesem Zeitpunkt gab es keine Ereignisse älter als 29 Tage). Bleibt gültig: Ist das Projekt pausiert, läuft der Job nicht (siehe `implementierungsplan.md`, Abschnitt 17).
 
 ## Testlauf 12 (06.12.2026): API-Rechte als anonymer Besucher (automatisiert, nur lesend)
 Durchgeführt von Claude per Skript, nur mit **GET**-Anfragen an die REST-Schnittstelle. Gesendet wurde nur der Header `apikey` mit dem öffentlichen Publishable Key aus `website/js/supabase-config.js`, **ohne `Authorization`-Header**. Es wurde nichts eingetragen, geändert oder gelöscht. Schlüssel, Project URL und Tokens wurden nicht ausgegeben. Die Löschfunktion im Schema `privat` wurde absichtlich nicht aufgerufen.
@@ -399,6 +401,157 @@ Durchgeführt von Claude per Skript, nur mit **GET**-Anfragen an die REST-Schnit
 **Ergebnis zum offenen technischen Punkt:** Lesende Anfragen funktionieren mit dem Publishable Key im Header `apikey` **ohne** `Authorization`-Header (API1–API4). Ob das auch für das **Eintragen** von Statistikereignissen (POST) gilt, ist noch **nicht** geprüft, weil in diesem Testlauf nichts eingetragen werden durfte. Das wird in Aufgabe 3 mit dem Test-Server bzw. nach Freigabe mit der echten Datenbank geprüft.
 
 ### Noch offen nach Testlauf 11 und 12
-- Erster automatischer Cron-Lauf (T7): Ausführungsprotokoll kontrollieren.
-- Eintragen als anon über die echte REST-Schnittstelle (POST, nur `apikey`) sowie als angemeldeter Kunde und Admin: erst in Aufgabe 3, nach Freigabe. Bisher nur im SQL-Test mit nachgestellten Rollen geprüft (T2).
+- ~~Erster automatischer Cron-Lauf (T7): Ausführungsprotokoll kontrollieren.~~ **Erledigt am 06.12.2026: Status `succeeded`.**
+- ~~Eintragen als anon über die echte REST-Schnittstelle (POST, nur `apikey`)~~ **erledigt in Testlauf 14 (P1–P6, HTTP 201).** Eintragen als angemeldeter Kunde und Admin: weiterhin offen (`tests/anleitung-statistik.md`). Bisher nur im SQL-Test mit nachgestellten Rollen geprüft (T2).
 - Gleichzeitige Anfragen (Mengenbremsen, doppelte IDs): nur statisch bewertet, nicht getestet.
+
+## Testlauf 13 (06.12.2026): Banner und Tracking mit nachgebauter Schnittstelle (simuliert, Claude)
+**Aufbau:** Zwei Testkopien im Arbeitsordner von Claude (nicht im Projekt): die lokale Vollversion und die mit dem Bauskript gebaute öffentliche Fassung (im Unterverzeichnis `/werkstatt24-shop/`). In jede Shopseite wurde ein Testskript eingefügt, das POST-Anfragen an `statistik_ereignisse` abfängt, protokolliert und mit einstellbaren Antworten beantwortet (201, 409, 403, 500, Netzwerkfehler, hängende Anfrage). **Keine dieser Anfragen erreichte Supabase.** Produktdaten wurden normal (nur lesend) aus Supabase geladen. In der lokalen Kopie ersetzte eine Attrappe `konto-basis.js`, um Besucher, Kunde, Admin, Fehler und Zeitlimit nachzustellen. Ergebnis aus Netzwerkprotokoll, LocalStorage und Seitenzustand, ohne Header-Werte auszugeben.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| B1 | Erster Besuch | **bestanden**: Banner sichtbar, LocalStorage und SessionStorage leer, keine Anfrage an `statistik_ereignisse`, Fußzeilen-Knopf eingeblendet |
+| B2 | Ablehnen | **bestanden**: Nur `werkstatt24-einwilligung` (`statistik: false`) gespeichert. In den Warenkorb, Plus, Minus, Entfernen und Demo-Bestellung funktionieren unverändert, keine einzige Statistik-Anfrage |
+| B3 | Annehmen und Einkauf | **bestanden**: 13 Ereignisse, alle sechs Typen, jedes genau wie ausgelöst: page_view je Seite, view_item einmal, add_to_cart bei „In den Warenkorb“ und „Plus“ (Menge 1), remove_from_cart bei „Minus“ (1) und „Entfernen“ (bisherige Menge 2), view_cart nur einmal (nicht erneut bei der Prüfung vor der Bestellung), purchase mit dem Warenkorb vor dem Leeren. `folge` 1–13 lückenlos, 13 verschiedene `ereignis_id`, eine Sitzung. Beträge: view_cart 9480 Cent (über 50 €, ohne Versand), purchase 3470 Cent (2 × 14,90 € + 4,90 € Versand). Inhalt nur erlaubte Felder. Header nur `apikey` (Publishable Key), `Content-Type`, `Prefer`, kein `Authorization`. `keepalive`, `credentials: omit`, `referrerPolicy: no-referrer` |
+| B4 | Widerruf | **bestanden**: `werkstatt24-statistik-sitzung` gelöscht, danach keine Anfrage mehr |
+| B5 | Mehrere Tabs | **bestanden**: Zustimmung in Tab A schließt das Banner in Tab B, ohne nachträgliches page_view oder view_item in B. Gemeinsame Sitzungs-ID, `folge` läuft weiter. Widerruf in A bricht eine hängende Anfrage in B nach 49 ms ab, keine Wiederholung, weitere Klicks in B senden nichts |
+| B6 | Inaktivität | **bestanden**: `zuletzt` auf vor 31 Minuten gesetzt → neue Sitzungs-ID, `folge` = 1 |
+| B7 | Ablauf und ungültige Einwilligung | **bestanden**: `bis` in der Vergangenheit, falsche Version, kaputtes JSON, falscher Typ, `bis` mehr als 30 Tage in der Zukunft → nicht erlaubt, keine Anfrage. Läuft die Einwilligung zwischen erstem Versuch und Wiederholung ab, gibt es keine Wiederholung |
+| B8 | Reihenfolge | **bestanden**: Erste Anfrage hängt, eine zweite entsteht 0,5 s später. Die zweite (folge 2) kommt sofort an, die erste wird nach 8 s abgebrochen und mit derselben `ereignis_id` und folge 1 wiederholt |
+| B9 | Fehler und Zeitlimit | **bestanden**: 500 und Netzwerkfehler → genau eine Wiederholung mit gleicher ID und folge. Zweimal 500 → keine dritte Anfrage. 409 (Duplikat) → gilt als erfasst, keine Wiederholung. 403 → verworfen, keine Wiederholung. Widerruf vor der Wiederholung → keine Wiederholung. Der Shop zeigt in allen Fällen nur seine normalen Meldungen, keine Fehler |
+| B10 | Rollen (Attrappe) | **bestanden**: Besucher → `fetch` ohne Anmeldung. Kunde → nur über den angemeldeten Client (Felder wie beim Besucher). Admin → Rolle `aus`, keine Anfrage, keine Sitzungs-ID. Fehler der Rollenprüfung → `aus`, keine Anfrage, keine Sitzungs-ID. Rollenprüfung dauert 9,5 s → die wartenden Ereignisse werden verworfen, keine Anfrage, keine Sitzungs-ID |
+| B11 | Abmeldung und Benutzerwechsel (Attrappe) | **bestanden**: Nach `SIGNED_OUT` ist die Rolle sofort `offen`, ein Klick wartet im Arbeitsspeicher, nach der neuen Prüfung als Besucher gesendet. Wechsel zu einem Admin → Rolle `aus`, keine Anfrage |
+| B12 | Konto-, Admin- und Rechtsseiten | **bestanden**: laden `einwilligung.js`, aber kein `statistik.js` (statisch geprüft auf allen 15 Seiten, im Browser auf `konto.html`, `datenschutz.html` und der Hinweisseite der öffentlichen Fassung) |
+| B14 | Bisheriger Shop | **bestanden**: Produktdaten, In den Warenkorb, Höchstmenge 10 (Klick an der Grenze meldet nichts an die Statistik), Prüfung vor dem Absenden, Demo-Bestellung. Echte lokale Seiten (Port 8765, ohne Zustimmung): `konto.html` zeigt „Bitte melde dich an“ wie bisher, Warenkorbseite mit echtem `konto-basis.js` → Rolle Besucher, keine Anfrage an Auth oder Statistik, SessionStorage leer, keine Konsolenfehler |
+| R1 | Rückkehr aus dem Zwischenspeicher | **teilweise**: mit nachgestelltem `pageshow` (`persisted: true`): Rolle sofort `offen`, danach neues page_view und view_cart. Ein echter Zwischenspeicher-Fall ließ sich im Test-Browser nicht erzeugen (Seite wurde neu geladen, dabei genau ein page_view) |
+| A1 | Barrierefreiheit | **bestanden**: Banner mit `role="region"` und Überschrift, steht im Quelltext direkt nach dem Sprunglink (Tab 2 erreicht das Banner). Mit der Tastatur: Enter auf „Ablehnen“ → Fokus auf den Hauptinhalt. Öffnen über die Fußzeile → Fokus auf die Überschrift, nach „Annehmen“ zurück auf den Fußzeilen-Knopf. Ansage über `role="status"`. Bei 320 px kein seitliches Scrollen (Breite 320), „Ablehnen“ und „Annehmen“ je 130 × 53 px, gleich gestaltet, bleiben beim Scrollen im Banner sichtbar. Fußzeilen-Knopf 26 px hoch |
+| D1 | Öffentliche Fassung | **bestanden**: Paket gebaut (23 Dateien, 9 Seiten), Shopseiten ohne `konto-basis.js` und `statistik-konto.js`, kein `W24Konto`, Rolle sofort Besucher. Aufruf mit `?test=1#produkte` im Unterverzeichnis → `seitenpfad` `/index.html` |
+| D2 | Fehlertests des Bauskripts | **bestanden**: Bricht in allen 17 Fällen ab: Auswertungsfunktion, `Authorization` oder `access_token` im öffentlichen JavaScript; `einwilligung.js` fehlt (Rechtsseite, Produktseite); `statistik.js` auf Nicht-Shopseite (Impressum, Vorlage Bildnachweis) oder fehlt auf Shopseite; eine `data-nur-lokal`-Zeile zu wenig oder zu viel; `konto-basis.js` ohne Markierung oder auf einer Nicht-Shopseite; Link auf `admin-statistik.html`; neue Datei ohne Entscheidung; bestehende Prüfungen (Formular, `W24Konto`). Ohne `--entwuerfe-erlauben` bleibt der Bau wegen der Entwürfe gesperrt |
+
+## Testlauf 14 (06.12.2026): kontrollierte Tests gegen Supabase als anon (automatisiert, Claude)
+Freigegeben vom Projektverantwortlichen. Nur fiktive Testereignisse, nur als anonymer Besucher (Header `apikey` mit dem Publishable Key, **kein** `Authorization`-Header). Schlüssel und Project URL wurden nicht ausgegeben. Keine Anmeldung mit echten Konten. **Die Testdaten wurden nicht gelöscht** (das macht der Projektverantwortliche mit `supabase/pruefung/statistik-testdaten-entfernen.sql`).
+
+**Test-Sitzungs-IDs (zum späteren Entfernen):**
+
+| Sitzungs-ID | Herkunft | Erwartete Zeilen |
+|---|---|---|
+| `00000000-0000-4000-8000-000000000601` | API-Skript (P1–P6), Ereignis-IDs `…0000000007xx`, Bestell-ID `…000000000801` | 6 |
+| `1fd7f8d1-c03c-4d1f-81a8-d5776f8d7f8c` | Browser-Durchlauf auf der lokalen Website (Port 8765), zufällig erzeugt | 11 |
+| | **zusammen** | **17** |
+
+**API-Tests (Skript, REST-Schnittstelle):**
+
+| Nr. | Anfrage | Ergebnis |
+|---|---|---|
+| P1–P6 | Je ein gültiges Ereignis aller sechs Typen (page_view, view_item, add_to_cart, remove_from_cart, view_cart, purchase) | **bestanden**: je HTTP 201. **Damit belegt: Eintragen als anon funktioniert nur mit `apikey`, ohne `Authorization`.** |
+| P7 | gleiche `ereignis_id` noch einmal | **bestanden**: HTTP 409, 23505 (zählt in der Website als erfasst) |
+| P8 | Seitenpfad `/admin.html` | **bestanden**: HTTP 400, 23514 |
+| P9 | Seitenpfad mit `?x=1` | **bestanden**: HTTP 400, 23514 |
+| P10 | `erfasst_am` selbst setzen | **bestanden**: HTTP 401, 42501 (kein Spaltenrecht) |
+| P11 | unbekannter Typ | **bestanden**: HTTP 401, 42501 (RLS) |
+| P12 | zusätzliches Feld `email` | **bestanden**: HTTP 400, PGRST204 (Spalte gibt es nicht) |
+| P13 | Eintragen mit `return=representation` | **bestanden**: HTTP 401, 42501 (anon darf nicht lesen, nichts eingetragen) |
+| P14 | Testsitzung lesen (GET) | **bestanden**: HTTP 401, 42501 |
+| P15 | Testsitzung ändern (PATCH) | **bestanden**: HTTP 401, 42501 |
+| P16 | Testsitzung löschen (DELETE) | **bestanden**: HTTP 401, 42501 |
+| P17 | `rpc/statistik_kennzahlen` (POST) | **bestanden**: HTTP 401, 42501 |
+
+**Browser-Durchlauf (lokale Website, echte Datenbank):** Annehmen, auf der Startseite ein Produkt in den Warenkorb, Produktseite aufrufen und hineinlegen, Warenkorb: Plus, Minus, Entfernen, Demo-Bestellung. Ergebnis: Sitzung mit `folge` 1–11. Die sechs Anfragen der Warenkorbseite (page_view, view_cart, add_to_cart, remove_from_cart zweimal, purchase) sind laut Browser mit **HTTP 201** angenommen. Die fünf Anfragen von Start- und Produktseite sind laut Sitzungszähler gesendet, ihr Status ließ sich nach dem Seitenwechsel nicht mehr auslesen. Danach im Test-Browser „Ablehnen“ gewählt.
+
+### Noch offen nach Testlauf 13 und 14
+- **Projektverantwortlicher:** Kontrolle der Zeilen und Tests mit echten Konten nach `tests/anleitung-statistik.md`: Kunde angemeldet wird erfasst, Admin angemeldet nicht, Abmelden, Konsolen-Tests als Kunde und Admin, Security Advisor.
+- Testdaten der Tabelle oben (17 Zeilen) und der eigenen Tests mit `supabase/pruefung/statistik-testdaten-entfernen.sql` entfernen.
+- Echte Rückkehr aus dem Browser-Zwischenspeicher (Zurück-Taste) in einem normalen Browser prüfen.
+- ~~Erster automatischer Cron-Lauf (T7)~~ erledigt: am 06.12.2026 mit Status `succeeded` bestätigt (Testlauf 11, „Zweite Kontrolle“).
+- Gleichzeitige Anfragen gegen die echte Datenbank (Mengenbremsen) weiterhin nur statisch bewertet.
+
+## Testlauf 15 (06.12.2026): manuelle Tests mit echten Testkonten (Projektverantwortlicher)
+Durchgeführt vom Projektverantwortlichen im Browser auf der lokalen Website (Port 8765), begleitet von ChatGPT. Dokumentiert sind nur die gemeldeten, tatsächlich bestätigten Ergebnisse. Testkonten: Kunde A, Kunde B (beide `@example.com`) und das Admin-Testkonto. Keine Passwörter, Tokens, Benutzer-IDs oder E-Mail-Adressen im Protokoll. Den Datenbankbestand hat der Projektverantwortliche im SQL-Editor gezählt (nur lesend).
+
+| Nr. | Test | Ergebnis | Bestand danach |
+|---|---|---|---|
+| M1 | Einwilligungsbanner | **bestanden**: visuell geprüft und akzeptiert. Gleichwertige Schaltflächen, verständliche Informationen, passendes Design. | – |
+| M2 | Ablehnen | **bestanden**: Shop und Warenkorb funktionieren weiter, „Datenschutz-Einstellungen“ in der Fußzeile vorhanden. Kein neues Ereignis. | 17 (unverändert) |
+| M3 | Zustimmen (Besucher) | **bestanden**: vier neue Ereignisse: page_view, add_to_cart, remove_from_cart, purchase. Sitzungs-ID `17e53384-2ece-4251-a3b8-581826a8a000`. | 21 |
+| M4 | Widerruf | **bestanden**: Nach weiteren Klicks im Shop kein neues Ereignis. | 21 (unverändert) |
+| M5 | Angemeldet als Kunde A | **bestanden**: sechs neue Ereignisse mit `folge` 1–6. Sitzungs-ID `5df11383-01b6-46bc-b2d2-110a1943ff2e`. Die Ereignisse mit `folge` 2 und 3 kamen in umgekehrter zeitlicher Reihenfolge beim Server an. Die Spalte `folge` erlaubt die richtige Reihenfolge trotzdem (so geplant, siehe `implementierungsplan.md`). | 27 (rechnerisch) |
+| M6 | Erster Wechsel von Kunde A zum Admin | **ungeklärte Abweichung**: vier zusätzliche Ereignisse in derselben Sitzung (`5df11383-…`), `folge` 7–10. Die Ursache ist nicht bestätigt, siehe „Untersuchung zu M6“ unten. | 31 |
+| M7 | Wiederholung, Admin im selben Tab bestätigt angemeldet | **bestanden**: Produktseite geöffnet, Produkt in den Warenkorb gelegt, Warenkorb geöffnet. Kein neues Ereignis. **Der Admin-Ausschluss in der Benutzeroberfläche wirkt in diesem Fall.** | 31 (unverändert) |
+| M8 | Nach Abmeldung des Admins | **bestanden**: Startseite und Produktseite geöffnet. Drei neue Ereignisse, die Erfassung ist wie erwartet wieder aktiv. Die Ereignisse gehören zur bestehenden Sitzung `5df11383-…` (nachträglich mit Abfrage 1 ermittelt). | 34 |
+| M9 | Kunde B: Konto, Abmelden, Zurück-Taste | **bestanden**: Nach Abmelden und Zurück-Taste erschien „Bitte melde dich an“ statt der Kundendaten. | – |
+| M10 | Security Advisor | **bestanden**: 0 Fehler, 1 Warnung, 0 Hinweise. Die Warnung ist nur die bekannte, akzeptierte „Leaked Password Protection Disabled“. | – |
+
+**Anmerkung zu M3 (Deutung, nicht bestätigt):** Unter den vier Ereignissen ist kein view_cart. Das passt zur Umsetzung, wenn die Zustimmung auf der Warenkorbseite gegeben wurde. view_cart wird nur bei der ersten Prüfung eines Seitenaufrufs gemeldet, und vor der Zustimmung wird nichts erfasst, auch nicht nachträglich. Nach der Zustimmung entsteht sofort das page_view der offenen Seite. Ob es so war, zeigt die Spalte `seitenpfad` (Abfrage unten).
+
+### Untersuchung zu M6 (Claude, nur lesend, 06.12.2026)
+Gelesen wurden `statistik.js`, `statistik-konto.js`, `konto-basis.js` und `supabase-js-2.120.0.js`. Nichts wurde geändert, kein SQL ausgeführt.
+
+**Was feststeht:**
+1. **Die vier Ereignisse wurden nicht mit einer Admin-Anmeldung gespeichert, soweit die RLS-Regel wirkt.** Für angemeldete Nutzer gilt beim Eintragen `with check (not (select privat.ist_admin()))`. Im SQL-Test (Testlauf 11) lehnt die Datenbank einen nachgestellten Admin ab. Die gespeicherten Zeilen stammen also mit hoher Wahrscheinlichkeit aus einem Tab, der in diesem Moment als **Besucher** (ohne Anmeldung) oder als **Kunde A** galt. Die Tabelle speichert keine Benutzerdaten, das lässt sich an den Zeilen selbst deshalb nicht unterscheiden.
+2. **Die Statistik-Sitzung gehört dem Browser, nicht dem Konto.** Sie liegt im LocalStorage, gilt für alle Tabs und bleibt bei An- und Abmeldung gleich. Dass `folge` 7–10 in derselben Sitzung wie Kunde A liegen, ist darum erwartet und kein Hinweis auf einen Fehler.
+3. **Die Anmeldung gilt nur im jeweiligen Tab** (sessionStorage). supabase-js meldet An- und Abmeldungen über einen `BroadcastChannel` zwar an andere Tabs. Dort löst das in `statistik-konto.js` eine neue Prüfung aus, die aber die **eigene** Anmeldung des Tabs liest. Ein Tab, in dem Kunde A angemeldet ist, bleibt also „Kunde“, auch wenn sich in einem anderen Tab der Admin anmeldet. Das ist so gewollt (Regel „Anmeldung gilt nur im jeweiligen Tab“).
+4. **Neue Seitenaufrufe sind sicher:** Jede Shopseite startet mit der Rolle „offen“. Ereignisse warten dann im Arbeitsspeicher und werden bei einem Admin verworfen. Das bestätigt M7.
+
+**Plausible Erklärungen (nicht bestätigt):**
+- **a) Klicks zwischen Abmeldung und Admin-Anmeldung.** Nach dem Abmelden von Kunde A gilt der Tab als Besucher. Wurden vor der Admin-Anmeldung Shopseiten geöffnet oder Produkte in den Warenkorb gelegt, entstehen Ereignisse (wie in M8). Das wäre korrektes Verhalten.
+- **b) Klicks in einem anderen Tab.** Wurde der Admin in einem neuen Tab angemeldet, aber in einem älteren Tab weitergeklickt, zählt dieser Tab als Kunde A bzw. als Besucher. Das ist die bekannte, akzeptierte Grenze „Admin in einem anderen Tab ohne Anmeldung wird als Besucher gezählt“ (`implementierungsplan.md`, Abschnitt 17).
+- **c) Kein Hinweis auf einen Fehler im Code**, der im selben Tab nach einer bestätigten Admin-Anmeldung sendet. Geprüft sind: Rolle beim Seitenstart, Rückkehr aus dem Zwischenspeicher (neue Prüfung, vorher Rolle „offen“), Abmelde- und Anmeldeereignisse. Ausschließen lässt sich ein Fehler damit aber nicht.
+
+**So lässt sich das klären (nur lesend, durch den Projektverantwortlichen):** Abfrage 2 unten zeigt für `folge` 1–10 Typ, Seite, Produkt und Uhrzeit. Liegen die Uhrzeiten von 7–10 vor der Admin-Anmeldung oder passen die Seiten zu Klicks im alten Tab, ist a) oder b) bestätigt. Sonst: Szenario im selben Tab gezielt wiederholen (Kunde A abmelden, sofort als Admin anmelden, ohne Shopseiten dazwischen, danach im selben Tab klicken) und den Bestand vor und nach jedem Schritt zählen.
+
+### Admin-Ausschluss: Oberfläche ≠ REST-Schnittstelle
+- **Geprüft ist (M7):** Die Website selbst sendet bei bestätigter Admin-Anmeldung im selben Tab nichts (Rolle „aus“).
+- **Geprüft ist (Testlauf 11, SQL):** Die Datenbank lehnt einen **nachgestellten** Admin (`set local role authenticated` mit JWT-Angaben) beim Eintragen ab.
+- **Nicht geprüft:** eine **direkte, angemeldete POST-Anfrage eines echten Admins** an die REST-Schnittstelle. Würde sie getestet, dann nur abgesichert (zum Beispiel mit einem Sitzungs-ID-Wert, der danach gezielt entfernt wird, oder mit einem absichtlich ungültigen Wert). Das bleibt ein offener Einzeltest.
+
+### Testdaten (bleiben vorerst erhalten)
+Die Testereignisse werden **nicht** gelöscht. Sie dienen in Aufgabe 4 zur Prüfung des Dashboards. Die gezielte Löschung erfolgt erst in Aufgabe 5 mit `supabase/pruefung/statistik-testdaten-entfernen.sql`.
+
+| Sitzungs-ID | Herkunft | Zeilen (laut Zählung) |
+|---|---|---|
+| `00000000-0000-4000-8000-000000000601` | Testlauf 14, API | 6 |
+| `1fd7f8d1-c03c-4d1f-81a8-d5776f8d7f8c` | Testlauf 14, Browser | 11 |
+| `17e53384-2ece-4251-a3b8-581826a8a000` | M3 | 4 |
+| `5df11383-01b6-46bc-b2d2-110a1943ff2e` | M5 (6), M6 (4) und M8 (3) | 13 |
+| | **zusammen (4 Sitzungen)** | **34** |
+
+**Abschließende Kontrolle (06.12.2026, Projektverantwortlicher, Abfrage 1, nur lesend):** Die Tabelle enthält genau diese **vier Sitzungen mit zusammen 34 Ereignissen** (6 + 11 + 4 + 13). Es gibt keine fünfte Sitzung. Die drei Ereignisse aus M8 liegen in der Sitzung `5df11383-…`. Für die Löschung in Aufgabe 5 gilt deshalb: `v_ids` = diese vier IDs, `v_erwartet` = 34, sofern bis dahin keine weiteren Tests hinzukommen (sonst vorher Vorschau neu ausführen).
+
+**Abfrage 1: alle Sitzungen im Überblick (nur lesen, SQL-Editor).** Damit wurde die Sitzung aus M8 ermittelt (Ergebnis siehe oben).
+
+```sql
+select sitzung_id,
+       count(*)                          as ereignisse,
+       min(folge)                        as folge_von,
+       max(folge)                        as folge_bis,
+       string_agg(distinct typ, ', ')    as typen,
+       min(erfasst_am)                   as erstes,
+       max(erfasst_am)                   as letztes
+from public.statistik_ereignisse
+group by sitzung_id
+order by min(erfasst_am);
+```
+
+**Abfrage 2: Einzelheiten zu M3, M5, M6 und M8 (nur lesen).**
+
+```sql
+select sitzung_id, folge, typ, seitenpfad, produkt_slug, menge,
+       artikel_anzahl, wert_cent, wert_angezeigt_cent, erfasst_am, id
+from public.statistik_ereignisse
+where sitzung_id in ('17e53384-2ece-4251-a3b8-581826a8a000',
+                     '5df11383-01b6-46bc-b2d2-110a1943ff2e')
+   or erfasst_am > (select max(erfasst_am) from public.statistik_ereignisse
+                    where sitzung_id = '5df11383-01b6-46bc-b2d2-110a1943ff2e'
+                      and folge = 10)
+order by erfasst_am, id;
+```
+
+Die Spalte `id` ist die Eingangsreihenfolge beim Server, `folge` die Reihenfolge im Browser (siehe M5).
+
+### Noch offen nach Testlauf 15
+- Ursache der vier Ereignisse in M6 klären (Abfrage 2, gegebenenfalls gezielte Wiederholung).
+- ~~Sitzungs-ID aus M8 ermitteln~~ erledigt: gehört zu `5df11383-…`, insgesamt 4 Sitzungen, 34 Ereignisse.
+- Direkte, angemeldete POST-Anfrage eines echten Admins an die REST-Schnittstelle (nur abgesichert, siehe oben).
+- Aus `tests/anleitung-statistik.md` nicht gemeldet und darum offen: Konsolen-Tests als Kunde (Schritt 2: Lesen, Ändern, Löschen, Auswertung), Prüfung von `W24Statistik.zustand()` und des `Authorization`-Headers, Wechsel Admin → Kunde im selben Tab (Schritt 5), Zurück-Taste bei der Statistik (Schritt 6; M9 betrifft das Kundenkonto).
+- Testdaten (34 Zeilen in 4 Sitzungen) erst in Aufgabe 5 entfernen.
+- **Alle offenen Punkte dieses Abschnitts werden in Aufgabe 5 übernommen. Sie sind nicht bestanden, sondern nicht durchgeführt bzw. ungeklärt.**

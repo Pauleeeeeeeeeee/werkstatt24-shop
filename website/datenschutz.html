@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex">
 <title>Datenschutzhinweis (Entwurf) – WERKSTATT24</title>
 <link rel="stylesheet" href="css/style.css">
+<script src="js/einwilligung.js" defer></script>
 <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -76,8 +77,35 @@
       <h2>Anmeldesitzung im Browser (SessionStorage)</h2>
       <p>Nur in der lokalen Lernversion: Nach der Anmeldung speichert die Website die Sitzung von Supabase Auth im SessionStorage deines Browsers, unter dem Schlüssel <code>werkstatt24-sitzung</code>. Darin stehen unter anderem ein Zugangsschlüssel (Token) und Angaben zum Benutzerkonto. Das geschieht nur auf den Konto- und Admin-Seiten. Die Sitzung wird beim Abmelden gelöscht und endet, wenn du den Tab schließt. Manche Browser stellen geschlossene Tabs samt SessionStorage wieder her. Deshalb prüft die Website jede Sitzung vor dem Anzeigen persönlicher Daten beim Server.</p>
 
-      <h2>Keine Cookies, kein Tracking</h2>
-      <p>Die Website selbst setzt keine Cookies. Sie nutzt keine Analyse- oder Werbedienste und lädt keine Schriften, Skripte oder Bilder von fremden Servern. Die einzige Verbindung zu einem fremden Dienst ist die zu Supabase.</p>
+      <h2 id="statistik">Statistik (nur mit deiner Einwilligung)</h2>
+      <p><strong>Zweck:</strong> Mit deiner Zustimmung zählt WERKSTATT24, wie der Demo-Shop genutzt wird: wie oft er besucht wird, welche Produkte angesehen werden und in den Warenkorb kommen und an welcher Stelle Demo-Bestellungen abbrechen. Dafür nutzt die Website eine eigene Statistik in Supabase, keine fremden Analysedienste.</p>
+      <p><strong>Einwilligung und Widerruf:</strong> Beim ersten Besuch fragt ein Hinweis unten auf der Seite, ob du zustimmst. „Ablehnen“ und „Annehmen“ sind gleichwertig, nichts ist vorausgewählt. Ohne Zustimmung wird nichts erfasst, und der Shop funktioniert genauso. Deine Wahl gilt 30 Tage. Danach fragt die Website erneut. Ändern oder widerrufen kannst du sie jederzeit über den Knopf „Datenschutz-Einstellungen“ unten auf jeder Seite. Nach einem Widerruf werden keine weiteren Daten gesendet. Ein Ereignis, das der Server schon empfangen hat, bleibt bis zur Löschung gespeichert.</p>
+      <p><strong>Was erfasst wird:</strong> nur auf Startseite, Produktseiten und Warenkorb und nur diese sechs Ereignisse:</p>
+      <ul>
+        <li>Seitenaufruf (welche dieser Seiten, ohne Adressparameter),</li>
+        <li>Ansicht einer Produktseite (welches Produkt),</li>
+        <li>In den Warenkorb legen und Menge erhöhen (Produkt, Menge),</li>
+        <li>Menge verringern und Entfernen (Produkt, Menge),</li>
+        <li>Ansicht des Warenkorbs (Anzahl der Artikel, angezeigter Gesamtbetrag),</li>
+        <li>abgeschickte Demo-Bestellung (Produkte, Mengen, angezeigter Betrag und eine zufällige Bestellkennung).</li>
+      </ul>
+      <p>Zu jedem Ereignis gehören eine zufällige Ereigniskennung, eine laufende Nummer und eine zufällige Statistik-Sitzungskennung. Den Zeitpunkt und die Beträge der Demo-Bestellung setzt der Server. <strong>Nicht in der Statistik gespeichert werden:</strong> Namen, E-Mail-Adressen, IP-Adressen, Benutzerkennungen, Formulareingaben oder Adressparameter.</p>
+      <p><strong>Statistik-Sitzung:</strong> Die Sitzungskennung ist eine Zufallszahl. Sie entsteht erst nach deiner Zustimmung und liegt im LocalStorage deines Browsers (siehe unten). Nach 30 Minuten ohne Ereignis beginnt eine neue Sitzung mit einer neuen Kennung.</p>
+      <p><strong>Speicherort:</strong> Die Ereignisse werden an Supabase gesendet und in der Datenbank des Projekts gespeichert, eingerichtet für die Region Frankfurt. Wie bei den Produktdaten erhält Supabase dabei technisch bedingt die IP-Adresse und die üblichen Angaben deines Browsers. In der Statistiktabelle stehen sie nicht.</p>
+      <p><strong>Angemeldete Kundinnen und Kunden (nur lokale Lernversion):</strong> Bist du in diesem Tab angemeldet, wird das Ereignis mit deiner Anmeldung gesendet. Supabase prüft sie kurz, damit Admin-Konten nicht mitgezählt werden. Gespeichert wird von der Anmeldung nichts in der Statistik. Admin-Konten werden nicht erfasst. Die öffentliche Fassung hat keine Anmeldung, dort wird immer ohne Anmeldung gesendet.</p>
+      <p><strong>Speicherdauer:</strong> Ein automatischer Löschauftrag läuft stündlich und löscht Ereignisse, die älter als 29 Tage sind. In der Regel sind sie also nach 29 Tagen gelöscht. Ist der Datenbankdienst pausiert (beim kostenlosen Tarif nach längerer Nichtnutzung), wird erst nach dem Fortsetzen gelöscht, also später.</p>
+      <p><strong>Zugriff:</strong> Lesen und auswerten kann die Statistik nur die Administration des Shops. Besucherinnen, Besucher und Kundenkonten können sie nicht lesen.</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Rechtsgrundlage (Einwilligung), Anforderungen an Einwilligung und Hinweistext, Auftragsverarbeitung mit Supabase und Speicherdauer.</p>
+
+      <h2>Einstellungen im Browser (LocalStorage)</h2>
+      <p>Für die Statistik speichert die Website zwei weitere Einträge im LocalStorage deines Browsers:</p>
+      <ul>
+        <li><code>werkstatt24-einwilligung</code>: deine Entscheidung (ja oder nein) und bis wann sie gilt. Ohne Kennung. Entsteht erst, wenn du dich entscheidest.</li>
+        <li><code>werkstatt24-statistik-sitzung</code>: die zufällige Statistik-Sitzungskennung, die Zeit des letzten Ereignisses und die laufende Nummer. Entsteht nur nach deiner Zustimmung und wird bei Ablehnung oder Widerruf gelöscht.</li>
+      </ul>
+
+      <h2>Keine Cookies, keine fremden Analysedienste</h2>
+      <p>Die Website selbst setzt keine Cookies. Sie nutzt keine fremden Analyse- oder Werbedienste und lädt keine Schriften, Skripte oder Bilder von fremden Servern. Die einzige Verbindung zu einem fremden Dienst ist die zu Supabase.</p>
       <p><span class="offen">[ZU PRÜFEN]</span> Ob GitHub Pages oder Supabase selbst Cookies oder ähnliche Techniken einsetzen.</p>
 
       <h2>Links auf andere Websites</h2>
@@ -87,7 +115,7 @@
       <p><span class="offen">[ZU PRÜFEN]</span> Beschreibung der Rechte betroffener Personen nach der Datenschutz-Grundverordnung (DSGVO), des Beschwerderechts bei einer Aufsichtsbehörde und des Kontaktwegs.</p>
 
       <h2>Speicherdauer</h2>
-      <p><span class="offen">[OFFEN]</span> Speicherfristen für Konten und Profile. <span class="offen">[ZU PRÜFEN]</span> Speicherfristen bei GitHub und Supabase.</p>
+      <p>Statistik: in der Regel 29 Tage, siehe Abschnitt Statistik. <span class="offen">[OFFEN]</span> Speicherfristen für Konten und Profile. <span class="offen">[ZU PRÜFEN]</span> Speicherfristen bei GitHub und Supabase.</p>
 
       <p><small>Stand: Entwurf vom 06.12.2026</small></p>
       </div>
@@ -102,6 +130,7 @@
       <li><a href="impressum.html">Impressum (Entwurf)</a></li>
       <li><a href="datenschutz.html" aria-current="page">Datenschutzhinweis (Entwurf)</a></li>
       <li><a href="bildnachweis.html">Bildnachweis</a></li>
+      <li><button type="button" class="fuss-knopf" data-einwilligung-oeffnen hidden>Datenschutz-Einstellungen</button></li>
     </ul>
     <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung. Bitte gib keine echten persönlichen Daten ein, auch nicht in Formularen.</p>
     <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>

@@ -105,6 +105,19 @@
     return -1;
   }
 
+  // Statistik (statistik.js, nur mit Einwilligung). Abgesichert: Fehler oder ein fehlendes
+  // Skript ändern nichts am Warenkorb.
+  function statistik(typ, daten) {
+    try { if (window.W24Statistik) { window.W24Statistik.melde(typ, daten); } } catch (e) { /* nichts */ }
+  }
+
+  // Angezeigter Gesamtbetrag inkl. Versand in Cent (wie auf der Warenkorbseite)
+  function gesamtCent(korb) {
+    var zwischen = korb.reduce(function (s, z) { return s + z.preisCent * z.menge; }, 0);
+    if (zwischen === 0) { return 0; }
+    return zwischen + (zwischen >= GRENZE_FREI_CENT ? 0 : VERSAND_CENT);
+  }
+
   // Zähler in der Kopfzeile (auf jeder Seite)
   function aktualisiereZaehler() {
     var link = document.querySelector(".warenkorb");
@@ -182,6 +195,7 @@
       if (!speichereKorb(korb)) {
         text += " Dein Browser erlaubt kein Speichern, der Warenkorb bleibt nur bis zum Seitenwechsel erhalten.";
       }
+      statistik("add_to_cart", { produkt_slug: id, menge: 1 });
     }
     aktualisiereZaehler();
     zeigeMeldung(feld, text, mitLink);
@@ -434,6 +448,13 @@
       return meldungen;
     };
 
+    // Statistik view_cart nach einer erfolgreichen Prüfung. statistik.js zählt nur die erste
+    // pro Seitenaufruf (nicht bei erneuten Prüfungen). Werte wie angezeigt: Artikel, Gesamtbetrag.
+    var meldeKorbAnsicht = function () {
+      var korb = ladeKorb();
+      statistik("view_cart", { artikel_anzahl: zaehleArtikel(korb), wert_cent: gesamtCent(korb) });
+    };
+
     // Prüft Preise, Aktiv-Status und Bestand. Ergebnis: {ok, meldungen} oder null (überholt)
     pruefe = function () {
       var nr = ++pruefNr;
@@ -443,6 +464,7 @@
         pruefungLaeuft = false;
         zeigePruefung("");
         rendereMitFokus();
+        meldeKorbAnsicht();
         return Promise.resolve({ ok: true, meldungen: [] });
       }
       var angefragt = korb.map(function (z) { return z.id; });
@@ -467,6 +489,7 @@
         if (meldungen.length) { sage("Dein Warenkorb wurde aktualisiert. " + meldungen.join(" ")); }
         // Inzwischen in einem anderen Tab dazugekommene Artikel ebenfalls prüfen
         if (!bereit(ladeKorb())) { return pruefe(); }
+        meldeKorbAnsicht();
         return { ok: true, meldungen: meldungen };
       }).catch(function () {
         if (nr !== pruefNr) { return null; }
@@ -490,18 +513,23 @@
       var z = korb[pos];
       var ansage;
 
+      var meldung;   // Statistik: nur ausdrückliche Klicks, nie die automatische Bereinigung
       if (aktion === "plus" && !pruefungLaeuft && z.menge < grenzeFuer(id)) {
         z.menge += 1;
         ansage = z.name + ": Menge jetzt " + z.menge + ".";
+        meldung = ["add_to_cart", 1];
       } else if (aktion === "minus" && z.menge > 1) {
         z.menge -= 1;
         ansage = z.name + ": Menge jetzt " + z.menge + ".";
+        meldung = ["remove_from_cart", 1];
       } else if (aktion === "entfernen") {
         korb.splice(pos, 1);
         ansage = z.name + " wurde aus dem Warenkorb entfernt.";
+        meldung = ["remove_from_cart", z.menge];
       } else { return; }
 
       speichereKorb(korb);
+      statistik(meldung[0], { produkt_slug: id, menge: meldung[1] });
       rendere();
       aktualisiereZaehler();
       sage(ansage);
@@ -519,6 +547,13 @@
             " Bitte prüfe die Änderungen und sende die Demo-Bestellung dann erneut ab.");
           return;
         }
+        // Statistik purchase: Warenkorb VOR dem Leeren auslesen (angezeigter Gesamtbetrag inkl. Versand)
+        var bestellKorb = ladeKorb();
+        statistik("purchase", {
+          bestell_slugs: bestellKorb.map(function (z) { return z.id; }),
+          bestell_mengen: bestellKorb.map(function (z) { return z.menge; }),
+          wert_angezeigt_cent: gesamtCent(bestellKorb)
+        });
         bestellt = true;
         speichereKorb([]);
         zeigeAenderungen([]);

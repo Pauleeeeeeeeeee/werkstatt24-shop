@@ -24,12 +24,22 @@ Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Sta
   - [x] Cron (`pg_cron`) ist in unserem Free-Projekt verfügbar und eingeschaltet. Job `statistik-aufraeumen` angelegt (ID 1, `17 * * * *`, aktiv, Rolle postgres).
   - [x] Security Advisor: 0 Errors, 1 bekannte Warning (Leaked Password Protection), 0 Suggestions. Keine neue Warnung.
   - [x] API-Rechte als anon nur lesend geprüft: Produkte lesbar, Statistiktabelle und alle vier Auswertungsfunktionen gesperrt (42501).
-  - [ ] **Ersten automatischen Cron-Lauf kontrollieren** (`cron.job_run_details`, Status `succeeded`). Die Einrichtung allein belegt noch keine erfolgreiche Ausführung. Erste Kontrolle am 06.12.2026: Abfrage fehlerfrei, aber noch keine Zeilen. Später wiederholen (Abfrage in `tests/funktionstests.md`, Testlauf 11).
-  - [ ] `pruefung/statistik-testdaten-entfernen.sql` schreiben (wird erst für die Browser-Tests mit der echten Datenbank gebraucht, eigene Freigabe).
-- [ ] **Aufgabe 3 Banner und Tracking:** `einwilligung.js`, `statistik.js`, `statistik-konto.js`, Einhängepunkte in `app.js`, Fußzeile aller Seiten, CSS, Datenschutzseite. Dazu die Browser-Tests (erst mit dem nachgebauten Test-Server, dann mit der echten Datenbank nach Freigabe).
+  - [x] **Ersten automatischen Cron-Lauf kontrolliert** (`cron.job_run_details`): Status `succeeded` (06.12.2026, Projektverantwortlicher). Erste Kontrolle vorher: noch keine Zeilen. Dokumentiert in `tests/funktionstests.md`, Testlauf 11 (T7).
+  - [x] `pruefung/statistik-testdaten-entfernen.sql` geschrieben (06.12.2026, in Aufgabe 3). Noch nicht ausgeführt.
+- [ ] **Aufgabe 3 Banner und Tracking** (umgesetzt am 06.12.2026, noch nicht committet, siehe `tests/funktionstests.md`, Testlauf 13, 14 und 15):
+  - [x] `einwilligung.js`, `statistik.js`, `statistik-konto.js`, Einhängepunkte in `app.js`, Fußzeile und Skripte aller 15 Seiten, CSS, Datenschutzseite, Bauskript.
+  - [x] Browser-Tests mit nachgebauter Schnittstelle (lokale und öffentliche Fassung), Fehlertests des Bauskripts.
+  - [x] Kontrollierte API- und Browser-Tests gegen Supabase als anon (Test-Sitzungs-IDs im Testprotokoll).
+  - [x] Meine Tests mit echten Konten, Hauptfälle (Testlauf 15): Banner, Ablehnen, Zustimmen, Widerruf, Kunde wird erfasst, Admin im selben Tab nicht, nach Abmeldung wieder erfasst, Zurück-Taste im Kundenkonto, Security Advisor.
+  - [ ] **Ungeklärte Abweichung M6:** vier Ereignisse (`folge` 7–10) beim ersten Wechsel von Kunde A zum Admin. Lesend geprüft: plausibel Klicks zwischen Abmeldung und Admin-Anmeldung oder in einem anderen Tab, kein Codefehler gefunden. Mit Abfrage 2 in Testlauf 15 klären.
+  - [x] Sitzungs-ID aus M8 ermittelt: gehört zur bestehenden Sitzung `5df11383-…`. Bestand: 4 Sitzungen, 34 Ereignisse (06.12.2026).
+  - [ ] Direkte, angemeldete POST-Anfrage eines echten Admins an die REST-Schnittstelle (nur abgesichert). Bisher geprüft: Oberfläche (M7) und SQL-Test mit nachgestelltem Admin.
+  - [ ] Restliche Schritte aus `tests/anleitung-statistik.md` (Konsolen-Tests als Kunde, Admin → Kunde im selben Tab, Zurück-Taste bei der Statistik).
+  - [ ] Testdaten (34 Zeilen in 4 Sitzungen, Tabelle in Testlauf 15) **erst in Aufgabe 5** mit `supabase/pruefung/statistik-testdaten-entfernen.sql` entfernen. Bis dahin bleiben sie für die Prüfung des Dashboards in Aufgabe 4.
+  - [ ] Lokalen Commit freigeben.
 - [ ] **Aufgabe 4 Tab Statistik:** `admin-statistik.html`, `admin.js`, Admin-Navigation, CSS. Test mit dem nachgebauten Test-Server, danach mit dem echten Admin.
 - [ ] **Aufgabe 5 Testen und veröffentlichen:** Gesamttest, Angreifer-Sicht, Bauskript, Testprotokoll. Veröffentlichung, Online-Test, mobile Ansicht und Webbkoll erst nach eigener Freigabe.
-- [ ] **In Aufgabe 3 klären (teilweise geklärt):** Lesende Anfragen funktionieren mit dem Header `apikey` und dem Publishable Key **ohne** `Authorization`-Header (Testlauf 12, 06.12.2026). Für das **Eintragen** (POST) ist das noch nicht geprüft. Klappt es dort nicht, die geplante Prüfung „kein `Authorization` im öffentlichen JavaScript“ neu abstimmen.
+- [x] **Geklärt (Testlauf 14, 06.12.2026):** Auch das Eintragen (POST) als anon funktioniert nur mit dem Header `apikey` (Publishable Key), **ohne** `Authorization`. Die Prüfung „kein `Authorization` im öffentlichen JavaScript“ im Bauskript bleibt deshalb wie geplant.
 - [x] ~~Falls Cron im kostenlosen Tarif nicht verfügbar ist: Alternative abstimmen.~~ Entfällt: `pg_cron` ist in unserem Free-Projekt verfügbar (06.12.2026).
 - [ ] **Bonusaufgabe:** zusätzliche Ereignistypen, zurückgestellt.
 - [ ] **Später, optional:** Limit pro IP-Adresse über `pgrst.db_pre_request` (Supabase-Doku „Securing your API“), erneute Einwilligung bei geänderten Bannertexten (Feld `version`).
@@ -41,7 +51,10 @@ Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Sta
 - Ein Admin, der in einem anderen Tab ohne Anmeldung den Shop besucht, zählt dort als Besucher. Empfehlung: im eigenen Admin-Browser „Ablehnen“.
 - Zwei Tabs können dieselbe Reihenfolgenummer vergeben. `folge` ist im Browser manipulierbar (wirkt nur auf die eigene Sitzung).
 - Bei angemeldeten Kunden verarbeitet Supabase die Anmeldung kurz für die RLS-Prüfung. Gespeichert wird nichts davon.
-- Lokale Shopseiten laden künftig `konto-basis.js` (öffentlich nicht).
+- Lokale Shopseiten laden `konto-basis.js` (öffentlich nicht).
+- Wird die Rolle erst nach mehr als 8 Sekunden geklärt, sind die bis dahin wartenden Ereignisse verworfen. Spätere Ereignisse derselben Seite werden dann mit der geklärten Rolle erfasst.
+- Die Rückkehr per „Zurück“ aus dem Browser-Zwischenspeicher ist nur mit einem nachgestellten `pageshow`-Ereignis getestet (der Test-Browser hat die Seite neu geladen).
+- Das Banner nimmt auf dem Handy bis zu 70 % der Höhe ein. Die Knöpfe bleiben sichtbar, der Text ist scrollbar.
 - Ein Widerruf im Browser kann eine schon verarbeitete Anfrage nicht rückgängig machen.
 
 ## Sicherheit beim späteren Hosting
