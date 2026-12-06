@@ -57,11 +57,17 @@
 - `website/warenkorb.html` = Warenkorbseite (siehe Abschnitt „Warenkorb“)
 - `website/bildnachweis.html` = öffentliche Bildnachweisseite (siehe Abschnitt „Bilder“)
 - `website/bilder/` = optimierte Bilder der Website (WebP)
+- `website/anmelden.html`, `website/registrieren.html`, `website/konto.html` = Anmeldung, Registrierung, Kundenkonto (siehe „Konto und Admin-Bereich“)
+- `website/admin.html`, `website/admin-produkt.html`, `website/admin-kunden.html`, `website/admin-bestellungen.html` = Admin-Bereich (Produkte, ein Produkt bearbeiten, Kunden, Bestellungen)
+- `website/js/konto-basis.js` = gemeinsame Grundlage für Konto- und Admin-Seiten (Auth-Client, Sitzungsprüfung, Sperre, Formular- und Fehlerhilfen)
+- `website/js/konto.js` = Anmeldung, Registrierung, Kundenkonto
+- `website/js/admin.js` = Admin-Bereich
 - `website/js/app.js` = Verhalten (mobiles Menü und Warenkorb)
 - `website/js/produktdaten.js` = lädt die Produktdaten aus Supabase und zeigt sie an (siehe „Supabase-Anbindung der Website“)
 - `website/js/supabase-config.js` = öffentliche Project URL und Publishable Key (sonst nichts)
 - `website/js/vendor/` = supabase-js als lokale Datei mit fester Version (`supabase-js-<version>.js`), Lizenz (`supabase-js-LIZENZ.txt`), Lizenzen der mitgebündelten Pakete (`supabase-js-DRITTLIZENZEN.txt`) und Nachweis (`README.md`: Version, Quelle, Prüfsumme, Lizenzen)
-- `tests/funktionstests.md` = Funktionstests der Website (Datenbankanbindung, Warenkorb, Verbindungsfehler) mit Protokoll
+- `tests/funktionstests.md` = Funktionstests der Website (Datenbankanbindung, Warenkorb, Verbindungsfehler, Konto und Admin) mit Protokoll
+- `tests/anleitung-konto-admin.md` = Schritt-für-Schritt-Anleitung für meine praktischen Tests mit echten Testkonten (Browser und Supabase-Dashboard)
 - `website/fonts/` = lokale Schriften mit Lizenzen (aktuell nur eine README, es werden Systemschriften genutzt)
 - `bildliste.md` = interne Bilddokumentation (Herkunft, Lizenz, Bearbeitung, Prüfung). Sie liegt ausschließlich lokal, steht in der `.gitignore` und wird nicht im öffentlichen Repository veröffentlicht.
 - `bilder-original/` = Originale und Lizenznachweise, nur lokal, nicht in Git
@@ -89,7 +95,7 @@
 - Jedes Produkt hat genau eine Detailseite in `website/produkte/`.
 - Dateinamen nur mit Kleinbuchstaben und Bindestrichen, Umlaute und ß ausgeschrieben (ü → ue), z. B. `akkuschrauber-w24-compact-18v.html`.
 - Relative Pfade: Startseite nutzt `css/style.css`, `js/…` und `produkte/<datei>.html`. Produktseiten nutzen `../css/style.css`, `../js/…` und `../index.html`. Keine absoluten Pfade, keine externen Ressourcen.
-- Kopfzeile, Navigation, Demo-Streifen und Fußzeile sind auf allen Seiten gleich. Wird eine davon geändert, werden alle Seiten angepasst. Navigationslinks zeigen immer auf `index.html#…` (bzw. `../index.html#…`). Die Fußzeile enthält auf jeder Seite den Link „Bildnachweis“ (`bildnachweis.html` bzw. `../bildnachweis.html`), auf der Bildnachweisseite selbst mit `aria-current="page"`.
+- Kopfzeile, Navigation, Demo-Streifen und Fußzeile sind auf allen Seiten gleich. Wird eine davon geändert, werden alle Seiten angepasst. Navigationslinks zeigen immer auf `index.html#…` (bzw. `../index.html#…`). Die Fußzeile enthält auf jeder Seite den Link „Bildnachweis“ (`bildnachweis.html` bzw. `../bildnachweis.html`), auf der Bildnachweisseite selbst mit `aria-current="page"`. Die Kopfzeile enthält auf jeder Seite vor „Warenkorb (n)“ den Link „Konto“ (`konto.html` bzw. `../konto.html`, Klasse `konto-link`), auf `konto.html` mit `aria-current="page"`. Er steht fest im HTML, damit Shopseiten kein Konto-Skript laden müssen.
 - Alle Seiten verwenden dieselbe `style.css` und `app.js`. Neue Stile werden nur ergänzt, bestehende nicht ohne Grund geändert.
 - **Supabase ist die führende Quelle für Produktdaten** (Name, Preis, Kurzbeschreibung, Beschreibung, Lieferumfang, Einsatz, Hinweise, technische Daten, Bestand, Aktiv-Status). Das HTML enthält nur das Gerüst, das Bild mit Alternativtext, feste Überschriften und den Produktnamen als Startwert (in `<title>`, Brotkrumen und `h1`/`h3`, damit ohne JavaScript keine leeren Überschriften entstehen). Texte und Preise stehen nicht mehr im HTML. Einzelheiten: „Supabase-Anbindung der Website“.
 - Bild und Alternativtext stehen im HTML (nicht in der Datenbank). Produktnamen und Preise kommen auf Startseite und Detailseite aus derselben Datenbankzeile und stimmen dadurch überein. Änderungen an Produktdaten nur nach meiner Freigabe.
@@ -101,7 +107,7 @@
 - Neue Produkte: Datensatz in Supabase (Produkt, Infos, technische Daten; nach meiner Freigabe, SQL bzw. Dashboard nur durch mich), Karte auf der Startseite mit `data-produkt="<slug>"` (mit „Zum Produkt“ und „In den Warenkorb“), neue Detailseite nach dem Muster der bestehenden Seiten (`data-produkt="<slug>"` an `.produkt-seite`) und diese Regeln. Dazu gehören ein Produktbild nach den Bildregeln sowie die Aktualisierung von `bildliste.md` und `bildnachweis.html`. Ein Produkt ohne Karte bzw. Detailseite im HTML wird nicht angezeigt.
 
 ## Warenkorb (Regeln)
-- Der Warenkorb ist eine Demo: keine echten Bestellungen, keine Zahlung, keine persönlichen Daten, keine Eingabefelder dafür.
+- Der Warenkorb ist eine Demo: keine echten Bestellungen, keine Zahlung, keine persönlichen Daten, keine Eingabefelder dafür. (Die Konto-Formulare sind davon getrennt und haben eigene Regeln, siehe „Konto und Admin-Bereich“.) Der Warenkorb ist an kein Konto gebunden und bleibt beim An- und Abmelden unverändert.
 - Die Logik steht in `website/js/app.js`, die Seite in `website/warenkorb.html`, die Gestaltung in `style.css`. Keine externen Bibliotheken.
 - Es gibt keine eigene Produktliste. Jeder „In den Warenkorb“-Button hat `data-produkt-id` (= slug = Dateiname des Produkts ohne `.html`) und steht im HTML mit `disabled`. Erst nach erfolgreichem Laden aus Supabase gibt `produktdaten.js` ihn frei (nicht bei Bestand 0). Name, Preis und Bestand nimmt `app.js` aus den geladenen Datenbankdaten, nie aus dem HTML-Text. Neben dem Button steht ein `div.korb-meldung` mit `role="status"` für die Bestätigung.
 - **Menge:** höchstens der Bestand, aber nie mehr als 10 Stück pro Produkt.
@@ -136,7 +142,7 @@
 
 ## Datenmodell (Regeln)
 - **Änderungen am Datenmodell erst in `datenmodell.md`.** Erst dort ändern und mit mir abstimmen, danach SQL, Code oder Seiten anpassen.
-- Das Supabase-Projekt `werkstatt24` ist eingerichtet, die SQL-Dateien liegen in `supabase/`. Die Website ist **nur lesend** angebunden: Sie liest als `anon` aktive Produkte aus `produkte`, `produkt_infos` und `produkt_daten`. Login, Registrierung, Kontoseiten, Admin-Bereich und Bestellfunktion brauchen meine Freigabe und angepasste Regeln.
+- Das Supabase-Projekt `werkstatt24` ist eingerichtet, die SQL-Dateien liegen in `supabase/`. Die Shopseiten sind **nur lesend** angebunden: Sie lesen als `anon` aktive Produkte aus `produkte`, `produkt_infos` und `produkt_daten`. Registrierung, Anmeldung, Kundenkonto und Admin-Bereich sind freigegeben (06.12.2026) und nutzen nur die bestehenden Rechte und RLS-Regeln (siehe „Konto und Admin-Bereich“). Die Bestellfunktion braucht meine Freigabe und angepasste Regeln.
 - Beispieldaten im Datenmodell sind erfunden (E-Mails nur mit `example.com`).
 
 ## Supabase (Regeln)
@@ -147,11 +153,11 @@
 - **Jede Tabelle** hat RLS. Rechte werden zuerst für `public`, `anon` und `authenticated` entzogen und dann gezielt vergeben, wo möglich nur für einzelne Spalten (keine pauschalen UPDATE-Rechte).
 - **RLS-Regeln nach Rollen trennen.** Regeln für `anon` rufen keine Admin-Funktion auf.
 - **Hilfsfunktionen mit `security definer`** liegen im Schema `privat`, das über die API nicht erreichbar ist. Sie haben `set search_path = ''`, und das Ausführrecht wird nur gezielt vergeben.
-- **Automatische RLS-Aktivierung (von Supabase angelegt):** Der Event-Trigger `ensure_rls` ruft `public.rls_auto_enable()` auf und schaltet RLS bei jeder neuen Tabelle ein. Er bleibt aktiv und wird nicht gelöscht. Das Ausführrecht für `PUBLIC`, `anon` und `authenticated` ist entzogen (06.12.2026, siehe `supabase/pruefung/` und `tests/funktionstests.md`). Für den Event-Trigger ist es nicht nötig. Security Advisor danach: 0 Fehler, 0 Warnungen, 0 Hinweise. Neue Warnungen werden nach demselben Muster geprüft: erst lesende Prüfabfrage, dann gezielte Korrektur nach Freigabe.
+- **Automatische RLS-Aktivierung (von Supabase angelegt):** Der Event-Trigger `ensure_rls` ruft `public.rls_auto_enable()` auf und schaltet RLS bei jeder neuen Tabelle ein. Er bleibt aktiv und wird nicht gelöscht. Das Ausführrecht für `PUBLIC`, `anon` und `authenticated` ist entzogen (06.12.2026, siehe `supabase/pruefung/` und `tests/funktionstests.md`). Für den Event-Trigger ist es nicht nötig. Security Advisor danach: 0 Fehler, 0 Warnungen, 0 Hinweise. Stand nach den Konto-Tests (06.12.2026): 0 Fehler, 1 Warnung „Leaked Password Protection Disabled“ (Abgleich mit bekannt gewordenen Passwörtern, im kostenlosen Tarif nicht verfügbar), 0 Hinweise. Diese Warnung ist für den Demo-Shop bewusst akzeptiert und in `tests/funktionstests.md` dokumentiert. Vor einem echten Betrieb wird sie neu bewertet. Neue Warnungen werden nach demselben Muster geprüft: erst lesende Prüfabfrage, dann gezielte Korrektur nach Freigabe.
 - **Admin-Rechte** kommen nur aus der Tabelle `admins`, nie aus `user_metadata`. Admins werden nur im Supabase-Dashboard angelegt oder gelöscht.
 - **Registrierung** ist außerhalb der Übungen ausgeschaltet. Testkonten nur mit erfundenen Adressen (`@example.com`). Das ist eine organisatorische Regel, die Datenbank prüft sie nicht.
 - **Späteres Login:** Ein angemeldeter Nutzer ohne Kundenprofil muss sein Profil vervollständigen können. Kunden lesen ihre eigenen Bestellungen. Anlegen geht nur über die spätere Bestellfunktion (eigene Freigabe), Ändern und Löschen gar nicht.
-- **Produkttexte und Preise stehen nur in Supabase** (nicht mehr im HTML). Geändert werden sie nur nach meiner Freigabe, im Dashboard oder per SQL durch mich. Die Website zeigt Änderungen beim nächsten Seitenaufruf.
+- **Produkttexte und Preise stehen nur in Supabase** (nicht mehr im HTML). Geändert werden sie nur nach meiner Freigabe, im Dashboard oder per SQL durch mich, oder durch mich angemeldet mit einem Admin-Konto im Admin-Bereich. Claude ändert keine Produktdaten. Die Website zeigt Änderungen beim nächsten Seitenaufruf.
 - **Der `slug` ist die feste Produktkennung** (wie `data-produkt-id` und der Dateiname der Produktseite). Nach dem Anlegen ändert ihn niemand mehr über die API, auch kein Admin. Das ist über die Spaltenrechte abgesichert. `seed.sql` erkennt Produkte am slug. Andere Konflikte (zum Beispiel ein doppelter Name) führen zum Abbruch und werden nicht still übergangen.
 - **Bestellungen nie direkt per SQL anlegen.** Ausnahme ist `rls-test.sql`, das mit `rollback` endet. Sonst würde ein Storno Bestand zurückbuchen, der nie abgebucht wurde. Bestellungen entstehen später nur über die Bestellfunktion.
 - **Lücken in ids und Bestellnummern sind akzeptiert.** Zähler für neue ids werden nicht zurückgesetzt. Die Nummern sind eindeutig, aber nicht lückenlos.
@@ -160,11 +166,11 @@
 - Zum Testen der Zugriffsregeln reicht keine normale Abfrage im SQL-Editor, denn der läuft als `postgres` und umgeht RLS. Dafür gibt es `supabase/tests/rls-test.sql`.
 
 ## Supabase-Anbindung der Website (Regeln)
-- **Nur Lesen.** Die Website liest als `anon` mit dem Publishable Key nur aktive Produkte (`ist_aktiv = true`) aus `produkte`, `produkt_infos` und `produkt_daten`. Der Filter steht zusätzlich zur RLS-Regel im Code, weil ein später angemeldeter Admin auch inaktive Produkte sehen würde. Kein Schreiben, kein Login.
+- **Nur Lesen (Shopseiten).** Startseite, Produktseiten und Warenkorb lesen als `anon` mit dem Publishable Key nur aktive Produkte (`ist_aktiv = true`) aus `produkte`, `produkt_infos` und `produkt_daten`. Der Filter steht zusätzlich zur RLS-Regel im Code, weil ein angemeldeter Admin auch inaktive Produkte sehen würde. Die Shopseiten schreiben nichts und melden niemanden an. Anmeldung und Schreiben gibt es nur auf den Konto- und Admin-Seiten.
 - **Konfiguration** nur in `website/js/supabase-config.js`: Project URL (`https://<projekt-ref>.supabase.co`) und Publishable Key (`sb_publishable_…`). `produktdaten.js` baut keine Verbindung auf, wenn die URL nicht diese Form hat oder der Schlüssel kein Publishable Key ist.
-- **Keine Sitzung speichern:** Der Client läuft mit `persistSession: false`, `autoRefreshToken: false`, `detectSessionInUrl: false`. Im LocalStorage gibt es weiterhin nur den Schlüssel `werkstatt24-warenkorb`.
+- **Keine Sitzung speichern (Produktdaten-Client):** Der Client in `produktdaten.js` läuft mit `persistSession: false`, `autoRefreshToken: false`, `detectSessionInUrl: false`. Im LocalStorage gibt es weiterhin nur den Schlüssel `werkstatt24-warenkorb`. Die Anmeldung nutzt einen eigenen Client im sessionStorage (siehe „Konto und Admin-Bereich“).
 - **supabase-js** liegt lokal in `website/js/vendor/` mit fester Versionsnummer im Dateinamen, Lizenzdatei und `README.md` (Version, Quelle, Datum, SHA-512-Prüfsumme, Lizenzen der enthaltenen Pakete). Quelle ist nur die offizielle npm-Registry, die Prüfsumme wird vor dem Einbau verglichen. Ein Update nur nach meiner Freigabe. Kein npm, kein CDN, kein Build-Schritt.
-- **Skriptreihenfolge** (alle mit `defer`) auf Startseite, Produktseiten und Warenkorb: `vendor/supabase-js-<version>.js`, `supabase-config.js`, `produktdaten.js`, `app.js`. `bildnachweis.html` lädt nur `app.js`.
+- **Skriptreihenfolge** (alle mit `defer`) auf Startseite, Produktseiten und Warenkorb: `vendor/supabase-js-<version>.js`, `supabase-config.js`, `produktdaten.js`, `app.js`. Auf Konto- und Admin-Seiten: `vendor/supabase-js-<version>.js`, `supabase-config.js`, `konto-basis.js`, `konto.js` bzw. `admin.js`, `app.js`. `bildnachweis.html` lädt nur `app.js`.
 - **Content-Security-Policy** als erstes `<meta>` nach `charset` auf **allen** Seiten, gleich lautend: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://<projekt-ref>.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'`. Deshalb keine Inline-Skripte, keine Inline-Stile, keine `style=`-Attribute. Ändert sich die Project URL, werden `supabase-config.js` und die CSP aller Seiten gemeinsam angepasst. `frame-ancestors` wirkt nur als HTTP-Header (siehe `TODO.md`).
 - **Prüfung der Daten:** Preise sind ganze Zahlen **größer als 0** (Cent), Bestände ganze Zahlen ≥ 0, Texte nicht leer. Ungültige Produkte werden nicht angezeigt und nicht freigegeben. Ausgabe nur mit `textContent`.
 - **Bestandsanzeige (feste Projektregel):** Bestand 0 = „Zurzeit nicht verfügbar“ (Button gesperrt), 1 bis 5 = „Nur noch X Stück auf Lager“, ab 6 = „Auf Lager“.
@@ -173,3 +179,41 @@
 - **Rückkehr aus dem Browser-Zwischenspeicher** (Zurück-Taste, `pageshow` mit `persisted`): Produktdaten und Warenkorbprüfung werden neu geladen, damit kein veralteter Stand sichtbar bleibt.
 - **Ohne JavaScript** bleibt die Navigation sichtbar, ein `<noscript>`-Hinweis erklärt, dass die Produktdaten JavaScript brauchen.
 - **Funktionstests** stehen in `tests/funktionstests.md`. Tests, die Daten in Supabase ändern (Preis, Bestand, Aktiv-Status), führe ich selbst im Dashboard aus und setze die Werte danach zurück.
+
+## Konto und Admin-Bereich (Regeln)
+**Umfang (freigegeben am 06.12.2026)**
+- Kunden: registrieren (Vorname, Nachname, E-Mail, Passwort), anmelden, abmelden, eigenes Profil ansehen, ändern und bei Bedarf vervollständigen, Rechnungsadresse anlegen und ändern, eigene Bestellungen ansehen.
+- Admins: vorhandene Produkte bearbeiten (Texte, Listen „Das ist dabei“, „Dafür eignet es sich“, „Gut zu wissen“, technische Daten, Preis, Bestand, Aktiv-Status), Kundenprofile und Rechnungsadressen ansehen und ändern, Bestellungen nur ansehen.
+- **Bewusst nicht in der Oberfläche, obwohl die Datenbank es berechtigten Admins erlaubt:** Produkte anlegen und den Status von Bestellungen ändern. Neue Produkte weiter nach „Mehrseitige Website (Regeln)“, Statuswechsel erst mit der Bestellfunktion.
+- Gar nicht möglich (durch GRANT und RLS gesperrt, nicht nur ausgeblendet): Admin-Rechte vergeben, slug ändern, Produkte löschen, Bestellungen löschen, fremde Kundendaten als Kunde lesen oder ändern.
+- Nicht umgesetzt: Bestellfunktion, Gastbestellung, Passwort vergessen bzw. ändern, E-Mail ändern, Konto löschen, E-Mail in der Admin-Kundenliste (siehe `TODO.md`).
+- **Lieferadresse:** Die Tabelle `lieferadressen` ist im Datenmodell vorgesehen. Eingeben lässt sie sich erst mit der späteren Bestellfunktion. Die Website zeigt sie nur bei vorhandenen Bestellungen an (Kundenkonto und Admin-Bestellübersicht).
+- **Teststand (06.12.2026):** Die Konto- und Admin-Funktionen sind simuliert vollständig getestet (Testlauf 6) und mit echten Testkonten überwiegend manuell bestätigt (Testlauf 8). Die Zugriffsregeln sind zusätzlich über die Browser-Konsole mit echten angemeldeten Sitzungen geprüft (Testlauf 9, nur lesende Tests und eine abgesicherte Preisänderung). Admin-Rechte vergeben bzw. entziehen, slug ändern und Löschen sind nur über `rls-test.sql` geprüft. Offene Einzeltests stehen in `tests/funktionstests.md`. Konsolen-Tests mit Schreibzugriff sind immer so abgesichert, dass auch bei einer Lücke nichts gespeichert wird (zum Beispiel durch einen absichtlich ungültigen Wert). Sonst werden sie nicht durchgeführt. Die Registrierung bleibt außerhalb gezielter Tests ausgeschaltet. Geprüft wird das nur lesend (`GET /auth/v1/settings`, `disable_signup: true`).
+
+**Registrierung und Testkonten**
+- Die Registrierung ist in Supabase nur während der Registrierungstests bzw. Übungen eingeschaltet, sonst aus. Die Seite fragt `GET /auth/v1/settings` ab und zeigt bei `disable_signup` „zurzeit geschlossen“.
+- Das Formular nimmt nur Adressen mit `@example.com` an. Das ist nur eine Hilfe im Browser, keine Sicherheitsgrenze.
+- Mindestlänge des Passworts: 8 Zeichen. Wirksam ist die Einstellung in Supabase, die Prüfung im Formular ist nur eine Hilfe.
+- Das Admin-Testkonto lege ich im Dashboard an („Add user“) und trage seine geprüfte Benutzer-ID in `admins` ein. Admin-Rechte kommen nur aus `admins`.
+- Passwörter verwaltet nur Supabase Auth. **Passwörter und Sitzungs-Tokens gehören nie in Adressen (URLs), Konsolenausgaben, Testprotokolle oder Projektdateien.** Testpasswörter nur im Passwortmanager. Claude meldet sich nicht mit echten Testkonten an.
+
+**Sitzung**
+- Eigener Auth-Client nur auf Konto- und Admin-Seiten (`konto-basis.js`): `storage: sessionStorage`, `storageKey: "werkstatt24-sitzung"`, `persistSession: true`, `autoRefreshToken: true`, `detectSessionInUrl: false`. Die Anmeldung gilt nur im jeweiligen Tab. Shopseiten laden kein Konto-Skript.
+- Browser können Tabs samt sessionStorage wiederherstellen. Deshalb wird vor dem Laden persönlicher Daten immer beim Server geprüft (`getSession()`, danach `getUser()`). Ist die Sitzung ungültig (401/403, `session_not_found`), wird sie lokal gelöscht.
+- Admin-Seiten prüfen danach die eigene Zeile in `admins` (genau eine Zeile mit der eigenen Benutzer-ID). Schlägt die Sitzungs- oder Admin-Prüfung fehl, erscheint kein geschützter Inhalt und es folgen keine weiteren Anfragen.
+- Geschützte Inhalte (`[data-geschuetzt]`) stehen im HTML mit `hidden`. Die Funktion `sperre()` blendet sie aus, leert Felder, Ausgaben und Listen und bricht laufende Anfragen ab.
+- Jede Anfrage hat ein Zeitlimit von 8 Sekunden und gehört zu einer „Generation“. Nach Abmeldung, Benutzerwechsel oder ungültiger Sitzung werden verspätete Antworten verworfen.
+- Im `onAuthStateChange`-Callback stehen **keine** asynchronen Supabase-Aufrufe (Gefahr eines Deadlocks). Dort wird nur gesperrt und die neue Prüfung per `setTimeout` geplant.
+- `pagehide`: Passwortfelder leeren, `sperre()`. `pageshow` mit `persisted`: erst neu prüfen, dann anzeigen. So bleiben nach der Zurück-Taste keine alten Daten sichtbar.
+- **Abmelden** mit `signOut({ scope: "local" })`: Beendet wird nur die Sitzung dieses Tabs, Anmeldungen desselben Kontos in anderen Browsern bleiben bestehen. Danach werden die lokalen Sitzungsdaten in jedem Fall gelöscht und es geht weiter zu `anmelden.html?abgemeldet=1`.
+- Weiterleitung nach der Anmeldung nur zu festen Zielen: `konto.html`, `admin.html`, `admin-kunden.html`, `admin-bestellungen.html`, `admin-produkt.html?slug=<gültiger slug>`. Alles andere führt zu `konto.html`.
+
+**Formulare und Schreiben**
+- Formulare haben `method="post" novalidate` und werden nur per JavaScript gesendet (`form-action 'none'` bleibt in der CSP). Labels an jedem Feld, passende `autocomplete`-Angaben, Fehler je Feld mit `aria-invalid` und `aria-describedby`, Fehlerliste mit `role="alert"`, Fokus auf das erste fehlerhafte Feld. Beim Senden `aria-disabled` statt `disabled`, damit der Fokus bleibt.
+- Jede Änderung wird mit `.select()` zurückgelesen. Kommt nicht genau eine Zeile zurück (RLS lehnt still ab), erscheint „nicht gespeichert“.
+- Bei `produkte` und `kundenprofile` wird nur gespeichert, wenn `geaendert_am` noch dem geladenen Wert entspricht. Sonst: Hinweis „zwischenzeitlich geändert“.
+- Rechnungsadresse: Anlegen und Ändern sind getrennte Befehle (kein upsert). PLZ genau 5 Ziffern, Land DE.
+- Vor dem Deaktivieren eines Produkts und vor dem Löschen eines Listeneintrags fragt die Seite nach.
+- Ausgabe nur mit `textContent`. Fehlercodes werden in verständliche deutsche Meldungen übersetzt (`fehlertext` in `konto-basis.js`).
+- Alle Konto- und Admin-Seiten haben `<meta name="robots" content="noindex">`, dieselbe CSP, Kopfzeile, Demo-Streifen, Fußzeile und einen `<noscript>`-Hinweis.
+- Nur erfundene Testdaten in allen Formularen (Namen, Adressen, `@example.com`).

@@ -4,7 +4,7 @@ Stand: 06.12.2026 · Entwurf, umgesetzt als SQL in `supabase/schema.sql` und `su
 
 **Wichtig:** Diese Datei ist die Quelle für das Datenmodell. Änderungen am Datenmodell werden zuerst hier gemacht und erst danach in SQL, Code oder Seiten übernommen.
 
-Das Modell stammt aus dem Entwurf „WERKSTATT24 – Datenmodell“ (PDF vom 06.12.2026): acht Tabellen in Supabase (PostgreSQL), bis zur 3. Normalform. Dazu kommen drei **Erweiterungen**, die im PDF nicht stehen (siehe Abschnitt „Erweiterungen gegenüber dem PDF“). Die Website liest ihre Produktdaten seit dem 06.12.2026 nur lesend aus Supabase (Rolle `anon`, nur aktive Produkte). Der Warenkorb bleibt eine Demo ohne Konto und ohne persönliche Daten. Login, Kontoseiten und Bestellfunktion brauchen eine eigene Freigabe. Am Datenmodell hat die Anbindung nichts geändert.
+Das Modell stammt aus dem Entwurf „WERKSTATT24 – Datenmodell“ (PDF vom 06.12.2026): acht Tabellen in Supabase (PostgreSQL), bis zur 3. Normalform. Dazu kommen drei **Erweiterungen**, die im PDF nicht stehen (siehe Abschnitt „Erweiterungen gegenüber dem PDF“). Die Shopseiten lesen ihre Produktdaten seit dem 06.12.2026 nur lesend aus Supabase (Rolle `anon`, nur aktive Produkte). Der Warenkorb bleibt eine Demo ohne Konto und ohne persönliche Daten. Seit dem 06.12.2026 gibt es zusätzlich Registrierung, Anmeldung, Kundenkonto und Admin-Bereich. Diese Seiten nutzen als angemeldeter Nutzer (`authenticated`) nur die bestehenden Rechte und RLS-Regeln. Die Bestellfunktion braucht weiter eine eigene Freigabe. Am Datenmodell haben Anbindung, Konto und Admin-Bereich nichts geändert (keine neuen Tabellen, Spalten, Funktionen oder Regeln).
 
 ## Festlegungen
 
@@ -323,7 +323,9 @@ Festgelegt am 06.12.2026. Die SQL-Dateien liegen in `supabase/`. Ausgeführt wer
 - Ein angemeldeter Nutzer ohne Profil muss es auf der späteren Website vervollständigen können. Dafür darf ein Kunde sein eigenes Profil anlegen („A (eigene)“ in der Rollen-Matrix).
 - Die Registrierung ist außerhalb der Übungen ausgeschaltet. Dass nur erfundene Adressen mit `@example.com` verwendet werden, ist eine **organisatorische** Regel und wird technisch nicht geprüft. Die E-Mail-Bestätigung ist für den Kurs ausgeschaltet.
 
-**Vorgesehener Registrierungstest über Supabase Auth (später, noch nicht durchgeführt)**
+**Vorgesehener Registrierungstest über Supabase Auth (noch nicht durchgeführt)**
+
+Stand 06.12.2026: Die Registrierungsseite `website/registrieren.html` gibt es. Der Projektverantwortliche hat zwei Testkunden mit Namen und `@example.com` über die Website registriert (`tests/funktionstests.md`, Testlauf 8, P3). Ergebnis: Supabase nimmt `@example.com` an, Konto und Kundenprofil entstehen auch bei einer echten Registrierung. Das Admin-Konto wurde im Dashboard ohne Namen angelegt. **Noch offen** sind die Sonderfälle aus der Tabelle unten mit echten Konten (keine Namen, nur Leerzeichen, 101 Zeichen). Sie sind bisher nur durch `rls-test.sql` (als `postgres`) abgedeckt.
 
 `rls-test.sql` legt Konten als `postgres` direkt in `auth.users` an. Bei einer echten Registrierung legt Supabase das Konto aber als Rolle `supabase_auth_admin` an. Ob der Trigger auch dann funktioniert, prüft erst dieser Test:
 1. In einer Übungsphase unter Authentication die Registrierung („Allow new users to sign up“) einschalten.
@@ -370,7 +372,7 @@ Ob ein Kunde oder ein Admin etwas tun darf, entscheidet die RLS-Regel. Beispiel:
 - **Jetzt umgesetzt:** Prüfregeln (Bestand ≥ 0, Menge 1–10), Bestellnummer, Statuswechsel mit Rückbuchung. Bestellungen kann niemand über die API anlegen.
 - **Keine Bestellungen direkt per SQL anlegen.** Die Rückbuchung beim Storno geht davon aus, dass der Bestand beim Bestellen abgebucht wurde. Eine direkt eingefügte Bestellung bucht nichts ab, ein späteres Storno würde den Bestand also zu hoch setzen. Ausnahme ist `rls-test.sql`: Es bucht den Bestand für seine Testbestellungen selbst ab und nimmt am Ende alles zurück.
 - Die Rückbuchung geschieht **genau einmal**. `storniert` ist ein Endzustand. Eine erneute Stornierung bucht nichts, und jeder Wechsel weg von `storniert` wird abgelehnt.
-- **Später (eigene Freigabe):** Bestellfunktion `bestellung_aufgeben` in der Datenbank. Sie prüft Profil und Rechnungsadresse, holt Preise und Namen aus `produkte`, bucht den Bestand in einem Schritt ab (nur wenn genug da ist), berechnet den Versand und legt Bestellung, Lieferadresse und Positionen zusammen an. Dazu kommen eine Ansicht für die Summen (mit `security_invoker`, damit die Zugriffsregeln gelten) und die Login- und Kontoseiten der Website.
+- **Später (eigene Freigabe):** Bestellfunktion `bestellung_aufgeben` in der Datenbank. Sie prüft Profil und Rechnungsadresse, holt Preise und Namen aus `produkte`, bucht den Bestand in einem Schritt ab (nur wenn genug da ist), berechnet den Versand und legt Bestellung, Lieferadresse und Positionen zusammen an. Dazu kommen eine Ansicht für die Summen (mit `security_invoker`, damit die Zugriffsregeln gelten) und das Bestellen auf der Website. (Login- und Kontoseiten gibt es seit dem 06.12.2026. Sie berechnen die Summen vorerst selbst im Browser, nach den Regeln in „Summen werden berechnet, nicht gespeichert“.)
 
 ## Beispieldaten
 Alle Daten sind **erfunden** (E-Mails mit `example.com`, Orte und Adressen ausgedacht, PLZ 00000/00001 gibt es nicht). Die Produktdaten sind wörtlich aus den Produktseiten in `website/produkte/` übernommen und stimmen mit der Startseite überein.
@@ -559,7 +561,10 @@ In Euro:
 - Anzahl der Beispielzeilen: 3 Produkte, 30 Produktinfos, 13 Zeilen technische Daten, 3 Konten, 2 Kundenprofile, 1 Admin, 2 Rechnungsadressen, 3 Bestellungen, 3 Lieferadressen, 5 Positionen.
 
 ## Offene Punkte
-- Das Supabase-Projekt `werkstatt24` ist eingerichtet (kostenloser Tarif, Region Frankfurt). Die Website ist **nur lesend** angebunden (Produktdaten, Rolle `anon`): kein Konto, keine Anmeldung, der Warenkorb bleibt eine Demo ohne persönliche Daten. Login-Seiten, Admin-Bereich und Bestellfunktion brauchen deine Freigabe sowie angepasste `CLAUDE.md`-Regeln.
+- Das Supabase-Projekt `werkstatt24` ist eingerichtet (kostenloser Tarif, Region Frankfurt). Die Shopseiten lesen nur (Produktdaten, Rolle `anon`). Der Warenkorb bleibt eine Demo ohne persönliche Daten. Konto- und Admin-Seiten (freigegeben am 06.12.2026) schreiben als angemeldeter Nutzer nur, was GRANT und RLS erlauben. Die Regeln dazu stehen in `CLAUDE.md` („Konto und Admin-Bereich“). Die Bestellfunktion braucht eine eigene Freigabe.
+- Bewusst **nicht in der Oberfläche**, obwohl die Datenbank es berechtigten Admins erlaubt: Produkte anlegen und den Status von Bestellungen ändern.
+- `lieferadressen` ist im Modell vorgesehen, wird aber erst mit der Bestellfunktion befüllt (je Bestellung eine Lieferadresse). Bis dahin gibt es kein Eingabeformular dafür.
+- Security Advisor (06.12.2026, nach den Konto-Tests): 0 Fehler, 1 Warnung „Leaked Password Protection Disabled“ (Auth-Einstellung, im kostenlosen Tarif nicht verfügbar, für die Demo bewusst akzeptiert), 0 Hinweise.
 - Der Lagerbestand ist nur ein Testwert. Echte Werte gibt es nicht, die Produkte sind fiktiv.
 - Die Texte der Produktseiten (Beschreibung, technische Daten, Listenpunkte) und die Preise stehen nur noch in der Datenbank. Das HTML enthält Gerüst, Bild, Alternativtext und den Produktnamen als Startwert.
 - Konten dürfen nur mit erfundenen Daten angelegt werden. Die freie Registrierung ist außerhalb der Übungen ausgeschaltet und wird nur für Übungen kurz eingeschaltet (Entscheidung vom 06.12.2026).

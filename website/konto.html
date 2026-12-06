@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mein Konto – WERKSTATT24</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/konto-basis.js" defer></script>
+<script src="js/konto.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#hauptinhalt">Zum Inhalt springen</a>
+
+<div class="demo-streifen" role="note">Demo-Shop: keine echten Bestellungen</div>
+
+<header class="kopf">
+  <div class="inhalt">
+    <a class="logo" href="index.html">WERKSTATT24</a>
+    <button type="button" class="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+    <nav class="nav" id="hauptnavigation" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html#start">Start</a></li>
+        <li><a href="index.html#produkte">Produkte</a></li>
+        <li><a href="index.html#service">Service</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="konto-link" href="konto.html" aria-current="page">Konto</a>
+    <a class="warenkorb" href="warenkorb.html">Warenkorb (0)</a>
+  </div>
+</header>
+
+<main id="hauptinhalt">
+  <div class="konto-seite">
+    <div class="inhalt">
+      <h1>Mein Konto</h1>
+      <p class="demo-hinweis-klein">Demo: Nutze nur erfundene Testdaten und Testkonten mit <strong>@example.com</strong>. Verwende kein Passwort, das du anderswo nutzt.</p>
+      <noscript>
+        <p class="daten-hinweis">Anmeldung und Kundenkonto brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <div id="konto-status" class="korb-hinweis" role="status" aria-live="polite" hidden></div>
+      <div id="nicht-angemeldet" class="korb-box" hidden>
+        <h2>Bitte melde dich an</h2>
+        <p>Diese Seite ist nur nach der Anmeldung sichtbar.</p>
+        <a class="button" href="anmelden.html" data-anmelde-link>Zur Anmeldung</a>
+      </div>
+      <div id="konto-bereich" data-geschuetzt hidden>
+        <p>Angemeldet als <strong data-ausgabe id="konto-email"></strong></p>
+        <p id="admin-link-box" hidden><a class="button-zweit" href="admin.html">Zum Admin-Bereich</a></p>
+
+        <section class="konto-abschnitt" aria-labelledby="profil-titel">
+          <h2 id="profil-titel">Deine Profildaten</h2>
+          <p id="profil-fehlt" class="korb-hinweis" hidden>Dein Kundenprofil ist noch nicht vollständig. Bitte trage Vor- und Nachname ein.</p>
+          <form id="profil-formular" class="formular" method="post" novalidate>
+            <div class="formular-fehler" role="alert" tabindex="-1"></div>
+        <div class="feld">
+          <label for="profil-vorname">Vorname</label>
+          <input id="profil-vorname" name="profil-vorname" type="text" autocomplete="given-name" required maxlength="100">
+        </div>
+        <div class="feld">
+          <label for="profil-nachname">Nachname</label>
+          <input id="profil-nachname" name="profil-nachname" type="text" autocomplete="family-name" required maxlength="100">
+        </div>
+            <button type="submit" class="button" id="profil-knopf">Profil speichern</button>
+            <p class="formular-meldung" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="konto-abschnitt" aria-labelledby="adresse-titel">
+          <h2 id="adresse-titel">Deine Rechnungsadresse</h2>
+          <p id="adresse-gesperrt" class="korb-hinweis" hidden>Lege zuerst dein Profil an. Danach kannst du eine Rechnungsadresse speichern.</p>
+          <form id="adresse-formular" class="formular" method="post" novalidate>
+            <div class="formular-fehler" role="alert" tabindex="-1"></div>
+        <div class="feld">
+          <label for="adresse-empfaenger">Empfänger (Vor- und Nachname)</label>
+          <input id="adresse-empfaenger" name="adresse-empfaenger" type="text" autocomplete="name" required maxlength="200">
+        </div>
+        <div class="feld">
+          <label for="adresse-strasse">Straße</label>
+          <input id="adresse-strasse" name="adresse-strasse" type="text" autocomplete="address-line1" required maxlength="200">
+        </div>
+        <div class="feld">
+          <label for="adresse-hausnummer">Hausnummer</label>
+          <input id="adresse-hausnummer" name="adresse-hausnummer" type="text" required maxlength="20">
+        </div>
+        <div class="feld">
+          <label for="adresse-plz">Postleitzahl</label>
+          <p class="feld-hinweis" id="adresse-plz-hinweis">Genau 5 Ziffern.</p>
+          <input id="adresse-plz" name="adresse-plz" type="text" autocomplete="postal-code" aria-describedby="adresse-plz-hinweis" required maxlength="5" inputmode="numeric">
+        </div>
+        <div class="feld">
+          <label for="adresse-ort">Ort</label>
+          <input id="adresse-ort" name="adresse-ort" type="text" autocomplete="address-level2" required maxlength="200">
+        </div>
+        <p class="feld-info">Land: Deutschland (andere Länder sind nicht vorgesehen)</p>
+            <button type="submit" class="button" id="adresse-knopf">Adresse speichern</button>
+            <p class="formular-meldung" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="konto-abschnitt" aria-labelledby="bestellungen-titel">
+          <h2 id="bestellungen-titel">Deine Bestellungen</h2>
+          <p class="demo-hinweis-klein">Bestellen ist in diesem Demo-Shop noch nicht möglich. Bestellungen erscheinen hier, sobald es sie gibt.</p>
+          <p id="keine-bestellungen" hidden>Du hast noch keine Bestellungen.</p>
+          <div id="bestellungen" data-liste></div>
+        </section>
+
+        <section class="konto-abschnitt" aria-labelledby="abmelden-titel">
+          <h2 id="abmelden-titel">Abmelden</h2>
+          <p>Abmelden beendet deine Anmeldung in diesem Browser-Tab. Andere Geräte bleiben angemeldet.</p>
+          <button type="button" class="button-zweit" data-abmelden>Abmelden</button>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="fuss" id="kontakt">
+  <div class="inhalt">
+    <ul>
+      <li><a href="#">Impressum (Platzhalter, folgt)</a></li>
+      <li><a href="#">Datenschutzerklärung (Platzhalter, folgt)</a></li>
+      <li><a href="bildnachweis.html">Bildnachweis</a></li>
+    </ul>
+    <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung.</p>
+    <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>
+  </div>
+</footer>
+
+</body>
+</html>

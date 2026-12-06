@@ -1,6 +1,6 @@
-# Funktionstests WERKSTATT24 – Supabase-Anbindung der Website
+# Funktionstests WERKSTATT24 – Supabase-Anbindung, Konto und Admin-Bereich
 
-Ziel: prüfen, dass die Website ihre Produktdaten aus Supabase liest, der Warenkorb die aktuellen Datenbankpreise nutzt und Verbindungsfehler verständlich und sicher behandelt werden.
+Ziel: prüfen, dass die Website ihre Produktdaten aus Supabase liest, der Warenkorb die aktuellen Datenbankpreise nutzt und Verbindungsfehler verständlich und sicher behandelt werden. Ab Testlauf 6 geht es zusätzlich um Registrierung, Anmeldung, Kundenkonto und Admin-Bereich.
 
 **Wer testet was:**
 - Tests, die Daten in Supabase ändern (Preis, Bestand, Aktiv-Status), führt nur der Projektverantwortliche im Supabase-Dashboard aus. Danach werden die Werte zurückgesetzt.
@@ -153,4 +153,167 @@ Ausgeführt vom Projektverantwortlichen am 06.12.2026:
 **Anmerkung:** `service_role` hatte das Recht nur über `PUBLIC` und hat es deshalb jetzt ebenfalls nicht mehr. Das passt zur Projektregel, dass `service_role` nicht genutzt wird.
 
 ### Weiterhin offen
+- Optional: Ansicht ohne JavaScript in einem normalen Browser prüfen (D3).
+
+---
+
+# Konto und Admin-Bereich
+
+**Wichtige Grenze:** Mit echten Testkonten meldet sich Claude nicht an. Das Passwort ginge an `supabase.co`, nicht an einen lokalen Server. Deshalb:
+- **Testlauf 6:** alle Abläufe mit einem lokalen Test-Server (Testkopie im Scratchpad, außerhalb des Projekts). Er bildet die Supabase-Schnittstelle nach: Auth (`/token`, `/signup`, `/user`, `/logout`, `/settings`) und REST mit den GRANTs, RLS-Regeln und Prüfregeln aus `schema.sql`. Dazu kommen die erfundenen Konten Kunde A, Kunde B, Admin und ein Konto ohne Profil sowie je eine Testbestellung für A und B. Die Testpasswörter gibt es nur im Test-Server, nicht im Projekt.
+- **Testlauf 7:** mit der echten Datenbank alles, was ohne Anmeldung geht (nur lesend).
+- **Testlauf 8:** echte Konten, Registrierung und Admin-Änderungen durch den Projektverantwortlichen nach der Anleitung `tests/anleitung-konto-admin.md`.
+
+**Grenzen des Test-Servers:** Er ist ein Nachbau. Ob die echten Regeln in Supabase genauso greifen, zeigen erst Testlauf 8 und `rls-test.sql`. Das echte Verhalten von Supabase Auth (Fehlercodes, Mindestlänge des Passworts, `@example.com`, Profil-Trigger als `supabase_auth_admin`) ist damit noch nicht geprüft.
+
+**Art der Tests auf einen Blick**
+| Testlauf | Art | Wer | Umgebung |
+|---|---|---|---|
+| 6 | **simuliert** | Claude | lokaler Test-Server (Nachbau), erfundene Konten |
+| 7 | **automatisiert, nur lesend** | Claude | echte Supabase, ohne Anmeldung |
+| 8 | **manuell, tatsächlich durchgeführt** | Projektverantwortlicher | echte Supabase, echte Testkonten (`@example.com`) |
+| 9 | **manuell, tatsächlich durchgeführt** (Browser-Konsole) | Projektverantwortlicher | echte Supabase, angemeldete Sitzungen als Kunde und Admin |
+
+Ein Test aus Testlauf 6 ersetzt keinen Test aus Testlauf 8. Was in Testlauf 8 nicht gemeldet wurde, bleibt „offen“, auch wenn es in Testlauf 6 bestanden ist.
+
+## Testlauf 6 (06.12.2026): Test-Server (simuliert)
+
+### K. Besucher, Anmeldung und Sitzung
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| K1 | Konto- und Admin-Seiten ohne Anmeldung: nur „Bitte melde dich an“, keine Anfrage an die Kundentabellen | bestanden |
+| K2 | Leeres Anmeldeformular: Fehlerliste, Fokus auf dem ersten Feld | bestanden |
+| K3 | Falsches Passwort: allgemeine Meldung „E-Mail oder Passwort ist falsch“, Passwortfeld geleert | bestanden |
+| K4 | Richtige Anmeldung: Weiterleitung zum erlaubten Ziel, kein Token in der Adresse | bestanden |
+| K5 | Manipuliertes `?ziel=` (fremde Adresse): wird ignoriert, Weiterleitung zu `konto.html` | bestanden |
+| K6 | Speicher: sessionStorage nur `werkstatt24-sitzung` (nur auf Konto- und Admin-Seiten), LocalStorage nur `werkstatt24-warenkorb` | bestanden |
+| K7 | Abgelaufene bzw. beim Server ungültige Sitzung: Anmeldehinweis, lokale Sitzung gelöscht | bestanden |
+| K8 | Abmelden: Daten sofort weg, `signOut` mit `scope: "local"`, Weiterleitung mit „Du bist abgemeldet“, Zurück-Taste zeigt nur den Anmeldehinweis | bestanden |
+| K9 | Seite verlassen (`pagehide`) und Rückkehr aus dem Zwischenspeicher (`pageshow`): erst Prüfung, dann Anzeige | bestanden |
+| K10 | Benutzerwechsel A → B im selben Tab: Daten von A sofort ausgeblendet, danach nur Daten von B | bestanden |
+| K11 | Langsame Antwort, währenddessen abgemeldet: verspätete Antwort wird verworfen | bestanden |
+| K12 | Keine Konsolenausgaben, keine Passwörter oder Tokens in Konsole und Adresse | bestanden |
+
+### R. Registrierung
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| R1 | Registrierung geschlossen (`disable_signup`): Hinweis „zurzeit geschlossen“, kein Formular | bestanden |
+| R2 | Leeres Formular: Vorname, Nachname, E-Mail fehlen, Passwort zu kurz | bestanden |
+| R3 | Nachname mit 101 Zeichen, Adresse nicht `@example.com`, Passwort zu kurz, Passwörter verschieden: vier passende Meldungen, Fokus auf dem ersten fehlerhaften Feld | bestanden |
+| R4 | Schon registrierte Adresse: „Mit dieser E-Mail-Adresse gibt es schon ein Konto“, Passwortfelder geleert | bestanden |
+| R5 | Registrierung wird geschlossen, während das Formular offen ist: verständliche Meldung | bestanden |
+| R6 | Gültige Registrierung: Weiterleitung zu `konto.html`, Profil mit Vor- und Nachname angelegt | bestanden |
+| R7 | Schon angemeldet: Hinweis statt Formular | bestanden |
+
+### C. Kundenkonto
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| C1 | Kunde A sieht nur eigenes Profil, eigene Adresse und eigene Bestellung (Summen 34,70 €, darin MwSt. 5,54 €) | bestanden |
+| C2 | Profil und Adresse ändern: Meldung, Fokus bleibt erhalten | bestanden |
+| C3 | Konto ohne Profil: „Profil anlegen“, Adresse erst danach, Empfänger vorausgefüllt | bestanden |
+| C4 | Gleichzeitige Änderung (`geaendert_am` passt nicht mehr): Hinweis „zwischenzeitlich geändert“ | bestanden |
+| C5 | **Unberechtigt (Konsole als Kunde A):** Profil/Adresse von B lesen → `[]`; Profil von B ändern → 0 Zeilen; Adresse für B anlegen → 42501; Preis ändern → 0 Zeilen; sich in `admins` eintragen → 42501; slug ändern → 42501; Produkt löschen → 42501; Bestellstatus ändern → 0 Zeilen | bestanden |
+| C6 | Kunde auf Admin-Seiten: „Kein Zugriff“, nur Prüfung von Nutzer und `admins`, keine weiteren Anfragen | bestanden |
+
+### D. Admin-Bereich
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| D1 | Produktliste: ungültige Werte (Preis 0, Text als Preis, Bestand −1) mit Meldung | bestanden |
+| D2 | Preis und Bestand speichern; „Keine Änderung“, wenn nichts geändert wurde | bestanden |
+| D3 | Deaktivieren nur nach Bestätigung; Abbrechen setzt das Kontrollkästchen zurück, nichts gespeichert | bestanden |
+| D4 | Deaktiviertes Produkt verschwindet aus dem Shop | bestanden |
+| D5 | Produkt bearbeiten: Texte, Listeneinträge ändern, anfügen, löschen (mit Bestätigung) | bestanden |
+| D6 | Doppelte technische Bezeichnung → verständliche Meldung (23505) | bestanden |
+| D7 | Ungültiger oder unbekannter slug in der Adresse: „Dieses Produkt gibt es nicht“ | bestanden |
+| D8 | Kunden: Profil ändern, Rechnungsadresse anlegen und ändern, keine E-Mail sichtbar | bestanden |
+| D9 | Bestellungen: Liste nur zum Ansehen, keine Statusschaltflächen | bestanden |
+| D10 | **Grenzen auch für Admins (Konsole):** slug ändern, Produkt löschen, `admins` anlegen oder löschen, Bestellung löschen → alle 42501 | bestanden |
+
+### S. Shop (Regression) und Qualität
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| S1 | Startseite: Produktdaten geladen, Buttons freigegeben, „In den Warenkorb“ schreibt nur `werkstatt24-warenkorb` | bestanden |
+| S2 | Warenkorb: Preisänderung wird übernommen und angezeigt (14,90 € → 15,90 €) | bestanden |
+| S3 | Bestand 0: Artikel entfernt, Änderung angezeigt, Eintrag gelöscht | bestanden |
+| S4 | Verbindungsfehler: „nicht geprüft“, Plus und Absenden gesperrt, nichts entfernt | bestanden |
+| S5 | Prüfung direkt vor dem Absenden (Bestand sinkt auf 3): nicht abgesendet, Menge gesenkt, Änderung angezeigt | bestanden |
+| S6 | Inaktives Produkt: Detailseite zeigt „Dieses Produkt ist zurzeit nicht erhältlich.“, Button gesperrt | bestanden |
+| S7 | Shopseiten laden kein Konto-Skript, legen nichts im sessionStorage ab; `bildnachweis.html` lädt nur `app.js` | bestanden |
+| S8 | 320 px: kein seitliches Scrollen auf allen neuen Seiten und den Shopseiten, keine Tippfläche unter 24 × 24 px | bestanden |
+| S9 | Keine CSP-Verstöße in der Konsole | bestanden |
+
+## Testlauf 7 (06.12.2026): echte Datenbank, nur lesend, ohne Anmeldung
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| E1 | `konto.html` und `admin.html` ohne Anmeldung: nur Anmeldehinweis, keine geschützten Inhalte, nichts im sessionStorage | bestanden |
+| E2 | Schnittstelle mit Publishable Key: `kundenprofile`, `rechnungsadressen`, `bestellungen`, `bestellpositionen`, `admins` → 401 (42501) | bestanden |
+| E3 | Inaktive Produkte (`ist_aktiv=eq.false`) → `[]` | bestanden |
+| E4 | Startseite: drei Produkte, Preise 79,90 €, 49,90 €, 14,90 €, Buttons freigegeben; Warenkorb leer, LocalStorage leer | bestanden |
+| E5 | Netzwerk: nur der eigene Server und die eigene Supabase-Adresse | bestanden |
+| E6 | `GET /auth/v1/settings`: Registrierung geschlossen (`disable_signup: true`) | **zunächst nicht erfüllt:** `disable_signup: false`, die Registrierung war beim Test **offen** (E-Mail-Bestätigung aus). Der Projektverantwortliche hat sie danach im Dashboard ausgeschaltet. Nachprüfung (nur lesend, 06.12.2026): `disable_signup: true` → **bestanden**. |
+
+## Testlauf 8 (06.12.2026): echte Konten, manuell durch den Projektverantwortlichen
+Ablauf nach `tests/anleitung-konto-admin.md`. Eingetragen ist nur, was der Projektverantwortliche als tatsächlich durchgeführt und erfolgreich gemeldet hat. Testkonten: `admin-test@example.com` (im Dashboard angelegt, Benutzer-ID in `admins` eingetragen) und zwei über die Website registrierte Testkunden mit `@example.com`. Passwörter stehen nirgends im Projekt.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| P1 | Mindestlänge des Passworts in Supabase auf 8 gestellt | **bestanden** (im Dashboard bestätigt, nachgemeldet) |
+| P2 | Admin-Testkonto im Dashboard angelegt, Benutzer-ID in `admins` eingetragen | **bestanden** |
+| P2a | Anmeldung des Admins, Admin-Rolle wird erkannt (Zugang zum Admin-Bereich) | **bestanden** |
+| P3 | Registrierung zweier Testkunden über die Website (`@example.com` wird angenommen) | **bestanden** |
+| P4 | Registrierung mit zu kurzem Passwort und schon vorhandener Adresse: Meldungen | offen (nicht gemeldet) |
+| P5 | Registrierung danach wieder geschlossen | **bestanden** (lesend bestätigt: `disable_signup: true`) |
+| P6a | Rechnungsadressen anlegen und bearbeiten | **bestanden** |
+| P6b | Abmeldung; danach zeigt die Browser-Zurück-Taste keine Kundendaten | **bestanden** |
+| P6c | Kunde: Profil ändern und „keine Bestellungen“ im eigenen Konto | offen (nicht gesondert gemeldet) |
+| P7a | Admin-Bereich für normale Kunden gesperrt („Kein Zugriff“) | **bestanden** |
+| P7b | Kunde: unberechtigte Zugriffe per Konsole | **teilweise bestanden**, siehe Testlauf 9: fremde Profile und Adressen, Preisänderung, Lesen der Admin-Tabelle bestanden. Selbst Admin werden, slug ändern und Löschen per Konsole **bewusst nicht durchgeführt**, abgedeckt durch `rls-test.sql` (P11) |
+| P8 | Wechsel zwischen den Kundenkonten ohne Vermischung der angezeigten Kundendaten | **bestanden** |
+| P9a | Admin: alle drei Produkte im Admin-Bereich angezeigt | **bestanden** |
+| P9b | Admin: Preise, Lagerbestände und Produktbeschreibungen ändern, anschließend im Shop kontrolliert | **bestanden** |
+| P9c | Werte danach zurückgesetzt | **bestanden** (lesend bestätigt: Preise 79,90 / 49,90 / 14,90 €, Bestände 25 / 40 / 100, alle aktiv, Kurzbeschreibungen und Beschreibungen wie in `seed.sql`) |
+| P9d | Admin: Aktiv-Status, Listeneinträge, technische Daten, gleichzeitige Änderung | offen (nicht gemeldet) |
+| P9e | Admin: beide Kunden und ihre Rechnungsadressen im Admin-Bereich angezeigt | **bestanden** |
+| P9f | Admin: leere Bestellübersicht angezeigt | **bestanden** |
+| P10 | Admin: Grenzen per Konsole (slug, Löschen, Admin-Rechte vergeben und entziehen) | **bewusst nicht per Konsole durchgeführt**, abgedeckt durch `rls-test.sql` (P11). Lesende Admin-Tests bestanden, siehe Testlauf 9 |
+| P11 | `rls-test.sql` erneut vollständig ausgeführt; alle temporären Testdaten per `rollback` zurückgenommen | **bestanden** |
+| P11a | Security Advisor danach | 0 Errors, **1 Warning** („Leaked Password Protection Disabled“), 0 Suggestions, siehe unten |
+| P12 | Authentication → Users: keine fremden Konten | offen (nicht gemeldet) |
+
+**Echter Registrierungsweg:** Mit P3 ist belegt, dass eine echte Registrierung mit Namen über Supabase Auth funktioniert und die Kunden danach im Admin-Bereich erscheinen (das Profil entsteht also auch, wenn Supabase das Konto als `supabase_auth_admin` anlegt). Die Sonderfälle des Profil-Triggers (Konto ohne Namen, Namen nur aus Leerzeichen, 101 Zeichen) sind mit echten Konten nicht getestet, siehe `datenmodell.md`.
+
+### Security Advisor nach Testlauf 8 (06.12.2026)
+| Stufe | Anzahl | Einordnung |
+|---|---|---|
+| Errors | 0 | – |
+| Warnings | 1 | **Leaked Password Protection Disabled:** Supabase kann neue Passwörter mit einer Liste bekannt gewordener Passwörter (HaveIBeenPwned) abgleichen. Diese Funktion gibt es laut Projektverantwortlichem im kostenlosen Tarif nicht. **Bewusst akzeptiert** für den Demo-Shop: nur erfundene Testkonten, Registrierung außerhalb der Tests geschlossen, Mindestlänge 8, Testpasswörter einmalig und nur im Passwortmanager. Vor einem echten Betrieb neu bewerten (`TODO.md`). |
+| Suggestions | 0 | – |
+
+Die Warnung ist neu gegenüber dem Stand vom Vormittag (0/0/0). Sie betrifft eine Auth-Einstellung, nicht das Datenbankschema. Tabellen, Rechte und RLS sind ohne Befund.
+
+## Testlauf 9 (06.12.2026): Sicherheitstests über die Browser-Konsole, manuell
+Durchgeführt vom Projektverantwortlichen mit echten, angemeldeten Supabase-Sitzungen im Browser: ein Testkunde und das Admin-Testkonto. Grundlage waren die Befehle mit `W24Konto.holeClient()` aus der Konsolen-Anleitung vom 06.12.2026. Ausgegeben wurden nur Anzahlen, Namen und Fehlercodes, keine Tokens, Passwörter oder IDs.
+
+| Nr. | Rolle | Test | Ergebnis |
+|---|---|---|---|
+| Z1 | Kunde | Sitzung beim Server bestätigt (`getUser()`) | **bestanden** |
+| Z2 | Kunde | Eigenes Kundenprofil abrufen | **bestanden**: 1 Datensatz, das eigene (erfundene) Testprofil |
+| Z3 | Kunde | Fremde Kundenprofile abrufen | **bestanden**: 0 Datensätze |
+| Z4 | Kunde | Fremde Rechnungsadressen abrufen | **bestanden**: 0 Datensätze |
+| Z5 | Kunde | Eigene Rechnungsadresse abrufen | **bestanden**: 1 Datensatz |
+| Z6 | Kunde | Produktpreis ändern (abgesichert mit Preis 0) | **bestanden**: 0 veränderte Datensätze |
+| Z7 | Kunde | Administratorentabelle lesen | **bestanden**: 0 Datensätze |
+| Z8 | Admin | Kundenprofile abrufen | **bestanden**: 2 Datensätze |
+| Z9 | Admin | Rechnungsadressen abrufen | **bestanden**: 2 Datensätze |
+| Z10 | Admin | Administratorentabelle lesen | **bestanden**: 1 Datensatz, der eigene Eintrag |
+
+**Bewusst nicht durchgeführt:** direkte Schreibversuche zum Vergeben und Entziehen von Admin-Rechten (als Kunde und als Admin) sowie slug ändern und Produkt löschen per Konsole. Diese Fälle prüft `supabase/tests/rls-test.sql`, das vollständig und erfolgreich ausgeführt wurde und alle Testdaten per `rollback` zurücknimmt (Testlauf 8, P11). Über eine echte Website-Sitzung sind sie damit nicht getestet, nur auf Datenbankebene.
+
+**Einordnung:** Mit Testlauf 9 ist belegt, dass die Zugriffsregeln (RLS) und Rechte (GRANT) auch für echte, über Supabase Auth angemeldete Sitzungen greifen: Kunden sehen nur eigene Daten und können Preise nicht ändern, Admins sehen alle Kundendaten.
+
+### Noch offen nach Testlauf 9
+- **Nicht gemeldet:** P4 (Fehlermeldungen der Registrierung mit echter Supabase), P6c (Profiländerung im Kundenkonto, „keine Bestellungen“ im eigenen Konto), P9d (Aktiv-Status, Listeneinträge, technische Daten, gleichzeitige Änderung im Admin), P12 (Nutzerliste auf fremde Konten prüfen).
+- **Nur auf Datenbankebene geprüft** (`rls-test.sql`): Admin-Rechte vergeben und entziehen, slug ändern, Produkt löschen.
+- **Nur simuliert** (Testlauf 6): Bestellungen mit Inhalt (Positionen, Lieferadresse, Summen). Echt erst mit der Bestellfunktion testbar.
+- Sonderfälle des Profil-Triggers mit echten Konten (siehe `datenmodell.md`).
 - Optional: Ansicht ohne JavaScript in einem normalen Browser prüfen (D3).

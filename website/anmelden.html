@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Anmelden – WERKSTATT24</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/konto-basis.js" defer></script>
+<script src="js/konto.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#hauptinhalt">Zum Inhalt springen</a>
+
+<div class="demo-streifen" role="note">Demo-Shop: keine echten Bestellungen</div>
+
+<header class="kopf">
+  <div class="inhalt">
+    <a class="logo" href="index.html">WERKSTATT24</a>
+    <button type="button" class="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+    <nav class="nav" id="hauptnavigation" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html#start">Start</a></li>
+        <li><a href="index.html#produkte">Produkte</a></li>
+        <li><a href="index.html#service">Service</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="konto-link" href="konto.html">Konto</a>
+    <a class="warenkorb" href="warenkorb.html">Warenkorb (0)</a>
+  </div>
+</header>
+
+<main id="hauptinhalt">
+  <div class="konto-seite">
+    <div class="inhalt">
+      <h1>Anmelden</h1>
+      <p class="demo-hinweis-klein">Demo: Nutze nur erfundene Testdaten und Testkonten mit <strong>@example.com</strong>. Verwende kein Passwort, das du anderswo nutzt.</p>
+      <noscript>
+        <p class="daten-hinweis">Anmeldung und Kundenkonto brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <div id="konto-status" class="korb-hinweis" role="status" aria-live="polite" hidden></div>
+      <div id="bereits-angemeldet" class="korb-box" hidden>
+        <h2>Du bist bereits angemeldet.</h2>
+        <p>Du kannst direkt zu deinem Konto gehen oder dich zuerst abmelden.</p>
+        <div class="karte-knoepfe">
+          <a class="button" href="konto.html">Zum Konto</a>
+          <button type="button" class="button-zweit" id="bereits-abmelden">Abmelden</button>
+        </div>
+      </div>
+      <form id="anmelde-formular" class="formular" method="post" novalidate>
+        <div class="formular-fehler" role="alert" tabindex="-1"></div>
+        <div class="feld">
+          <label for="anmelden-email">E-Mail-Adresse</label>
+          <input id="anmelden-email" name="anmelden-email" type="email" autocomplete="email" required maxlength="254">
+        </div>
+        <div class="feld">
+          <label for="anmelden-passwort">Passwort</label>
+          <input id="anmelden-passwort" name="anmelden-passwort" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="button">Anmelden</button>
+        <p class="formular-meldung" role="status" aria-live="polite"></p>
+      </form>
+      <p>Noch kein Konto? <a href="registrieren.html">Zur Registrierung</a> (nur während der Übungen geöffnet).</p>
+    </div>
+  </div>
+</main>
+
+<footer class="fuss" id="kontakt">
+  <div class="inhalt">
+    <ul>
+      <li><a href="#">Impressum (Platzhalter, folgt)</a></li>
+      <li><a href="#">Datenschutzerklärung (Platzhalter, folgt)</a></li>
+      <li><a href="bildnachweis.html">Bildnachweis</a></li>
+    </ul>
+    <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung.</p>
+    <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>
+  </div>
+</footer>
+
+</body>
+</html>

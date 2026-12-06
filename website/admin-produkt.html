@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin: Produkt bearbeiten – WERKSTATT24</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/konto-basis.js" defer></script>
+<script src="js/admin.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#hauptinhalt">Zum Inhalt springen</a>
+
+<div class="demo-streifen" role="note">Demo-Shop: keine echten Bestellungen</div>
+
+<header class="kopf">
+  <div class="inhalt">
+    <a class="logo" href="index.html">WERKSTATT24</a>
+    <button type="button" class="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+    <nav class="nav" id="hauptnavigation" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html#start">Start</a></li>
+        <li><a href="index.html#produkte">Produkte</a></li>
+        <li><a href="index.html#service">Service</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="konto-link" href="konto.html">Konto</a>
+    <a class="warenkorb" href="warenkorb.html">Warenkorb (0)</a>
+  </div>
+</header>
+
+<main id="hauptinhalt">
+  <div class="konto-seite">
+    <div class="inhalt">
+      <h1>Admin: Produkt bearbeiten</h1>
+      <p class="demo-hinweis-klein">Admin-Bereich des Demo-Shops. Änderungen an Produkten sind sofort im Shop sichtbar.</p>
+      <noscript>
+        <p class="daten-hinweis">Anmeldung und Kundenkonto brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <div id="konto-status" class="korb-hinweis" role="status" aria-live="polite" hidden></div>
+      <div id="nicht-angemeldet" class="korb-box" hidden>
+        <h2>Bitte melde dich an</h2>
+        <p>Diese Seite ist nur nach der Anmeldung sichtbar.</p>
+        <a class="button" href="anmelden.html" data-anmelde-link>Zur Anmeldung</a>
+      </div>
+      <div id="kein-zugriff" class="korb-box" hidden>
+        <h2>Kein Zugriff</h2>
+        <p>Dieser Bereich ist nur für Admins. Mit deinem Konto kannst du ihn nicht nutzen.</p>
+        <a class="button" href="konto.html">Zu deinem Konto</a>
+      </div>
+      <div id="admin-bereich" data-geschuetzt hidden>
+      <nav class="admin-nav" aria-label="Admin-Bereich">
+        <ul>
+          <li><a href="admin.html">Produkte</a></li>
+          <li><a href="admin-kunden.html">Kunden</a></li>
+          <li><a href="admin-bestellungen.html">Bestellungen</a></li>
+          <li><a href="konto.html">Zum Konto</a></li>
+        </ul>
+      </nav>
+        <p class="zurueck"><a href="admin.html">← Zurück zur Produktliste</a></p>
+        <p>Produktkennung (slug, nicht änderbar): <code data-ausgabe id="produkt-slug"></code> · Status: <span data-ausgabe id="produkt-aktiv"></span></p>
+        <p><a id="shop-link" href="index.html#produkte">Im Shop ansehen</a></p>
+
+        <section class="konto-abschnitt" aria-labelledby="texte-titel">
+          <h2 id="texte-titel">Texte</h2>
+          <form id="text-formular" class="formular" method="post" novalidate>
+            <div class="formular-fehler" role="alert" tabindex="-1"></div>
+        <div class="feld">
+          <label for="p-name">Produktname</label>
+          <input id="p-name" name="p-name" type="text" required maxlength="200">
+        </div>
+        <div class="feld">
+          <label for="p-kurz">Kurzbeschreibung (ein Satz)</label>
+          <input id="p-kurz" name="p-kurz" type="text" required maxlength="300">
+        </div>
+        <div class="feld">
+          <label for="p-beschreibung">Beschreibung</label>
+          <textarea id="p-beschreibung" name="p-beschreibung" rows="4" required></textarea>
+        </div>
+        <div class="feld">
+          <label for="p-anmerkung">Anmerkung zum Lieferumfang (optional)</label>
+          <p class="feld-hinweis" id="p-anmerkung-hinweis">Leer lassen, wenn es keine Anmerkung gibt.</p>
+          <textarea id="p-anmerkung" name="p-anmerkung" rows="4" aria-describedby="p-anmerkung-hinweis"></textarea>
+        </div>
+            <button type="submit" class="button">Texte speichern</button>
+            <p class="formular-meldung" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="konto-abschnitt" aria-labelledby="infos-titel">
+          <h2 id="infos-titel">Listen auf der Produktseite</h2>
+          <p>Jeder Eintrag wird einzeln gespeichert. Neue Einträge kommen ans Ende der Liste.</p>
+          <div id="info-gruppen" data-liste></div>
+        </section>
+
+        <section class="konto-abschnitt" aria-labelledby="daten-titel">
+          <h2 id="daten-titel">Technische Daten</h2>
+          <p>Jede Bezeichnung darf pro Produkt nur einmal vorkommen.</p>
+          <div id="daten-gruppe" data-liste></div>
+        </section>
+        <p class="admin-abmelden"><button type="button" class="button-zweit" data-abmelden>Abmelden</button></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="fuss" id="kontakt">
+  <div class="inhalt">
+    <ul>
+      <li><a href="#">Impressum (Platzhalter, folgt)</a></li>
+      <li><a href="#">Datenschutzerklärung (Platzhalter, folgt)</a></li>
+      <li><a href="bildnachweis.html">Bildnachweis</a></li>
+    </ul>
+    <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung.</p>
+    <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>
+  </div>
+</footer>
+
+</body>
+</html>
