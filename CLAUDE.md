@@ -62,6 +62,10 @@
 - `bildliste.md` = interne Bilddokumentation (Herkunft, Lizenz, Bearbeitung, Prüfung). Sie liegt ausschließlich lokal, steht in der `.gitignore` und wird nicht im öffentlichen Repository veröffentlicht.
 - `bilder-original/` = Originale und Lizenznachweise, nur lokal, nicht in Git
 - `scripts/bilder-optimieren.py` = Skript zur Bildoptimierung
+- `datenmodell.md` = Datenmodell (Tabellen, ER-Diagramm, Beispieldaten), siehe Abschnitt „Datenmodell (Regeln)“
+- `supabase/schema.sql` = Tabellen, Trigger, Rechte und Zugriffsregeln (RLS) für Supabase, siehe Abschnitt „Supabase (Regeln)“
+- `supabase/seed.sql` = Startdaten: die Produkte mit Texten und technischen Daten (keine Konten, keine Bestellungen)
+- `supabase/tests/rls-test.sql` = Test der Zugriffsregeln. Am Ende werden alle Testdaten und Datenänderungen zurückgenommen (`rollback`), verbrauchte Sequenznummern (ids) hingegen nicht.
 - `TODO.md` = Ideen für spätere Verbesserungen (nichts davon ohne meine Freigabe umsetzen)
 - `_sicherung/` = Sicherungskopie des Stands vor dem Umbau
 - Es werden keine externen Ressourcen geladen (keine Google Fonts, CDNs, externe Skripte, Bilder oder Icons von fremden Servern). Bilder liegen lokal in `website/bilder/`. Verlinkungen auf fremde Seiten (zum Beispiel Quellen- und Lizenzlinks im Bildnachweis) sind erlaubt, laden aber nichts nach.
@@ -82,7 +86,7 @@
 - Relative Pfade: Startseite nutzt `css/style.css`, `js/app.js` und `produkte/<datei>.html`. Produktseiten nutzen `../css/style.css`, `../js/app.js` und `../index.html`. Keine absoluten Pfade, keine externen Ressourcen.
 - Kopfzeile, Navigation, Demo-Streifen und Fußzeile sind auf allen Seiten gleich. Wird eine davon geändert, werden alle Seiten angepasst. Navigationslinks zeigen immer auf `index.html#…` (bzw. `../index.html#…`). Die Fußzeile enthält auf jeder Seite den Link „Bildnachweis“ (`bildnachweis.html` bzw. `../bildnachweis.html`), auf der Bildnachweisseite selbst mit `aria-current="page"`.
 - Alle Seiten verwenden dieselbe `style.css` und `app.js`. Neue Stile werden nur ergänzt, bestehende nicht ohne Grund geändert.
-- Produktdaten stehen direkt im HTML (keine Datenbank, kein JSON, kein Skript).
+- Die Website liest ihre Produktdaten direkt aus dem HTML (keine Datenbankabfrage, kein JSON, kein Skript). Eine Kopie der Produktdaten liegt zusätzlich in Supabase, ist aber noch nicht an die Website angebunden (siehe „Supabase (Regeln)“).
 - Produktname, Bild und Preis müssen auf Startseite und Detailseite übereinstimmen. Änderungen nur nach meiner Freigabe.
 - Jedes Produktbild (Startseite und Detailseite) ist ein `<img>` mit aussagekräftigem Alternativtext (`alt`). Details stehen im Abschnitt „Bilder (Regeln)“.
 - Preise haben immer den Hinweis „inkl. MwSt., zzgl. Versand“.
@@ -119,3 +123,27 @@
 - **Herkunftsmetadaten:** Eingebettete Herkunftsangaben der Originale (zum Beispiel C2PA bei KI-Bildern) bleiben im Original erhalten. Gehen sie bei der Umwandlung verloren, wird das in `bildliste.md` dokumentiert. Persönliche Metadaten (EXIF, GPS, Personendaten) kommen nicht in die Webdateien.
 - **Bildoptimierung:** mit dem vorhandenen Skript `scripts/bilder-optimieren.py` (nur Python und Pillow). Es liest Originale nur und überschreibt nichts ohne ausdrückliche Option. Änderungen an Retusche oder Einstellungen nur nach meiner Freigabe.
 - **Bildnachweis:** Bei jedem neuen, ersetzten oder entfernten Bild werden `website/bildnachweis.html` (öffentlich) und `bildliste.md` (intern) im selben Schritt aktualisiert. Die öffentliche Seite nennt nur belegte Angaben, keine Prüfsummen, keine lokalen Pfade, keine Personendaten, keinen Tarif.
+
+## Datenmodell (Regeln)
+- **Änderungen am Datenmodell erst in `datenmodell.md`.** Erst dort ändern und mit mir abstimmen, danach SQL, Code oder Seiten anpassen.
+- Das Supabase-Projekt `werkstatt24` ist eingerichtet, die SQL-Dateien liegen in `supabase/`. Die Website ist noch **nicht** angebunden. Eine Anbindung (Login, Kontoseiten, Bestellfunktion) braucht meine Freigabe und angepasste Regeln.
+- Beispieldaten im Datenmodell sind erfunden (E-Mails nur mit `example.com`).
+
+## Supabase (Regeln)
+- **Öffentlich, in der Website erlaubt:** die **Project URL** (`https://<projekt-ref>.supabase.co`) und der **Publishable Key**. Das ist nur sicher, weil GRANTs und RLS greifen.
+- **Geheim, nie ins Projekt** (nicht in den Code, nicht auf GitHub, auch nicht in eine `.env`-Datei im Projektordner): **Secret Key** bzw. `service_role`, **Datenbankpasswort** und die **Datenbank-Verbindungs-URL** (`postgresql://…`, sie enthält das Passwort). Das Projekt braucht sie nicht. Sie gehören in einen Passwortmanager. Diese Regel ist strenger als die allgemeine `.env`-Regel und hat Vorrang.
+- **SQL führe ich selbst aus**, im SQL-Editor von Supabase und erst nach meiner Freigabe. Claude führt kein SQL in Supabase aus.
+- **Wiederholbare Skripte:** `if not exists`, `create or replace`, `drop policy if exists` vor `create policy`. Kein `drop table`, kein `truncate`, kein `delete`. `seed.sql` überschreibt keine zwischenzeitlichen Änderungen.
+- **Jede Tabelle** hat RLS. Rechte werden zuerst für `public`, `anon` und `authenticated` entzogen und dann gezielt vergeben, wo möglich nur für einzelne Spalten (keine pauschalen UPDATE-Rechte).
+- **RLS-Regeln nach Rollen trennen.** Regeln für `anon` rufen keine Admin-Funktion auf.
+- **Hilfsfunktionen mit `security definer`** liegen im Schema `privat`, das über die API nicht erreichbar ist. Sie haben `set search_path = ''`, und das Ausführrecht wird nur gezielt vergeben.
+- **Admin-Rechte** kommen nur aus der Tabelle `admins`, nie aus `user_metadata`. Admins werden nur im Supabase-Dashboard angelegt oder gelöscht.
+- **Registrierung** ist außerhalb der Übungen ausgeschaltet. Testkonten nur mit erfundenen Adressen (`@example.com`). Das ist eine organisatorische Regel, die Datenbank prüft sie nicht.
+- **Späteres Login:** Ein angemeldeter Nutzer ohne Kundenprofil muss sein Profil vervollständigen können. Kunden lesen ihre eigenen Bestellungen. Anlegen geht nur über die spätere Bestellfunktion (eigene Freigabe), Ändern und Löschen gar nicht.
+- **Produkttexte stehen doppelt** (HTML und Datenbank). Sie müssen übereinstimmen und werden nur nach meiner Freigabe an beiden Stellen geändert.
+- **Der `slug` ist die feste Produktkennung** (wie `data-produkt-id` und der Dateiname der Produktseite). Nach dem Anlegen ändert ihn niemand mehr über die API, auch kein Admin. Das ist über die Spaltenrechte abgesichert. `seed.sql` erkennt Produkte am slug. Andere Konflikte (zum Beispiel ein doppelter Name) führen zum Abbruch und werden nicht still übergangen.
+- **Bestellungen nie direkt per SQL anlegen.** Ausnahme ist `rls-test.sql`, das mit `rollback` endet. Sonst würde ein Storno Bestand zurückbuchen, der nie abgebucht wurde. Bestellungen entstehen später nur über die Bestellfunktion.
+- **Lücken in ids und Bestellnummern sind akzeptiert.** Zähler für neue ids werden nicht zurückgesetzt. Die Nummern sind eindeutig, aber nicht lückenlos.
+- **`service_role` bekommt keine Tabellenrechte.** Der Secret Key wird nicht genutzt. Braucht ihn später eine Server-Funktion, wird das eigens geplant und freigegeben.
+- **Der echte Registrierungsweg** (Supabase Auth) wird später nach dem Ablauf in `datenmodell.md` („Vorgesehener Registrierungstest“) getestet. `rls-test.sql` ersetzt diesen Test nicht.
+- Zum Testen der Zugriffsregeln reicht keine normale Abfrage im SQL-Editor, denn der läuft als `postgres` und umgeht RLS. Dafür gibt es `supabase/tests/rls-test.sql`.
