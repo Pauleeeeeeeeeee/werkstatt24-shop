@@ -82,6 +82,7 @@
 - `supabase/tests/rls-test.sql` = Test der Zugriffsregeln. Am Ende werden alle Testdaten und Datenänderungen zurückgenommen (`rollback`), verbrauchte Sequenznummern (ids) hingegen nicht.
 - `supabase/pruefung/` = rein lesende Prüfabfragen und Korrekturvorschläge (zum Beispiel zu Security-Advisor-Warnungen). Ausführen nur durch mich und erst nach Freigabe.
 - `TODO.md` = Ideen für spätere Verbesserungen (nichts davon ohne meine Freigabe umsetzen)
+- `implementierungsplan.md` = freigegebener Plan für Webanalyse, Einwilligung und Statistik-Dashboard (Tag 49/50), siehe „Statistik und Einwilligung (Regeln)“
 - `_sicherung/` = Sicherungskopie des Stands vor dem Umbau
 - Es werden keine externen Ressourcen geladen (keine Google Fonts, CDNs, externe Skripte, Bilder oder Icons von fremden Servern). Bilder liegen lokal in `website/bilder/`. Verlinkungen auf fremde Seiten (zum Beispiel Quellen- und Lizenzlinks im Bildnachweis) sind erlaubt, laden aber nichts nach. **Einzige Ausnahme:** die Datenverbindung (`fetch`) zur eigenen Supabase-Instanz, abgesichert durch die Content-Security-Policy (siehe „Supabase-Anbindung der Website“).
 - SVG bleibt für geeignete Icons und Grafiken erlaubt (Inline-SVG im HTML). Produktbilder sind keine SVG-Illustrationen mehr, sondern Fotos (siehe „Bilder“).
@@ -222,6 +223,36 @@
 - Ausgabe nur mit `textContent`. Fehlercodes werden in verständliche deutsche Meldungen übersetzt (`fehlertext` in `konto-basis.js`).
 - Alle Konto- und Admin-Seiten haben `<meta name="robots" content="noindex">`, dieselbe CSP, Kopfzeile, Demo-Streifen, Fußzeile und einen `<noscript>`-Hinweis.
 - Nur erfundene Testdaten in allen Formularen (Namen, Adressen, `@example.com`).
+
+## Statistik und Einwilligung (Regeln)
+**Stand 06.12.2026:** Der Plan ist freigegeben (`implementierungsplan.md`), das Datenmodell beschrieben (`datenmodell.md`, „Statistik“). **Noch nicht umgesetzt:** SQL, Website, Supabase. Bis zur Umsetzung gelten die bisherigen Regeln unverändert. Jede Umsetzungsaufgabe braucht meine eigene Freigabe.
+
+**Vorgehen**
+- `implementierungsplan.md` ist die Quelle für Einwilligung, Tracking, Dashboard und Tests. `datenmodell.md` ist die Quelle für Tabelle, Rechte und Kennzahlen. Weicht die Umsetzung davon ab, werden erst diese Dateien geändert und mit mir abgestimmt.
+- Reihenfolge nach den fünf Unterrichtsaufgaben: 1 Planen (erledigt), 2 Tabelle in Supabase, 3 Banner und Tracking, 4 Tab Statistik, 5 Testen und veröffentlichen. Die Veröffentlichung braucht eine eigene Freigabe.
+- SQL (`supabase/statistik.sql`, Löschjob, Tests) führe ich selbst aus. Cron schalte ich selbst im Dashboard ein. Bonus-Ereignistypen sind zurückgestellt.
+
+**Feste Regeln für die Umsetzung**
+- **Keine Einwilligung, keine Erfassung.** Ohne gültige Einwilligung entsteht kein Ereignis, auch nicht im Arbeitsspeicher. Es gibt dann keine Statistik-Sitzungs-ID und keine Anfrage. Die Einwilligung wird vor jedem Sendeversuch frisch geprüft, auch bei Wiederholungen. Nach einem Widerruf startet kein neuer Versuch.
+- **Rolle ungeklärt, keine Sitzung.** Solange die Rolle (Besucher, Kunde, Admin) nicht geprüft ist, entsteht keine Statistik-Sitzungs-ID. Ereignisse dürfen nach gültiger Einwilligung kurz im Arbeitsspeicher warten. Bei einem Admin, einem Fehler oder nach 8 Sekunden werden sie verworfen.
+- **Admins werden nicht erfasst**, Kunden und Besucher schon. Die Datenbank lehnt Admins per RLS ab. Es gibt keine dauerhafte Sperre für den ganzen Browser.
+- **Erfasst werden nur sechs Ereignisse** (page_view, view_item, add_to_cart inkl. „Plus“, remove_from_cart inkl. „Minus“, view_cart, purchase), nur auf Startseite, Produktseiten und Warenkorb. Automatische Warenkorbbereinigungen zählen nicht.
+- **Keine Personendaten in der Statistik:** keine Namen, E-Mails, IP-Adressen, Benutzer-IDs, Formulareingaben oder Freitexte. Ein Anmelde-Token darf nur im HTTP-Header `Authorization` mitgeschickt werden (RLS-Prüfung). Nie im Ereignisinhalt, in der Tabelle, in Konsolenausgaben oder in Testprotokollen.
+- **Der Server rechnet:** Zeit, Preise, Bestellwert (brutto inkl. Versand) und Artikelanzahl einer Bestellung setzt der Trigger. Kennzahlen, Trichter und Produktauswertung berechnen Datenbankfunktionen, die nur Admins aufrufen dürfen. Das Dashboard zeigt nur an.
+- **Versandregel doppelt:** 490 Cent unter 5000 Cent Warenwert stehen in `app.js` und in `privat.statistik_versand_cent()`. Beide werden nur gemeinsam geändert.
+- **Der Shop geht vor:** Ablehnung, Netzwerk- oder Datenbankfehler ändern nichts an Produktdaten, Warenkorb und Demo-Bestellung. Statistikfehler bleiben unsichtbar.
+- **Aufbewahrung 29 Tage**, stündliche Löschung per Cron, Auswertung über 29 Tage. Bei pausiertem Projekt wird später gelöscht. Nirgends eine garantierte Löschung versprechen.
+- **Mengenbremsen** (200 Ereignisse und 5 Bestellungen je Sitzung, etwa 1000 pro Stunde insgesamt) sind ein ungefährer Schutz ohne Sperren, kein hartes Limit.
+- **Testdaten** sind erfunden und erkennbar: in SQL-Tests feste IDs `00000000-0000-4000-8000-0000000005xx` und Zeitpunkte im Jahr 2099 (mit `rollback`). Bei Browser-Tests mit der echten Datenbank werden die Statistik-Sitzungs-IDs protokolliert und danach gezielt entfernt. SQL-Tests belasten und verändern vorhandene Daten so wenig wie möglich.
+- **Datenschutzseite:** Sie beschreibt nur die tatsächlich umgesetzte Statistik. Entwurfskennzeichnungen und [OFFEN]/[ZU PRÜFEN] bleiben, die Rechtsgrundlage ist [ZU PRÜFEN].
+
+**Regeln, die sich erst mit der Umsetzung ändern** (dann hier und in den betroffenen Abschnitten anpassen):
+- LocalStorage: künftig drei Schlüssel, `werkstatt24-warenkorb`, `werkstatt24-einwilligung` und `werkstatt24-statistik-sitzung`. SessionStorage unverändert `werkstatt24-sitzung`, nur durch die Anmeldung.
+- Shopseiten schreiben nach Einwilligung Statistikereignisse (sonst weiterhin nur lesend).
+- Lokale Shopseiten laden zusätzlich `konto-basis.js` und `statistik-konto.js` (markiert mit `data-nur-lokal`). Für die öffentliche Fassung gilt weiter: kein Konto-Skript, keine Anmeldelogik.
+- Skriptreihenfolge, Fußzeile (Knopf „Datenschutz-Einstellungen“ auf allen Seiten), Admin-Navigation („Statistik“), `ZIELE` in `konto-basis.js`.
+- Bauskript: neue Positiv- und Ausschlusseinträge, Entfernen genau der `data-nur-lokal`-Zeilen mit Prüfung, zusätzliche Prüfungen. Keine bestehende Prüfung wird abgeschwächt.
+- `supabase/pruefung/statistik-testdaten-entfernen.sql` ist eine begründete Ausnahme von „kein delete“: nur für notierte Test-Sitzungs-IDs, erst Vorschau, ausführen nur durch mich.
 
 ## Veröffentlichung auf GitHub Pages (Regeln)
 **Stand 06.12.2026 (lesend geprüft):** Für das Repository ist GitHub Pages schon aktiv, mit „Deploy from a branch“ (`main`, Hauptordner). Veröffentlicht ist dort ein alter Stand (`d47cf41`), darunter auch Projektdateien wie `CLAUDE.md`. Laut GitHub-Dokumentation wird bei dieser Einstellung **jeder Push auf `main` automatisch veröffentlicht**.

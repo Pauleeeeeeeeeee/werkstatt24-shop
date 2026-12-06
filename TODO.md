@@ -15,6 +15,31 @@ Hier stehen Punkte, die bewusst **nicht** jetzt umgesetzt werden. Neue Funktione
 - [ ] **Nach der ersten Veröffentlichung:** Live-Test unter der Pages-Adresse (Shop, Warenkorb, Konsole ohne CSP-Fehler, Fußzeilen-Links).
 - [x] **Suchmaschinen:** entschieden (06.12.2026), alle Seiten haben `noindex`, da es sich um ein Lernprojekt handelt.
 
+## Webanalyse und Statistik (Tag 49/50, Stand 06.12.2026)
+Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Statistik“.
+
+- [x] **Aufgabe 1 Planen:** Plan zusammengeführt und freigegeben. `datenmodell.md`, `CLAUDE.md` und `TODO.md` sind ergänzt (06.12.2026).
+- [ ] **Aufgabe 2 Tabelle in Supabase:**
+  - SQL-Dateien schreiben (nach Freigabe): `statistik.sql`, `statistik-loeschjob.sql`, `tests/statistik-test.sql`, `pruefung/statistik-testdaten-entfernen.sql`.
+  - Durch den Projektverantwortlichen: SQL ausführen, Cron im Dashboard einschalten (Verfügbarkeit im kostenlosen Tarif prüfen), Löschjob anlegen, Security Advisor prüfen.
+- [ ] **Aufgabe 3 Banner und Tracking:** `einwilligung.js`, `statistik.js`, `statistik-konto.js`, Einhängepunkte in `app.js`, Fußzeile aller Seiten, CSS, Datenschutzseite. Dazu die Browser-Tests (erst mit dem nachgebauten Test-Server, dann mit der echten Datenbank nach Freigabe).
+- [ ] **Aufgabe 4 Tab Statistik:** `admin-statistik.html`, `admin.js`, Admin-Navigation, CSS. Test mit dem nachgebauten Test-Server, danach mit dem echten Admin.
+- [ ] **Aufgabe 5 Testen und veröffentlichen:** Gesamttest, Angreifer-Sicht, Bauskript, Testprotokoll. Veröffentlichung, Online-Test, mobile Ansicht und Webbkoll erst nach eigener Freigabe.
+- [ ] **Vor Aufgabe 3 klären:** Reicht für anonyme Anfragen an Supabase der Header `apikey` mit dem Publishable Key? Wenn nicht, die geplante Prüfung „kein `Authorization` im öffentlichen JavaScript“ neu abstimmen.
+- [ ] **Falls Cron im kostenlosen Tarif nicht verfügbar ist:** Alternative für die Löschung gesondert abstimmen.
+- [ ] **Bonusaufgabe:** zusätzliche Ereignistypen, zurückgestellt.
+- [ ] **Später, optional:** Limit pro IP-Adresse über `pgrst.db_pre_request` (Supabase-Doku „Securing your API“), erneute Einwilligung bei geänderten Bannertexten (Feld `version`).
+
+**Akzeptierte Einschränkungen (06.12.2026):**
+- Erfundene, aber gültige Ereignisse kann jeder mit dem öffentlichen Schlüssel senden. Die Einwilligung lässt sich auf dem Server nicht prüfen.
+- Die Mengenbremsen sind ungefähr und können bei gleichzeitigen Anfragen überschritten werden. Ist die Stundengrenze ausgeschöpft, fehlen Statistikdaten, der Shop ist nicht betroffen.
+- Keine garantierte Löschung nach 29 Tagen, wenn das Supabase-Projekt pausiert ist.
+- Ein Admin, der in einem anderen Tab ohne Anmeldung den Shop besucht, zählt dort als Besucher. Empfehlung: im eigenen Admin-Browser „Ablehnen“.
+- Zwei Tabs können dieselbe Reihenfolgenummer vergeben. `folge` ist im Browser manipulierbar (wirkt nur auf die eigene Sitzung).
+- Bei angemeldeten Kunden verarbeitet Supabase die Anmeldung kurz für die RLS-Prüfung. Gespeichert wird nichts davon.
+- Lokale Shopseiten laden künftig `konto-basis.js` (öffentlich nicht).
+- Ein Widerruf im Browser kann eine schon verarbeitete Anfrage nicht rückgängig machen.
+
 ## Sicherheit beim späteren Hosting
 - [ ] **HTTP-Header statt nur Meta-Tag:** Die Content-Security-Policy steht derzeit als `<meta>` in jeder Seite. `frame-ancestors 'none'` (Schutz davor, dass fremde Seiten den Shop in einen Rahmen einbetten) wirkt nur als HTTP-Header. **GitHub Pages erlaubt keine eigenen Header.** Dort bleibt das Clickjacking-Risiko bestehen. Es ist gering, weil die öffentliche Fassung keine Anmeldung und keine Eingaben hat (siehe `CLAUDE.md`). Nur bei einem anderen Hosting mit eigenen Headern lösbar. (Notiert am 06.12.2026, ergänzt am 06.12.2026.)
 - [ ] **Gemeinsamer Ursprung auf github.io:** Alle Projektseiten unter `pauleeeeeeeeeee.github.io` teilen sich LocalStorage, SessionStorage (im selben Tab) und `'self'`. Nur vertrauenswürdige Projekte unter dieser Adresse veröffentlichen, oder später eine eigene Domain nutzen.

@@ -6,6 +6,8 @@ Stand: 06.12.2026 · Entwurf, umgesetzt als SQL in `supabase/schema.sql` und `su
 
 Das Modell stammt aus dem Entwurf „WERKSTATT24 – Datenmodell“ (PDF vom 06.12.2026): acht Tabellen in Supabase (PostgreSQL), bis zur 3. Normalform. Dazu kommen drei **Erweiterungen**, die im PDF nicht stehen (siehe Abschnitt „Erweiterungen gegenüber dem PDF“). Die Shopseiten lesen ihre Produktdaten seit dem 06.12.2026 nur lesend aus Supabase (Rolle `anon`, nur aktive Produkte). Der Warenkorb bleibt eine Demo ohne Konto und ohne persönliche Daten. Seit dem 06.12.2026 gibt es zusätzlich Registrierung, Anmeldung, Kundenkonto und Admin-Bereich. Diese Seiten nutzen als angemeldeter Nutzer (`authenticated`) nur die bestehenden Rechte und RLS-Regeln. Die Bestellfunktion braucht weiter eine eigene Freigabe. Am Datenmodell haben Anbindung, Konto und Admin-Bereich nichts geändert (keine neuen Tabellen, Spalten, Funktionen oder Regeln).
 
+**Statistik (Erweiterung, geplant, Stand 06.12.2026):** Für die Webanalyse kommt eine zehnte Tabelle `statistik_ereignisse` dazu, mit eigenen Rechten, Auswertungsfunktionen und automatischer Löschung. Sie ist hier beschrieben, aber **noch nicht in Supabase angelegt**. Die SQL-Datei `supabase/statistik.sql` folgt nach eigener Freigabe. Die neun bestehenden Tabellen und ihre Regeln bleiben unverändert. Einzelheiten zu Einwilligung, Tracking und Dashboard stehen in `implementierungsplan.md`.
+
 ## Festlegungen
 
 **Vom Projektverantwortlichen festgelegt (laut PDF):**
@@ -45,6 +47,7 @@ erDiagram
     produkte ||--o{ bestellpositionen : "kommt vor in"
     produkte ||--o{ produkt_infos : "hat"
     produkte ||--o{ produkt_daten : "hat"
+    produkte ||--o{ statistik_ereignisse : "wird erfasst in"
 
     auth_users {
         uuid id PK "von Supabase verwaltet"
@@ -123,9 +126,28 @@ erDiagram
         text bezeichnung
         text wert
     }
+    statistik_ereignisse {
+        bigint id PK "Statistik, geplant"
+        uuid ereignis_id UK
+        uuid sitzung_id
+        integer folge
+        text typ
+        timestamptz erfasst_am
+        text seitenpfad "optional"
+        text produkt_slug FK "optional"
+        smallint menge "optional"
+        smallint artikel_anzahl "optional"
+        integer wert_cent "optional"
+        integer wert_angezeigt_cent "optional"
+        uuid bestell_id UK "optional"
+        text_array bestell_slugs "optional"
+        smallint_array bestell_mengen "optional"
+    }
 ```
 
-Lesehilfe: `||` = genau eins, `o|` = null oder eins, `o{` = null bis viele, `|{` = eins bis viele. Die Tabelle `auth_users` heißt in Supabase `auth.users` und wird von Supabase verwaltet (Mermaid erlaubt keinen Punkt im Namen). `char2` steht für `char(2)`. Zwischen Bestellungen und Produkten besteht eine n-zu-n-Beziehung. `bestellpositionen` löst sie auf.
+Lesehilfe: `||` = genau eins, `o|` = null oder eins, `o{` = null bis viele, `|{` = eins bis viele. Die Tabelle `auth_users` heißt in Supabase `auth.users` und wird von Supabase verwaltet (Mermaid erlaubt keinen Punkt im Namen). `char2` steht für `char(2)`. `text_array` und `smallint_array` stehen für `text[]` und `smallint[]`. Zwischen Bestellungen und Produkten besteht eine n-zu-n-Beziehung. `bestellpositionen` löst sie auf.
+
+`statistik_ereignisse` hat bewusst **keine** Verbindung zu `auth_users`, `kundenprofile` oder `bestellungen`. Die Statistik ist nicht mit Konten verknüpft. `bestell_id` ist eine zufällige Demo-Kennung und kein Verweis auf `bestellungen`. Der Fremdschlüssel `produkt_slug` verweist auf `produkte.slug`. Die Slugs in `bestell_slugs` prüft ein Trigger, weil ein Array keinen Fremdschlüssel haben kann.
 
 ## Tabellen
 PK = Primärschlüssel (eindeutige Kennung einer Zeile). FK = Fremdschlüssel (Verweis auf eine andere Tabelle). UNIQUE = Wert darf nur einmal vorkommen. Alle Spalten sind Pflicht, außer sie sind als „optional“ markiert. `_cent` = ganze Cent. `timestamptz` = Zeitpunkt mit Zeitzone. Spalten und Tabellen mit **Erweiterung** stehen nicht im PDF.
@@ -239,6 +261,49 @@ Die Lieferadresse einer Bestellung, genau eine je Bestellung. Der Kunde gibt sie
 | mwst_prozent | smallint | Standard 19, nur 19 | 19 |
 | menge | smallint | 1 bis 10 | 2 |
 
+### statistik_ereignisse (Erweiterung Statistik, geplant)
+Eine Zeile je Statistikereignis. Erfasst wird nur nach Einwilligung, nur auf Startseite, Produktseiten und Warenkorb, nie für Admins. Es gibt keine Namen, keine E-Mail, keine IP-Adresse, keine Benutzer-ID, kein Token und keinen Freitext. Alle Werte sind Kennungen, feste Pfade, Zahlen oder Produkt-Slugs.
+
+| Spalte | Datentyp | Pflicht | Regel | Beispiel |
+|---|---|---|---|---|
+| id | bigint | ja | PK, automatisch (`generated always as identity`); Eingangsreihenfolge, zweites Sortierkriterium im Trichter | 1 |
+| ereignis_id | uuid | ja | UNIQUE; zufällig im Browser erzeugt, bei einem Wiederholungsversuch gleich | 00000000-0000-4000-8000-000000000601 |
+| sitzung_id | uuid | ja | Format UUID Version 4; zufällige Statistik-Sitzung, neu nach 30 Minuten ohne Ereignis; nicht mit Konto oder Anmeldung verknüpft | 00000000-0000-4000-8000-000000000501 |
+| folge | integer | ja | 1 bis 100000; Reihenfolge innerhalb der Sitzung, vom Browser beim Senden vergeben | 1 |
+| typ | text | ja | nur `page_view`, `view_item`, `add_to_cart`, `remove_from_cart`, `view_cart`, `purchase` | page_view |
+| erfasst_am | timestamptz | ja | setzt nur der Server (`now()`), kein Schreibrecht für API-Rollen | 2026-12-06 10:00:00+01 |
+| seitenpfad | text | je Typ | nur `/index.html`, `/warenkorb.html` oder `/produkte/<slug>.html`; bei einem Produktpfad muss ein aktives Produkt mit diesem slug existieren; keine Abfrageparameter, keine Sprungmarken | /index.html |
+| produkt_slug | text | je Typ | FK → produkte.slug (Produkte werden nie gelöscht, der slug nie geändert); slug-Format | schrauben-duebel-set-universal-w24-150-teilig |
+| menge | smallint | je Typ | 1 bis 10; hinzugefügte bzw. entfernte Stückzahl | 1 |
+| artikel_anzahl | smallint | je Typ | 0 bis 30 (view_cart, vom Browser) bzw. 1 bis 200 (purchase, berechnet der Server) | 2 |
+| wert_cent | integer | je Typ | 0 bis 1000000; bei view_cart vom Browser, sonst berechnet der Server (siehe unten) | 1490 |
+| wert_angezeigt_cent | integer | je Typ | 0 bis 1000000; nur purchase: der im Browser angezeigte Gesamtbetrag, nur für den Abgleich | 3470 |
+| bestell_id | uuid | je Typ | nur purchase; UNIQUE (Teilindex, wo nicht leer); zufällige Demo-Kennung | 00000000-0000-4000-8000-0000000006a1 |
+| bestell_slugs | text[] | je Typ | nur purchase; 1 bis 20 Einträge, alle verschieden, jeder ein vorhandener Produkt-slug (prüft der Trigger) | {schrauben-duebel-set-universal-w24-150-teilig} |
+| bestell_mengen | smallint[] | je Typ | nur purchase; genauso lang wie `bestell_slugs`, jeder Wert 1 bis 10 | {2} |
+
+**Welche Felder je Ereignistyp belegt sind** („leer“ = muss `null` sein). Das prüft ein CHECK-Constraint (`statistik_ereignisse_felder_je_typ`).
+
+| typ | seitenpfad | produkt_slug | menge | artikel_anzahl | wert_cent | wert_angezeigt_cent | bestell_id, bestell_slugs, bestell_mengen |
+|---|---|---|---|---|---|---|---|
+| page_view | Pflicht | leer | leer | leer | leer | leer | leer |
+| view_item | leer | Pflicht, aktives Produkt | leer | leer | Server: Preis | leer | leer |
+| add_to_cart | leer | Pflicht, aktives Produkt | Pflicht | leer | Server: Preis × Menge | leer | leer |
+| remove_from_cart | leer | Pflicht, vorhandenes Produkt | Pflicht | leer | leer | leer | leer |
+| view_cart | leer | leer | leer | Pflicht (Browser) | Pflicht (Browser: angezeigter Gesamtbetrag inkl. Versand, leerer Korb 0) | leer | leer |
+| purchase | leer | leer | leer | Server: Summe der Mengen | Server: Warenwert + Versand | Pflicht (Browser) | Pflicht |
+
+**Was der Server selbst setzt (Trigger `privat.statistik_vor_eintrag`, vor jedem Eintrag):**
+- `erfasst_am = now()`.
+- Bei view_item ist `wert_cent` der aktuelle `produkte.preis_cent`, bei add_to_cart der Preis × Menge.
+- Bei purchase wird `artikel_anzahl` = Summe von `bestell_mengen`. `wert_cent` = Warenwert + Versand. Der Warenwert ist die Summe aus `preis_cent × Menge` mit den aktuellen Preisen. Der Versand beträgt 490 Cent unter 5000 Cent Warenwert, sonst 0, nach den Regeln in „Summen werden berechnet, nicht gespeichert“.
+- Werte, die der Browser für diese Felder schickt, werden überschrieben. `wert_angezeigt_cent` bleibt nur zum Vergleich erhalten.
+- Mengenbremsen: höchstens 200 Ereignisse und 5 purchase je `sitzung_id`, insgesamt etwa 1000 Ereignisse pro Stunde. Darüber wird der Eintrag abgelehnt. Die Zählung arbeitet ohne Sperren und ist deshalb nur ungefähr. Bei gleichzeitigen Anfragen kann die Grenze etwas überschritten werden.
+
+**Indizes:** UNIQUE auf `ereignis_id`, UNIQUE auf `bestell_id` (nur wo nicht leer), `(sitzung_id, folge)` für Trichter und Mengenbremse, `(erfasst_am)` für Auswertungsfenster, Stundengrenze und Löschung, `(produkt_slug)` für den Fremdschlüssel.
+
+**Keine Änderung, nur Löschung:** Ein gespeichertes Ereignis kann über die API niemand ändern. Löschen dürfen nur Admins. Automatisch gelöscht wird nach 29 Tagen (siehe „Statistik in Supabase“).
+
 ## Summen werden berechnet, nicht gespeichert
 - **Warenwert** = Summe aus `einzelpreis_cent × menge` aller Positionen.
 - **Versand** = 490 Cent, wenn der Warenwert unter 5000 Cent liegt, sonst 0. Maßgeblich ist der **Warenwert ohne Versand**, nicht die Gesamtsumme (wie in Warenkorb und Produktseiten: „ab 50,00 € Warenwert kostenlos“).
@@ -276,6 +341,9 @@ L = lesen, A = anlegen, Ä = ändern, X = löschen, – = kein Zugriff. „Eigen
 | bestellungen | – | L (eigene); A nur über die spätere Bestellfunktion, kein direktes A, Ä, X | L, Ä (nur Status) |
 | lieferadressen | – | L (eigene); A nur über die spätere Bestellfunktion, kein direktes A, Ä, X | L |
 | bestellpositionen | – | L (eigene); A nur über die spätere Bestellfunktion, kein direktes A, Ä, X | L |
+| statistik_ereignisse (Statistik, geplant) | A (nur gültige Ereignisse) | A (nur gültige Ereignisse) | L, X; **kein A** (Admins werden nicht erfasst) |
+
+Bei `statistik_ereignisse` hat niemand Ä. Gespeicherte Ereignisse sind über die API unveränderlich. Kunden und Besucher können ihre eigenen Ereignisse nicht lesen, denn die Statistik ist nicht mit Konten verknüpft.
 
 Änderung vom 06.12.2026: Admins werden nicht mehr über die Website oder API angelegt oder gelöscht, sondern nur im Supabase-Dashboard. So kann ein übernommenes Admin-Konto keine weiteren Admins anlegen.
 
@@ -295,6 +363,10 @@ Festgelegt am 06.12.2026. Die SQL-Dateien liegen in `supabase/`. Ausgeführt wer
 | `supabase/schema.sql` | neun Tabellen, Prüfregeln, Trigger, Rechte (GRANT) und Zugriffsregeln (RLS) |
 | `supabase/seed.sql` | die drei Produkte mit Beschreibung, Produktinfos und technischen Daten, ohne Konten und ohne Bestellungen |
 | `supabase/tests/rls-test.sql` | prüft Rechte, Zugriffsregeln und Trigger mit Besucher, zwei Testkunden, einem Admin und Testkonten mit ungültigen Namen; nimmt am Ende alle Daten zurück (`rollback`), siehe „IDs und Bestellnummern“ |
+| `supabase/statistik.sql` (geplant) | Tabelle `statistik_ereignisse`, Trigger, Hilfs- und Auswertungsfunktionen, Rechte und RLS (siehe „Statistik in Supabase“) |
+| `supabase/statistik-loeschjob.sql` (geplant) | stündlicher Cron-Job für die automatische Löschung |
+| `supabase/tests/statistik-test.sql` (geplant) | prüft Statistik-Tabelle, Rechte, Kennzahlen und Löschung; `rollback` |
+| `supabase/pruefung/statistik-testdaten-entfernen.sql` (geplant) | entfernt gezielt notierte Test-Sitzungen aus Browser-Tests (Vorschau, dann Löschen) |
 
 **Wiederholbar:** Beide Skripte lassen sich mehrfach ausführen. Sie löschen keine Daten (kein `drop table`, `truncate`, `delete`), legen nichts doppelt an und überschreiben keine Änderungen. Ändert sich später eine Tabelle, kommen dafür gezielte `alter table`-Befehle dazu. Die Prüfregeln für Vor- und Nachname werden bei jedem Lauf neu gesetzt (`drop constraint if exists` und `add constraint`). So gilt eine geänderte Regel auch für eine schon bestehende Tabelle. Dabei werden keine Daten gelöscht. Verletzt eine vorhandene Zeile die Regel, bricht das Skript ab und ändert nichts.
 
@@ -373,6 +445,81 @@ Ob ein Kunde oder ein Admin etwas tun darf, entscheidet die RLS-Regel. Beispiel:
 - **Keine Bestellungen direkt per SQL anlegen.** Die Rückbuchung beim Storno geht davon aus, dass der Bestand beim Bestellen abgebucht wurde. Eine direkt eingefügte Bestellung bucht nichts ab, ein späteres Storno würde den Bestand also zu hoch setzen. Ausnahme ist `rls-test.sql`: Es bucht den Bestand für seine Testbestellungen selbst ab und nimmt am Ende alles zurück.
 - Die Rückbuchung geschieht **genau einmal**. `storniert` ist ein Endzustand. Eine erneute Stornierung bucht nichts, und jeder Wechsel weg von `storniert` wird abgelehnt.
 - **Später (eigene Freigabe):** Bestellfunktion `bestellung_aufgeben` in der Datenbank. Sie prüft Profil und Rechnungsadresse, holt Preise und Namen aus `produkte`, bucht den Bestand in einem Schritt ab (nur wenn genug da ist), berechnet den Versand und legt Bestellung, Lieferadresse und Positionen zusammen an. Dazu kommen eine Ansicht für die Summen (mit `security_invoker`, damit die Zugriffsregeln gelten) und das Bestellen auf der Website. (Login- und Kontoseiten gibt es seit dem 06.12.2026. Sie berechnen die Summen vorerst selbst im Browser, nach den Regeln in „Summen werden berechnet, nicht gespeichert“.)
+
+## Statistik in Supabase (Erweiterung, geplant)
+Stand 06.12.2026, freigegeben im Implementierungsplan. Die SQL-Dateien folgen nach eigener Freigabe. Ausgeführt werden sie nur vom Projektverantwortlichen. `schema.sql`, `seed.sql` und `rls-test.sql` bleiben unverändert. `statistik.sql` setzt `schema.sql` voraus und ist ebenso wiederholbar (`if not exists`, `create or replace`, `drop policy if exists`, kein `drop table`, kein `truncate`, kein `delete`).
+
+**Rechte (GRANT) für `statistik_ereignisse`.** Zuerst entzieht das Skript `public`, `anon` und `authenticated` alle Rechte. Danach vergibt es gezielt:
+
+| Rolle | Rechte |
+|---|---|
+| anon | anlegen: ereignis_id, sitzung_id, folge, typ, seitenpfad, produkt_slug, menge, artikel_anzahl, wert_cent, wert_angezeigt_cent, bestell_id, bestell_slugs, bestell_mengen |
+| authenticated (Kunde und Admin) | anlegen: dieselben Spalten; lesen; löschen |
+| service_role | keine |
+
+Niemand darf `id` und `erfasst_am` setzen. Kein Update-Recht. Das Schema `privat` bleibt für `anon` gesperrt. Die bestehenden Rechte der neun Tabellen ändern sich nicht.
+
+**Zugriffsregeln (RLS)**
+
+| Regel | für | Aktion | Bedingung |
+|---|---|---|---|
+| statistik_ereignisse_anlegen_besucher | anon | insert | `with check (true)`: ruft keine Funktion auf (Regel für anon). Die Prüfung übernehmen CHECK-Constraints und der Trigger. |
+| statistik_ereignisse_anlegen_angemeldet | authenticated | insert | `with check (not (select privat.ist_admin()))`: Kunden ja, Admins nein |
+| statistik_ereignisse_lesen_admin | authenticated | select | `using ((select privat.ist_admin()))` |
+| statistik_ereignisse_loeschen_admin | authenticated | delete | `using ((select privat.ist_admin()))` |
+
+**So erkennt die Datenbank Kunden und Admins.** Ein angemeldeter Kunde sendet seine Ereignisse mit seiner Anmeldung. Das Token steht nur im HTTP-Header `Authorization`, nie in den Daten. So kann die RLS-Regel mit `privat.ist_admin()` Admins ablehnen. Gespeichert wird weder das Token noch die Benutzer-ID. Besucher ohne Anmeldung senden als `anon`.
+
+**Funktionen**
+
+| Funktion | Art | Wer darf ausführen | Zweck |
+|---|---|---|---|
+| privat.statistik_vor_eintrag() | Trigger, `security definer`, `search_path = ''` | niemand direkt (Trigger brauchen kein Ausführrecht) | setzt Zeit und Serverwerte, prüft Produkte, Arrays und Mengenbremsen |
+| privat.statistik_versand_cent(warenwert) | `immutable`, `search_path = ''` | niemand über die API | 490 unter 5000 Cent Warenwert, sonst 0 (dieselbe Regel wie in `app.js`, nur gemeinsam ändern) |
+| privat.statistik_aufraeumen() | `search_path = ''` | niemand über die API, nur Cron (postgres) | löscht Ereignisse älter als 29 Tage, gibt die Anzahl zurück |
+| public.statistik_kennzahlen(p_bis) | `security invoker`, `search_path = ''` | nur `authenticated`; prüft zuerst `privat.ist_admin()`, sonst Fehler 42501 | die 8 Kennzahlen mit Grundzahlen |
+| public.statistik_trichter(p_bis) | wie oben | wie oben | sequenzieller Trichter mit 4 Stufen |
+| public.statistik_ereignisse_uebersicht(p_bis) | wie oben | wie oben | Gegenüberstellung je Ereignistyp |
+| public.statistik_produkte(p_bis) | wie oben | wie oben | Auswertung je Produkt |
+
+Für alle Funktionen gilt erst `revoke execute … from public, anon, authenticated`, dann gezielt `grant`. In Supabase darf sonst jede Rolle neue Funktionen ausführen. Die Auswertungsfunktionen sind die ersten Funktionen im Schema `public`. `p_bis` hat den Standard `now()`. Das Fenster ist `(p_bis − 29 Tage, p_bis]`. Tests nutzen einen festen Zeitpunkt im Jahr 2099, damit vorhandene echte Daten das Ergebnis nicht beeinflussen.
+
+**Kennzahlen (Fenster: 29 Tage)**
+
+| Kennzahl | Berechnung |
+|---|---|
+| Sitzungen | Anzahl verschiedener `sitzung_id` |
+| Seitenaufrufe | Anzahl `page_view` (nur Startseite, Produktseiten, Warenkorb) |
+| Produktansichten | Anzahl `view_item` |
+| Warenkorbquote | Sitzungen mit ≥ 1 `add_to_cart` ÷ Sitzungen |
+| Bestellquote | Sitzungen mit ≥ 1 `purchase` ÷ Sitzungen |
+| Warenkorbabbruchquote | Sitzungen mit `add_to_cart` ohne `purchase` ÷ Sitzungen mit `add_to_cart` |
+| Demo-Bestellungen | Anzahl verschiedener `bestell_id` |
+| Demo-Umsatz | Summe `wert_cent` der `purchase`-Ereignisse (brutto inkl. Versand, vom Server berechnet) |
+
+- Quoten zählen jede Sitzung nur einmal.
+- Ist der Nenner 0, ist die Quote `null` (keine Division durch 0).
+- Zusätzlich gibt die Funktion die Grundzahlen zurück, außerdem die Anzahl der Demo-Bestellungen, bei denen `wert_angezeigt_cent` von `wert_cent` abweicht.
+- Eine Bestellung ohne `add_to_cart` in derselben Sitzung (Warenkorb von vorher) zählt bei der Bestellquote, nicht bei der Abbruchquote.
+
+**Sequenzieller Trichter:** je Sitzung, sortiert nach `(folge, id)`.
+1. Besuch: mindestens ein Ereignis.
+2. In den Warenkorb: ein `add_to_cart`.
+3. Warenkorb angesehen: ein `view_cart` nach dem ersten `add_to_cart`.
+4. Demo-Bestellung: ein `purchase` nach diesem `view_cart`.
+
+Je Stufe gibt die Funktion die Sitzungen, den Anteil an Stufe 1 und den Anteil an der Vorstufe zurück (`null` bei 0). Davon getrennt zählt die **Gegenüberstellung** je Typ Ereignisse und Sitzungen ohne Reihenfolge.
+
+**Produktauswertung:** je Produkt aus `produkte` (fehlende Werte als 0):
+- Ansichten (`view_item`) und Sitzungen mit Ansicht,
+- Warenkorbzugänge (Anzahl `add_to_cart`) und hinzugefügte Stück (Summe `menge`),
+- bestellte Stück (Summe aus `bestell_mengen` je slug).
+
+**Automatische Löschung**
+- Der Cron-Job `statistik-aufraeumen` (Erweiterung `pg_cron`, im Dashboard unter Integrations → Cron einzuschalten) läuft stündlich. Er ruft `privat.statistik_aufraeumen()` auf und leert Cron-Protokolle, die älter als 7 Tage sind.
+- Im laufenden Betrieb sind Ereignisse spätestens etwa eine Stunde nach Ablauf von 29 Tagen gelöscht.
+- **Keine Garantie:** Ein pausiertes Supabase-Projekt (kostenloser Tarif, nach einer Woche ohne Nutzung) führt keine Jobs aus. Gelöscht wird dann beim ersten Lauf nach dem Fortsetzen. Die Auswertung zeigt unabhängig davon nur 29 Tage.
+- Ob Cron im kostenlosen Tarif verfügbar ist, prüft der Projektverantwortliche. Sonst wird eine Alternative gesondert abgestimmt.
 
 ## Beispieldaten
 Alle Daten sind **erfunden** (E-Mails mit `example.com`, Orte und Adressen ausgedacht, PLZ 00000/00001 gibt es nicht). Die Produktdaten sind wörtlich aus den Produktseiten in `website/produkte/` übernommen und stimmen mit der Startseite überein.
@@ -560,7 +707,48 @@ In Euro:
 - Die Preise stimmen mit Startseite und Produktseiten überein (79,90 €, 49,90 €, 14,90 €). Der Abgleich ist automatisch gelaufen.
 - Anzahl der Beispielzeilen: 3 Produkte, 30 Produktinfos, 13 Zeilen technische Daten, 3 Konten, 2 Kundenprofile, 1 Admin, 2 Rechnungsadressen, 3 Bestellungen, 3 Lieferadressen, 5 Positionen.
 
+## Statistik: Beispieldaten und Kennzahlen (geprüft)
+Erfundene Ereignisse aus drei Statistik-Sitzungen (Erweiterung Statistik, geplant). IDs sind gekürzt: `…0501` steht für `00000000-0000-4000-8000-000000000501`. Alle Zeitpunkte liegen am 06.12.2026. Spalten, die je Typ leer sein müssen, sind nicht aufgeführt.
+
+| id | sitzung_id | folge | typ | Angaben | wert_cent |
+|---|---|---|---|---|---|
+| 1 | …0501 | 1 | page_view | seitenpfad `/index.html` | – |
+| 2 | …0501 | 2 | add_to_cart | akkuschrauber-w24-compact-18v, menge 1 | 7990 (Server) |
+| 3 | …0501 | 3 | view_cart | artikel_anzahl 1 | 7990 (ab 5000 kein Versand) |
+| 4 | …0501 | 4 | purchase | bestell_id …06a1, slugs {akkuschrauber-w24-compact-18v}, mengen {1}, artikel_anzahl 1, wert_angezeigt_cent 7990 | 7990 (Server) |
+| 5 | …0502 | 1 | page_view | seitenpfad `/produkte/schrauben-duebel-set-universal-w24-150-teilig.html` | – |
+| 6 | …0502 | 2 | view_item | schrauben-duebel-set-universal-w24-150-teilig | 1490 (Server) |
+| 7 | …0502 | 3 | add_to_cart | schrauben-duebel-set-universal-w24-150-teilig, menge 1 | 1490 (Server) |
+| 8 | …0502 | 4 | view_cart | artikel_anzahl 1 | 1980 (1490 + 490 Versand) |
+| 9 | …0503 | 1 | page_view | seitenpfad `/warenkorb.html` | – |
+| 10 | …0503 | 2 | view_cart | artikel_anzahl 2 (Warenkorb von vorher) | 3470 |
+| 11 | …0503 | 3 | purchase | bestell_id …06a2, slugs {schrauben-duebel-set-universal-w24-150-teilig}, mengen {2}, artikel_anzahl 2, wert_angezeigt_cent 3470 | 3470 (2980 + 490, Server) |
+
+**Kennzahlen, von Hand nachgerechnet**
+
+| Kennzahl | Rechnung | Ergebnis |
+|---|---|---|
+| Sitzungen | …0501, …0502, …0503 | 3 |
+| Seitenaufrufe | Ereignisse 1, 5, 9 | 3 |
+| Produktansichten | Ereignis 6 | 1 |
+| Warenkorbquote | 2 Sitzungen mit add_to_cart (…0501, …0502) ÷ 3 | 66,7 % |
+| Bestellquote | 2 Sitzungen mit purchase (…0501, …0503) ÷ 3 | 66,7 % |
+| Warenkorbabbruchquote | 1 Sitzung mit add_to_cart ohne purchase (…0502) ÷ 2 | 50,0 % |
+| Demo-Bestellungen | …06a1, …06a2 | 2 |
+| Demo-Umsatz | 7990 + 3470 | 11460 Cent = 114,60 € (fiktiv) |
+| Betragsabweichungen | angezeigter Betrag = Serverwert | 0 |
+
+**Trichter:** Stufe 1 Besuch: 3. Stufe 2 In den Warenkorb: 2 (…0501, …0502; 66,7 % vom Start). Stufe 3 Warenkorb angesehen nach add_to_cart: 2 (100 % der Vorstufe). Stufe 4 Demo-Bestellung danach: 1 (…0501; 50 % der Vorstufe, 33,3 % vom Start). Sitzung …0503 hat bestellt, ohne in dieser Sitzung etwas in den Warenkorb zu legen. Sie zählt deshalb bei der Bestellquote, aber nicht ab Stufe 2 des Trichters.
+
+**Gegenüberstellung (Ereignisse / Sitzungen):** page_view 3 / 3, view_item 1 / 1, add_to_cart 2 / 2, remove_from_cart 0 / 0, view_cart 3 / 3, purchase 2 / 2.
+
+**Produkte (Ansichten / Sitzungen mit Ansicht / Warenkorbzugänge / hinzugefügte Stück / bestellte Stück):**
+- Akkuschrauber W24 Compact 18V: 0 / 0 / 1 / 1 / 1
+- Werkzeugkoffer W24 Basic, 45-teilig: 0 / 0 / 0 / 0 / 0
+- Schrauben und Dübel-Set Universal W24, 150-teilig: 1 / 1 / 1 / 1 / 2
+
 ## Offene Punkte
+- **Statistik (geplant):** Die Tabelle `statistik_ereignisse` ist hier beschrieben, aber noch nicht in Supabase angelegt. Die SQL-Dateien folgen nach eigener Freigabe. Es gelten die akzeptierten Grenzen aus `implementierungsplan.md`: ungefähre Mengenbremsen, keine garantierte Löschung bei pausiertem Projekt, manipulierbare Ereignisse, Einwilligung nicht auf dem Server prüfbar.
 - Das Supabase-Projekt `werkstatt24` ist eingerichtet (kostenloser Tarif, Region Frankfurt). Die Shopseiten lesen nur (Produktdaten, Rolle `anon`). Der Warenkorb bleibt eine Demo ohne persönliche Daten. Konto- und Admin-Seiten (freigegeben am 06.12.2026) schreiben als angemeldeter Nutzer nur, was GRANT und RLS erlauben. Die Regeln dazu stehen in `CLAUDE.md` („Konto und Admin-Bereich“). Die Bestellfunktion braucht eine eigene Freigabe.
 - Bewusst **nicht in der Oberfläche**, obwohl die Datenbank es berechtigten Admins erlaubt: Produkte anlegen und den Status von Bestellungen ändern.
 - `lieferadressen` ist im Modell vorgesehen, wird aber erst mit der Bestellfunktion befüllt (je Bestellung eine Lieferadresse). Bis dahin gibt es kein Eingabeformular dafür.
