@@ -146,9 +146,12 @@ Diese Sitzungs-IDs gehören dazu:
 | `1fd7f8d1-c03c-4d1f-81a8-d5776f8d7f8c` | Claude, Browser-Test (Testlauf 14) | 11 |
 | `17e53384-2ece-4251-a3b8-581826a8a000` | deine Tests, M3 (Testlauf 15) | 4 |
 | `5df11383-01b6-46bc-b2d2-110a1943ff2e` | deine Tests, M5, M6 und M8 (Testlauf 15) | 13 |
+| `c629cb1f-383b-4eb2-83d4-0d9f061434ac` | zwischen Testlauf 17 und 18 | 2 |
+| `9803a636-b95d-4649-bac2-c41743a553b2` | Testlauf 18 | 7 |
+| `106e0944-96c7-4274-96c9-9d6c1547c3d1` | Claude, Vorfall A4 (Testlauf 18) | 4 |
 | weitere IDs aus späteren Tests (falls vorhanden) | deine Tests | laut Vorschau |
 
-**Erwartete Gesamtzahl:** 34 + die Zahl der Ereignisse aus späteren Tests. Weicht die Vorschau bei einer der vier bekannten IDs von der Tabelle ab, bitte nicht löschen, sondern zuerst klären.
+**Erwartete Gesamtzahl:** 47 (Stand Testlauf 18) + die Zahl der Ereignisse aus späteren Tests. Weicht die Vorschau bei einer der sieben bekannten IDs von der Tabelle ab, bitte nicht löschen, sondern zuerst klären.
 
 Danach Teil A noch einmal ausführen: Es dürfen keine Zeilen mehr kommen.
 

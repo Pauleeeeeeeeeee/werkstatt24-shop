@@ -671,3 +671,100 @@ Summe der Referenzwerte: 12 + 4 + 7 + 4 + 4 + 3 = 34, passt zum Bestand.
 - Netzwerktest beim Kunden (Anleitung D4): keine Anfrage an `rpc/…`.
 - Nicht ausdrücklich geprüft: Zeitraumangabe und Hinweis zur Betragsabweichung (erwartet laut Rohdaten-Abfrage D-a).
 - Zurück-Taste mit nachweislich echtem Browser-Zwischenspeicher (bfcache).
+
+# Statistik (Webanalyse), Aufgabe 5: Gesamtprüfung
+
+## Testlauf 18 (06.12.2026): Sicherheits- und Gesamtprüfung
+**Art der Tests:** **[MANUELL]** = Projektverantwortlicher mit echten Testkonten (mit ChatGPT), **[SUPABASE]** = Claude, echte Anfragen nur als `anon`, **[MOCK]** = Claude, nachgebaute Schnittstelle ohne Schreibzugriff auf Supabase, **[CODE]** = reine Codeprüfung, **[LOKAL]** = echte lokale Website mit abgelehnter Statistik, **[PAKET]** = gebaute öffentliche Fassung.
+
+### 18.1 Manuelle Tests vor der automatisierten Prüfung [MANUELL]
+| Test | Ergebnis |
+|---|---|
+| Admin ruft alle vier Auswertungsfunktionen auf | bestanden (HTTP 200) |
+| Dashboard „Aktualisieren“: keine direkte Anfrage an `statistik_ereignisse` | bestanden |
+| Dreimal „Aktualisieren“: Bestand unverändert (36 Ereignisse, 5 Sitzungen) | bestanden |
+| Admin besucht Startseite und Produktseite, legt in den Warenkorb, öffnet ihn: Bestand unverändert | bestanden |
+| Wechsel Admin → Kunde im selben Tab: genau 6 erwartete Ereignisse (Sitzung `9803a636-…`, `folge` 1–6: page_view, page_view, view_item, add_to_cart, page_view, view_cart, laut SQL-Rohdaten) | bestanden |
+| Dashboard direkt als Kunde: kein Aufruf der vier Auswertungsfunktionen, nur normale Ressourcen-, Benutzer- und Rollenabfragen | bestanden |
+| Zeitraum (29 Tage) und Hinweis zur Betragsabweichung im Dashboard | bestanden |
+
+Danach 42 Ereignisse in 6 Sitzungen. Neu war außerdem die Sitzung `c629cb1f-…` (2 Ereignisse: page_view und view_item Werkzeugkoffer, Rolle ungeklärt, siehe 18.5).
+
+### 18.2 Automatisierte Prüfung A1–A6 (Claude)
+| Nr. | Art | Prüfung | Ergebnis |
+|---|---|---|---|
+| A1 | [SUPABASE] | REST als `anon`: Lesen von 7 geschützten Tabellen, Zählen der Statistik, Ändern (8 Fälle), Löschen (10 Tabellen), Anlegen (9 Tabellen und eine Statistikzeile mit nicht freigegebener Spalte), die 4 Auswertungsfunktionen (auch mit `p_bis` und per GET) | bestanden: jeweils **401 · 42501** (echte Verweigerung, keine leere Ergebnismenge) |
+| A1 | [SUPABASE] | Schema `privat` über die API, gefälschtes Token, Registrierung | bestanden: `PGRST106`/`PGRST202`, 401 `PGRST301`, `disable_signup: true` |
+| A1 | [SUPABASE] | Inaktive Produkte als `anon` | 0 Zeilen, **kein Beweis**: Zurzeit sind alle 3 Produkte aktiv |
+| A2 | [LOKAL] | Alle 16 Seiten: gleiche CSP, `noindex` direkt nach Viewport, Skriptreihenfolge, Fußzeile, Konto-Link, Admin-Navigation, keine Inline-Skripte/-Stile, keine externen Ressourcen | bestanden |
+| A2 | [LOKAL] | Alle 16 Seiten bei 320 px: kein seitliches Scrollen, keine Tippfläche unter 24 px, keine Konsolenfehler, keine Statistik-Anfrage; Konto- und Admin-Seiten ohne Anmeldung: Hinweis, 0 Anfragen | bestanden |
+| A3 | [MOCK] | Banner ohne Speicherung; Zustimmen; Admin im selben Tab (Rolle `aus`); Kunde (Anmelde-Header); Abmelden (wieder `besucher`, ohne Header); Widerruf | bestanden. `folge` läuft über Rollenwechsel weiter (1 → Admin ohne Nummer → 2–4 → 5): Admin-Phasen hinterlassen keine Lücke |
+| A4 | [PAKET] | Bau (23 Dateien, 9 Seiten), Sperre ohne `--entwuerfe-erlauben`, 22 von 22 Fehlerfällen, 195 Verweise ohne Fehler und ohne Ziel auf ausgeschlossene Seiten, Hinweisseite statt `konto.html`, 320 px, kein Konto-Skript, Statistik nur mit `apikey` ohne `Authorization`, CSP blockiert `fetch` zur eigenen Adresse | bestanden |
+| A5 | – | Echter Browser-Zwischenspeicher (bfcache) | **nicht durchführbar**: Der eingebaute Browser speichert keine Seite zwischen (auch nicht die einfachste). Die Zurück-Taste lädt neu (`back_forward`), neuer page_view und neue Rollenprüfung wie erwartet |
+| A5 | – | Neuer Tab mit/ohne Kopie des sessionStorage | **nicht durchführbar**: `window.open` lädt im eingebauten Browser im selben Tab |
+| A6 | [CODE] | Rollenwechsel: Shopseiten starten mit Rolle `offen`, auch nach der Zurück-Taste; Tab-übergreifende Meldungen von supabase-js benachrichtigen nur und übernehmen keine Anmeldung (im Code von supabase-js 2.120.0 nachgelesen) | kein Codefehler gefunden |
+
+Der Bestand vor und nach A1 ließ sich als `anon` nicht zählen (Lesen gesperrt, gewollt). Keine Anfrage aus A1 wurde angenommen (keine 2xx bei Schreibversuchen).
+
+### 18.3 Vorfall bei A4 (offen dokumentiert)
+In der öffentlichen Testfassung war die Abfangfunktion nur auf der Startseite aktiv. Nach der Zustimmung haben Warenkorb und Werkzeugkoffer-Seite **echte Ereignisse als `anon`** gesendet: Sitzung `106e0944-96c7-4274-96c9-9d6c1547c3d1`, `folge` 3–6 (page_view `/warenkorb.html`, view_cart, page_view Werkzeugkoffer, view_item Werkzeugkoffer, 13:51 UTC). Vom Projektverantwortlichen per SQL bestätigt. Zustimmung in der Testfassung sofort widerrufen, nichts gelöscht. **Maßnahme:** Browser-Tests mit Zustimmung nur noch mit Testkopien, in denen die Abfangfunktion fest in jeder Seite steckt.
+
+### 18.4 Konsolen-Prüfblöcke B1–B3 [MANUELL]
+Ausgeführt auf `index.html` der lokalen Vollversion, im selben Tab wie die Anmeldung. Schreibversuche nur mit Filtern ohne Treffer, ungültigen Werten, doppelten Schlüsseln oder Verweisen auf nicht vorhandene Konten (auch bei fehlerhaften Rechten wird nichts gespeichert). Ausgabe ohne Tokens und Kontodaten. Vor dem Testen in Probeläufen gegen eine nachgebaute Schnittstelle geprüft [MOCK]. Dabei wurde ein Fehler in der Zählprüfung behoben (`null < 200` galt als erfüllt).
+
+**Kunde (Prüfblock 1): 19 bestanden, 1 Info, 0 fehlgeschlagen**
+
+| Nr. | Prüfung | Ist | Ergebnis |
+|---|---|---|---|
+| V1, V2, K1 | angemeldet, kein Admin, Statistik-Rolle `kunde` | wie erwartet | bestanden |
+| K2, K3 | Statistik lesen und zählen (Daten vorhanden) | 200 · 0 Zeilen, Anzahl 0 | bestanden |
+| K4 | Statistik ändern | 403 · 42501 permission denied | bestanden |
+| K5 | Statistik löschen (Filter ohne Treffer) | 200 · 0 Zeilen | **Info, kein Beweis** (Löschrecht vorhanden, Regel filtert; belegt im SQL-Test, Testlauf 11) |
+| K6.1–K6.4 | die 4 Auswertungsfunktionen | 403 · 42501 „nur für Admins“ | bestanden |
+| K7, K8 | `admins` lesen / anlegen | 0 Zeilen / 403 · 42501 | bestanden |
+| K9 | Preis -1 für vorhandenes Produkt | 200 · 0 Zeilen (Regel filtert; bei einer Lücke wäre 23514 gekommen) | bestanden |
+| K10–K12 | slug ändern, Produkt mit vorhandenem slug anlegen, Produkt löschen | 403 · 42501 | bestanden |
+| K13 | fremdes Kundenprofil anlegen | 403 · 42501 row-level security | bestanden |
+| K14 | Kontrolle: Statistik-POST mit vorhandener `ereignis_id` | 409 · 23505 (Kunde passiert die Regel, Duplikat abgewiesen, nichts gespeichert) | bestanden |
+| K15 | `Authorization`-Header (abgeleitet aus K2 und K6: Anfragen laufen angemeldet) | vorhanden | bestanden |
+
+**Admin (Prüfblock 2): 17 bestanden, 1 Hinweis, 0 fehlgeschlagen**
+
+| Nr. | Prüfung | Ist | Ergebnis |
+|---|---|---|---|
+| V1, V2, A1 | angemeldet, Admin, Statistik-Rolle `aus` | wie erwartet | bestanden |
+| V3–V5 | Voraussetzungen für den POST-Test (Ereignis `…0701` vorhanden, Mengenbremsen nicht erreicht) | erfüllt | bestanden |
+| V6 | Bestand vorher | 47 statt 46 | Hinweis, geklärt in 18.5 |
+| **A2** | **Statistik-POST als Admin (gültige Zeile, vorhandene `ereignis_id`)** | **403 · 42501 row-level security** | **bestanden: Die Datenbank-Regel weist angemeldete Admins ab** |
+| A3–A10 | Statistik ändern, slug ändern, Produkt löschen, Admin-Recht vergeben/entziehen, Kundenprofil löschen, Bestellung löschen/anlegen | 403 · 42501 permission denied | bestanden |
+| A11 | Auswertung als Admin | 200 · 1 Zeile | bestanden |
+| A12 | Bestand nachher = vorher | 47 = 47 | bestanden |
+
+Damit ist der offene Einzeltest „direkte, angemeldete POST-Anfrage eines echten Admins“ (Testlauf 15) erledigt. Die rot markierten 403-Zeilen in der Konsole sind die Netzwerkmeldungen des Browsers zu den erwarteten Ablehnungen.
+
+### 18.5 Bestandsklärung und Rollenfragen
+- **47. Ereignis:** Sitzung `9803a636-…`, `folge` 7, page_view `/index.html`, 14:04:39 UTC (per SQL ermittelt). Die Sitzung lief weiter, weil seit dem letzten Ereignis (13:36:24) weniger als 30 Minuten vergangen waren. Erklärung: Aufruf der Startseite vor einem der Prüfblöcke, während die Statistik noch zugestimmt war. Erwartetes Verhalten.
+- **Folgerung für M6 und `c629cb1f-…`:** Weil A2 die Datenbank-Sperre für angemeldete Admins mit dem echten Konto belegt, stammen diese Ereignisse **nicht** aus einer Admin-Anmeldung, sondern von einem Besucher- oder Kunden-Tab. Offen ist nur noch, aus welchem Tab (B5).
+
+### Testdaten nach Testlauf 18 (bleiben bis zum Abschluss erhalten)
+| Sitzungs-ID | Herkunft |
+|---|---|
+| `00000000-0000-4000-8000-000000000601` | Testlauf 14, API |
+| `1fd7f8d1-c03c-4d1f-81a8-d5776f8d7f8c` | Testlauf 14, Browser |
+| `17e53384-2ece-4251-a3b8-581826a8a000` | Testlauf 15, M3 |
+| `5df11383-01b6-46bc-b2d2-110a1943ff2e` | Testlauf 15, M5, M6, M8 |
+| `c629cb1f-383b-4eb2-83d4-0d9f061434ac` | zwischen Testlauf 17 und 18, Rolle ungeklärt |
+| `9803a636-b95d-4649-bac2-c41743a553b2` | Testlauf 18, Admin → Kunde (6) und Startseite (1) |
+| `106e0944-96c7-4274-96c9-9d6c1547c3d1` | Testlauf 18, Vorfall A4 |
+| **zusammen 7 Sitzungen** | **47 Ereignisse** (vom Projektverantwortlichen per SQL und von A12 bestätigt) |
+
+Referenzwerte für die Ereignistabelle im Dashboard: `view_cart` = 6, `purchase` = 3 (sofern keine weiteren Ereignisse hinzukommen).
+
+### Noch offen nach Testlauf 18
+- B4: echter Browser-Zwischenspeicher (bfcache) in Chrome (DevTools → Back/forward cache).
+- B5: Herkunft von `c629cb1f-…` und M6 (Uhrzeiten mit dem eigenen Ablauf vergleichen; „Im Shop ansehen“ normal, mit Strg-Klick und über „Tab duplizieren“ öffnen).
+- Ereignistabelle im Dashboard: `view_cart` und `purchase` mit den Referenzwerten bestätigen.
+- B6: Security Advisor und Cron-Stichprobe.
+- Testdaten (7 Sitzungen, 47 Ereignisse, plus weitere aus B4/B5) zum Schluss gezielt löschen.
+- Diese Punkte sind **nicht bestanden, sondern noch nicht durchgeführt.**
+

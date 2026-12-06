@@ -33,7 +33,7 @@ Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Sta
   - [x] Meine Tests mit echten Konten, Hauptfälle (Testlauf 15): Banner, Ablehnen, Zustimmen, Widerruf, Kunde wird erfasst, Admin im selben Tab nicht, nach Abmeldung wieder erfasst, Zurück-Taste im Kundenkonto, Security Advisor.
   - [ ] **Ungeklärte Abweichung M6:** vier Ereignisse (`folge` 7–10) beim ersten Wechsel von Kunde A zum Admin. Lesend geprüft: plausibel Klicks zwischen Abmeldung und Admin-Anmeldung oder in einem anderen Tab, kein Codefehler gefunden. Mit Abfrage 2 in Testlauf 15 klären.
   - [x] Sitzungs-ID aus M8 ermittelt: gehört zur bestehenden Sitzung `5df11383-…`. Bestand: 4 Sitzungen, 34 Ereignisse (06.12.2026).
-  - [ ] Direkte, angemeldete POST-Anfrage eines echten Admins an die REST-Schnittstelle (nur abgesichert). Bisher geprüft: Oberfläche (M7) und SQL-Test mit nachgestelltem Admin.
+  - [x] Direkte, angemeldete POST-Anfrage eines echten Admins an die REST-Schnittstelle (nur abgesichert). Bisher geprüft: Oberfläche (M7) und SQL-Test mit nachgestelltem Admin. Erledigt in Testlauf 18 (A2: 403 · 42501 row-level security).
   - [ ] Restliche Schritte aus `tests/anleitung-statistik.md` (Konsolen-Tests als Kunde, Admin → Kunde im selben Tab, Zurück-Taste bei der Statistik).
   - [ ] Testdaten (34 Zeilen in 4 Sitzungen, Tabelle in Testlauf 15) **erst in Aufgabe 5** mit `supabase/pruefung/statistik-testdaten-entfernen.sql` entfernen. Bis dahin bleiben sie für die Prüfung des Dashboards in Aufgabe 4.
   - [x] Lokaler Commit (`cfee1e6`, 06.12.2026).
@@ -43,17 +43,23 @@ Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Sta
   - [x] Meine Prüfung mit dem echten Admin (Testlauf 17): 8 Kennzahlen, Trichter und 12 Produktwerte gegen die Rohdaten bestätigt, 4 von 6 Ereignistypen bestätigt, Zugriff ohne Anmeldung, als Kunde und nach Abmeldung mit Zurück-Taste gesperrt, mobile Ansicht, Tastatur, Gestaltung akzeptiert.
   - [x] Lokaler Commit (06.12.2026).
 - [ ] **Aufgabe 5 Testen und veröffentlichen:** Gesamttest, Angreifer-Sicht, Bauskript, Testprotokoll. Veröffentlichung, Online-Test, mobile Ansicht und Webbkoll erst nach eigener Freigabe. **Übernommen aus Aufgabe 3 (nicht bestanden, sondern offen):**
-  - [ ] Ungeklärte Abweichung M6 klären (Abfrage 2 in Testlauf 15).
-  - [ ] Direkte, angemeldete POST-Anfrage eines echten Admins an die REST-Schnittstelle (nur abgesichert).
-  - [ ] Restliche Schritte aus `tests/anleitung-statistik.md`, Teil 1 (Konsolen-Tests als Kunde, Admin → Kunde im selben Tab, Zurück-Taste bei der Statistik).
-  - [ ] Testdaten (34 Zeilen in 4 Sitzungen, plus eventuelle weitere Tests) gezielt löschen.
+  - [ ] Ungeklärte Abweichung M6 klären (Abfrage 2 in Testlauf 15). Eingegrenzt (Testlauf 18): nicht aus einer Admin-Anmeldung, offen ist nur der Tab (B5).
+  - [x] Direkte, angemeldete POST-Anfrage eines echten Admins an die REST-Schnittstelle (Testlauf 18, A2: 403 · 42501 row-level security).
+  - [x] Konsolen-Tests als Kunde und Admin sowie Admin → Kunde im selben Tab (Testlauf 18).
+  - [ ] Zurück-Taste mit echtem Browser-Zwischenspeicher bei der Statistik (B4).
+  - [ ] Testdaten gezielt löschen: Stand Testlauf 18 **47 Ereignisse in 7 Sitzungen** (Liste in Testlauf 18), plus eventuelle weitere aus B4/B5.
 
   **Übernommen aus Aufgabe 4 (nicht bestanden, sondern offen, Testlauf 17):**
-  - [ ] Ereignistabelle: `view_cart` (4) und `purchase` (3) im Dashboard ausdrücklich bestätigen.
-  - [ ] Netzwerktest Dashboard (Anleitung D3): nur die vier Auswertungsfunktionen, keine Anfrage an `statistik_ereignisse`, Bestand bleibt gleich.
-  - [ ] Netzwerktest als Kunde (Anleitung D4): keine Anfrage an `rpc/…`.
-  - [ ] Zeitraumangabe und Hinweis zur Betragsabweichung im Dashboard prüfen.
-  - [ ] Zurück-Taste mit nachweislich echtem Browser-Zwischenspeicher (bfcache).
+  - [ ] Ereignistabelle: `view_cart` und `purchase` im Dashboard bestätigen (Referenz nach Testlauf 18: 6 und 3).
+  - [x] Netzwerktest Dashboard (Anleitung D3): nur die vier Auswertungsfunktionen, Bestand unverändert (Testlauf 18).
+  - [x] Netzwerktest als Kunde (Anleitung D4): keine Anfrage an `rpc/…` (Testlauf 18).
+  - [x] Zeitraumangabe und Hinweis zur Betragsabweichung im Dashboard (Testlauf 18).
+  - [ ] Zurück-Taste mit nachweislich echtem Browser-Zwischenspeicher (bfcache), siehe B4.
+
+  **Aufgabe 5, eigene Prüfungen (Testlauf 18):**
+  - [x] Automatisiert A1–A6 (REST als anon, Gesamtprüfung lokal, Statistik mit Mock, öffentliche Fassung, Codeprüfung).
+  - [x] Konsolen-Prüfblöcke B1–B3 (Kunde 19 bestanden + 1 Info, Admin 17 bestanden + 1 geklärter Hinweis).
+  - [ ] B4 bfcache, B5 Herkunft `c629cb1f-…`/M6, B6 Security Advisor und Cron, danach Testdaten löschen und Testprotokoll abschließen.
 - [x] **Geklärt (Testlauf 14, 06.12.2026):** Auch das Eintragen (POST) als anon funktioniert nur mit dem Header `apikey` (Publishable Key), **ohne** `Authorization`. Die Prüfung „kein `Authorization` im öffentlichen JavaScript“ im Bauskript bleibt deshalb wie geplant.
 - [x] ~~Falls Cron im kostenlosen Tarif nicht verfügbar ist: Alternative abstimmen.~~ Entfällt: `pg_cron` ist in unserem Free-Projekt verfügbar (06.12.2026).
 - [ ] **Bonusaufgabe:** zusätzliche Ereignistypen, zurückgestellt.
