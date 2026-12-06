@@ -768,3 +768,120 @@ Referenzwerte für die Ereignistabelle im Dashboard: `view_cart` = 6, `purchase`
 - Testdaten (7 Sitzungen, 47 Ereignisse, plus weitere aus B4/B5) zum Schluss gezielt löschen.
 - Diese Punkte sind **nicht bestanden, sondern noch nicht durchgeführt.**
 
+
+## Testlauf 19 (06.12.2026): Restprüfungen B4–B6 [MANUELL]
+Durchgeführt vom Projektverantwortlichen mit ChatGPT: echte Testkonten in Chrome, Supabase-Dashboard und SQL-Editor (nur lesend). Die Prüfblöcke hat Claude vorbereitet (nach Codeprüfung von `statistik.js`, `statistik-konto.js`, `konto-basis.js`, `app.js`). Sie geben nur ja/nein-Werte und Rollen aus, keine Tokens oder Kontodaten. Claude hat in diesem Testlauf keine Anfragen an Supabase gesendet.
+
+### 19.1 Ergebnisse
+| Nr. | Prüfung | Ergebnis | Bewertung |
+|---|---|---|---|
+| D | Ereignistabelle im Dashboard (Referenzwerte aus Testlauf 18) | `view_cart` = 6, `purchase` = 3 | bestanden |
+| B5a | Admin-Bereich → „Im Shop ansehen“ mit **Strg+Klick** (neuer Tab) | Anmeldung im Tab: `false`, Statistik-Rolle: `besucher`, Statistik erlaubt: `false` | wie erwartet: Der neue Tab übernimmt die Anmeldung nicht und gilt als Besucher |
+| B5b | „Im Shop ansehen“ mit **normalem Klick** (selber Tab) | `true`, `aus`, `false` | bestanden: Admin wird nicht erfasst |
+| B5c | Shopseite aus B5b über **Tab duplizieren** | `true`, `aus`, `false` | bestanden: Duplikat übernimmt die Anmeldung, Admin wird nicht erfasst |
+| B4 (Admin) | Statistik-Dashboard → „Produkte“ → Abmelden → Zurück-Taste | „Bitte melde dich an“, keine Statistikdaten sichtbar | **bestanden für den aufgetretenen Fall. Echter Browser-Zwischenspeicher (bfcache) nicht nachgewiesen.** Ob Chrome die Seite neu geladen oder aus dem Zwischenspeicher geholt hat, ist offen. |
+| B4 (Besucher) | Shopseiten mit Zustimmung, Zurück-Taste aus dem Zwischenspeicher | – | **bewusst zurückgestellt, nicht durchgeführt** (nicht bestanden) |
+| B6 | Cron-Job `statistik-aufraeumen` | aktiv, Zeitplan `17 * * * *`, letzte drei Läufe erfolgreich, jeweils `DELETE 0` | bestanden. `DELETE 0` ist erwartet: Alle Ereignisse sind jünger als 29 Tage. |
+| B6 | Security Advisor | 0 Fehler, 1 Warnung („Leaked Password Protection Disabled“, bekannt und akzeptiert), 0 Hinweise | bestanden (unverändert) |
+
+In B5 war die Statistik vorher abgelehnt (`Statistik erlaubt: false`). B5 hat deshalb keine Ereignisse erzeugt.
+
+### 19.2 Bewertung: Sitzung `c629cb1f-…` und M6
+- **`c629cb1f-…` (2 Ereignisse: page_view und view_item Werkzeugkoffer):** Die vermutete Ursache ist **technisch nachgestellt** (B5a). Öffnet der Admin eine Shopseite über „Im Shop ansehen“ mit Strg+Klick, entsteht ein Tab ohne Anmeldung. Er gilt als Besucher und würde mit Zustimmung genau page_view und view_item dieses Produkts erfassen. Das entspricht dem Muster von `c629cb1f-…`. **Die historische Zuordnung bleibt unbewiesen.** Die Tabelle speichert bewusst keine Tab-, Konto- oder Gerätedaten.
+- Das ist die bekannte, akzeptierte Grenze „Admin in einem anderen Tab ohne Anmeldung wird als Besucher gezählt“ (`implementierungsplan.md`). Gegenmaßnahme bleibt die Empfehlung, im Admin-Browser die Statistik abzulehnen (`tests/anleitung-statistik.md`, Schritt 7).
+- **Ergänzung (mit `git` geprüft):** Der auf GitHub Pages veröffentlichte Stand `d47cf41` enthält keinen Statistik-Code. Statistikereignisse können bisher nur aus der lokalen Lernversion oder durch direkte Aufrufe der Schnittstelle mit dem öffentlichen Schlüssel entstehen. `c629cb1f-…` ist deshalb mit hoher Wahrscheinlichkeit ein Testereignis, auch wenn die auslösende Handlung nicht belegt ist.
+- **M6 (4 Ereignisse in `5df11383-…`, `folge` 7–10):** **Nicht eindeutig geklärt und nicht reproduziert.** Eingegrenzt ist: Die Ereignisse stammen nicht aus einer Admin-Anmeldung (Datenbank-Sperre in Testlauf 18, A2, mit dem echten Admin belegt). Ein Codefehler wurde nicht gefunden (Testlauf 15, „Untersuchung zu M6“, und Testlauf 18, A6). M6 bleibt als bekannte, ungeklärte Abweichung dokumentiert.
+
+### 19.3 Bestand
+In Testlauf 19 sind **keine neuen Ereignisse zu erwarten**: B5 lief mit abgelehnter Statistik, Admin- und Anmeldeseiten erfassen nichts, und der Besucher-Test wurde nicht durchgeführt. Erwartet bleiben **47 Ereignisse in 7 Sitzungen**. Bestätigt wird das mit der Vorschau (Teil A) von `supabase/pruefung/statistik-testdaten-entfernen.sql`, die auch Ereignisse außerhalb der sieben Sitzungen zählt.
+
+**Nachtrag:** Die Vorschau ergab 49 Ereignisse in 8 Sitzungen. Die Erwartung traf also nicht zu, siehe 19.5.
+
+### 19.4 Zuordnung der Testsitzungen für die Löschung
+**Überholt durch 19.5** (Stand vor der Vorschau).
+
+| Sitzungs-ID | Herkunft | Ereignisse | Zuordnung |
+|---|---|---|---|
+| `00000000-0000-4000-8000-000000000601` | Testlauf 14, API-Test (Claude) | 6 | sicher |
+| `1fd7f8d1-c03c-4d1f-81a8-d5776f8d7f8c` | Testlauf 14, Browser-Test (Claude) | 11 | sicher |
+| `17e53384-2ece-4251-a3b8-581826a8a000` | Testlauf 15, M3 | 4 | sicher |
+| `5df11383-01b6-46bc-b2d2-110a1943ff2e` | Testlauf 15, M5 (6), M6 (4), M8 (3) | 13 | sicher als Testsitzung. Die Ursache der 4 Ereignisse aus M6 ist ungeklärt (siehe 19.2), sie fallen aber in Testlauf 15. |
+| `c629cb1f-383b-4eb2-83d4-0d9f061434ac` | zwischen Testlauf 17 und 18 | 2 | **nicht eindeutig**: Mechanismus nachgestellt, Zuordnung unbewiesen (siehe 19.2) |
+| `9803a636-b95d-4649-bac2-c41743a553b2` | Testlauf 18, Admin → Kunde (6) und Startseite (1) | 7 | sicher |
+| `106e0944-96c7-4274-96c9-9d6c1547c3d1` | Testlauf 18, Vorfall A4 (Claude) | 4 | sicher |
+| | **zusammen** | **47** | 45 sicher, 2 nicht eindeutig |
+
+### 19.5 Nachtrag: Vorschau des Löschskripts (06.12.2026) [MANUELL]
+Der Projektverantwortliche hat die Vorschau (Teil A) nur lesend ausgeführt. Ergebnis: **49 Ereignisse in 8 Sitzungen** statt der in 19.3 erwarteten 47 in 7 Sitzungen.
+
+| Abweichung | Ereignis | Zuordnung |
+|---|---|---|
+| Sitzung `9803a636-…` hat 8 statt 7 Ereignisse | page_view, `folge` 8, `/index.html` | **nicht eindeutig**: Herkunft nicht bestätigt |
+| Neue Sitzung `cfd2a1b6-d85e-4924-84bc-3c5935dcc6e9` | page_view, `folge` 1, `/index.html` | **nicht eindeutig**: Herkunft nicht bestätigt |
+
+**Deutung (nicht bestätigt):** Beide Ereignisse sind Aufrufe der Startseite. Wahrscheinlich stammen sie aus den eigenen Test-Tabs, während die Statistik dort noch zugestimmt war. Die veröffentlichte Fassung enthält keinen Statistik-Code (siehe 19.2), fremde Besucher kommen dafür also praktisch nicht in Frage. Direkte Aufrufe der Schnittstelle mit dem öffentlichen Schlüssel sind nicht ausgeschlossen. Auf einen Fehler der Website deutet nichts hin: Startseitenaufrufe mit Zustimmung werden wie vorgesehen erfasst.
+
+**Aktuelle Zuordnung für die Löschung (ersetzt 19.4):**
+| Sitzungs-ID | Herkunft | Ereignisse | Zuordnung |
+|---|---|---|---|
+| `00000000-0000-4000-8000-000000000601` | Testlauf 14, API-Test (Claude) | 6 | sicher |
+| `1fd7f8d1-c03c-4d1f-81a8-d5776f8d7f8c` | Testlauf 14, Browser-Test (Claude) | 11 | sicher |
+| `17e53384-2ece-4251-a3b8-581826a8a000` | Testlauf 15, M3 | 4 | sicher |
+| `5df11383-01b6-46bc-b2d2-110a1943ff2e` | Testlauf 15, M5 (6), M6 (4), M8 (3) | 13 | sicher als Testsitzung, Ursache der 4 Ereignisse aus M6 ungeklärt |
+| `c629cb1f-383b-4eb2-83d4-0d9f061434ac` | zwischen Testlauf 17 und 18 | 2 | **nicht eindeutig** (siehe 19.2) |
+| `9803a636-b95d-4649-bac2-c41743a553b2`, `folge` 1–7 | Testlauf 18, Admin → Kunde (6) und Startseite (1) | 7 | sicher |
+| `9803a636-b95d-4649-bac2-c41743a553b2`, `folge` 8 | page_view `/index.html` | 1 | **nicht eindeutig** |
+| `106e0944-96c7-4274-96c9-9d6c1547c3d1` | Testlauf 18, Vorfall A4 (Claude) | 4 | sicher |
+| `cfd2a1b6-d85e-4924-84bc-3c5935dcc6e9` | page_view `/index.html` | 1 | **nicht eindeutig** |
+| | **zusammen 8 Sitzungen** | **49** | 45 sicher, 4 nicht eindeutig |
+
+Das Löschskript ist angepasst: 8 Sitzungen, 49 Ereignisse. Die Vorschau zeigt `9803a636-…` getrennt nach `folge` 1–7 (sicher) und ab 8 (nicht eindeutig). Gelöscht werden in Teil B ganze Sitzungen. Die **Löschsperre** (`v_erwartet := -1`) bleibt bis zur ausdrücklichen Freigabe bestehen.
+
+### Noch offen nach Testlauf 19
+- ~~Testdaten löschen (49 Ereignisse in 8 Sitzungen, siehe 19.5)~~ **erledigt am 06.12.2026**, siehe „Abschluss von Aufgabe 5“.
+- **Zurückgestellt (nicht bestanden, sondern nicht durchgeführt bzw. nicht nachgewiesen):** echter Browser-Zwischenspeicher (bfcache) auf den Shopseiten (Besucher-Test) und Nachweis des bfcache auf der Admin-Seite.
+- M6: bleibt als ungeklärte Abweichung dokumentiert.
+- Danach: Abschluss von Aufgabe 5 (Stand in `CLAUDE.md`, `implementierungsplan.md`, `TODO.md`), Commit nach Freigabe. Die Veröffentlichung braucht eine eigene Freigabe.
+
+# Statistik (Webanalyse): Abschluss von Aufgabe 5 (06.12.2026)
+
+## Testdatenbereinigung [MANUELL]
+Ausgeführt vom Projektverantwortlichen im SQL-Editor von Supabase mit `supabase/pruefung/statistik-testdaten-entfernen.sql`. Claude hat das Skript vorbereitet, aber kein SQL ausgeführt.
+
+| Schritt | Ergebnis |
+|---|---|
+| Teil A, Vorschau (nur lesen) | 49 Ereignisse in 8 Sitzungen, ohne Abweichungen: 45 sicher, 4 nicht eindeutig zugeordnet, 0 Ereignisse in anderen Sitzungen, Tabelle insgesamt 49 |
+| Freigabe | Löschung aller 49 Ereignisse, ausdrücklich einschließlich der 4 nicht eindeutig zugeordneten (06.12.2026) |
+| Teil B, Löschen | `Success. No rows returned`. Vorher geprüft: 8 verschiedene Sitzungs-IDs, Anzahl je Sitzung (6, 11, 4, 13, 2, 8, 4, 1), zusammen 49, danach genau 49 betroffene Zeilen |
+| Teil C, Kontrolle (nur lesen) | `rest_in_testsitzungen` = 0, `tabelle_insgesamt` = 0, `sitzungen_insgesamt` = 0, „ok: Testdaten entfernt, Tabelle leer“ |
+| Danach | Löschsperre im Skript wieder gesetzt (`v_erwartet := -1`). Bereinigung im Skriptkopf als abgeschlossen gekennzeichnet. |
+
+**Entfernte Sitzungen (alle 8):** `00000000-0000-4000-8000-000000000601`, `1fd7f8d1-…`, `17e53384-…`, `5df11383-…`, `c629cb1f-…` (nicht eindeutig), `9803a636-…` (`folge` 8 nicht eindeutig), `106e0944-…`, `cfd2a1b6-…` (nicht eindeutig). Die vollständigen IDs und die Zuordnung stehen in Testlauf 19, Abschnitt 19.5.
+
+Die Statistiktabelle ist damit leer. Das Dashboard zeigt bis zu neuen Ereignissen „keine Daten“ (nicht erneut geprüft, keine weiteren Funktionstests).
+
+## Ergebnis von Aufgabe 5 (lokal abgeschlossen)
+**Geprüft und bestanden:**
+- Testlauf 18: Sicherheits- und Gesamtprüfung, also automatisierte Prüfungen A1–A6 (REST als `anon`, alle Seiten lokal, Statistik mit Mock, öffentliche Fassung, Codeprüfung) und Konsolen-Prüfblöcke B1–B3 mit echten Konten (Kunde, Admin, Admin → Kunde).
+- Datenbank-Sperre für angemeldete Admins mit dem echten Konto (A2: 403 · 42501 row-level security).
+- Testlauf 19: Ereignistabelle im Dashboard, Verhalten von „Im Shop ansehen“ in drei Varianten (B5), Cron-Job und Security Advisor (B6), Admin-Abmeldung mit Zurück-Taste ohne sichtbare Daten (B4, Admin-Fall).
+- Testdatenbereinigung mit Kontrolle (oben).
+
+**Zurückgestellt bzw. nicht abschließend geprüft (nicht bestanden, sondern offen):**
+- **Echter Browser-Zwischenspeicher (bfcache):** Auf den Shopseiten ist der Besucher-Test bewusst zurückgestellt und nicht durchgeführt. Auf der Admin-Seite ist das sichere Verhalten bestätigt, der bfcache selbst ist aber nicht nachgewiesen. Bisher ist dieser Fall nur nachgestellt getestet (`pageshow` mit `persisted`).
+- **M6** (4 Ereignisse in Testlauf 15): nicht reproduziert, Ursache nicht eindeutig geklärt. Eingegrenzt: nicht aus einer Admin-Anmeldung.
+- **Nicht eindeutig zugeordnete Ereignisse** (`c629cb1f-…`, `9803a636-…` `folge` 8, `cfd2a1b6-…`): Herkunft nicht bestätigt. Für `c629cb1f-…` ist der vermutete Ablauf nachgestellt. Alle sind gelöscht. Die Statistik speichert bewusst keine Tab-, Konto- oder Gerätedaten. Darum lässt sich die Herkunft einzelner Ereignisse grundsätzlich nicht nachträglich belegen.
+- **Inaktive Produkte als `anon`** (A1): 0 Zeilen, aber kein Beweis, weil zurzeit alle Produkte aktiv sind.
+- **Einzeltests aus früheren Testläufen**, die noch offen sind (siehe `TODO.md`, Abschnitt „Konto und Admin-Bereich“).
+
+**Nicht Teil des lokalen Abschlusses:** Veröffentlichung, Online-Test, mobile Ansicht im Netz und Webbkoll. Sie brauchen eine eigene Freigabe und die Voraussetzungen unten.
+
+## Ausstehende Voraussetzungen für die Veröffentlichung
+1. **Rechtstexte fertigstellen:** In `datenschutz.html` und `impressum.html` die Betreiberangaben, Rechtsgrundlagen (auch die Einwilligung zur Statistik), Speicherfristen sowie die Angaben zu GitHub und Supabase ergänzen und rechtlich prüfen lassen. Danach alle Entwurfskennzeichnungen entfernen: Hinweiskasten, [OFFEN]/[ZU PRÜFEN], Fußzeilen-Links „(Entwurf)“ und Seitentitel. Solange Entwürfe da sind, bricht das Bauskript ab.
+2. **Pages-Quelle umstellen, vor dem nächsten Push:** Settings → Pages → Source auf „GitHub Actions“ (nur durch den Projektverantwortlichen). Sonst veröffentlicht ein Push den ganzen Hauptordner samt Konto- und Admin-Seiten.
+3. **Push nur auf ausdrückliche Anweisung.** Zurzeit liegen mehrere lokale Commits vor `origin/main`. Öffentlich ist weiterhin der alte Stand `d47cf41`, ohne Statistik.
+4. **Workflow von Hand starten** (`workflow_dispatch`, nur `main`), mit der Bestätigung, dass die Rechtstexte fertig sind. Der Workflow ist bisher nur lokal geprüft.
+5. **Registrierung in Supabase** bleibt ausgeschaltet (nur lesend prüfen: `disable_signup: true`).
+6. **Im eigenen Admin-Browser die Statistik ablehnen**, damit eigene Besuche nicht als Besucher gezählt werden.
+7. **Nach der Veröffentlichung:** Online-Test (Shop, Warenkorb, Banner, Konsole ohne CSP-Fehler, Fußzeilen-Links), mobile Ansicht und Webbkoll. Dabei entstehende Statistik-Sitzungs-IDs notieren und danach gezielt entfernen.
+8. **Vor einem echten Betrieb, nicht für den Demo-Shop:** Leaked Password Protection und MFA für Admins neu bewerten (siehe `TODO.md`).

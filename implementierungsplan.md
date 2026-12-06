@@ -5,9 +5,9 @@ WERKSTATT24 · KI-Weiterbildung, Tag 49 und 50 · Stand 06.12.2026 · Freigegebe
 **Status (06.12.2026):**
 - Aufgabe 1 (Planen): erledigt.
 - Aufgabe 2 (Tabelle in Supabase): ausgeführt und getestet (Testlauf 11 und 12), committet.
-- Aufgabe 3 (Banner und Tracking): umgesetzt und getestet (Testlauf 13 simuliert, Testlauf 14 gegen Supabase als anon, Testlauf 15 manuell mit echten Konten), committet (`cfee1e6`). Offen: ungeklärte Abweichung M6, direkte Admin-POST-Anfrage, einige Einzeltests. Diese Punkte gehen in Aufgabe 5 über. Die Testdaten bleiben bis Aufgabe 5 erhalten (Prüfung des Dashboards in Aufgabe 4).
-- Aufgabe 4 (Dashboard): funktional abgeschlossen, getestet mit nachgebauter Schnittstelle (Testlauf 16) und mit dem echten Admin gegen die Rohdaten (Testlauf 17), lokal committet. Restprüfungen (zwei Ereignistypen, Netzwerktests, echter Zwischenspeicher) gehen in Aufgabe 5 über.
-- Aufgabe 5 (Gesamttest, Veröffentlichung): noch nicht begonnen.
+- Aufgabe 3 (Banner und Tracking): umgesetzt und getestet (Testlauf 13 simuliert, Testlauf 14 gegen Supabase als anon, Testlauf 15 manuell mit echten Konten), committet (`cfee1e6`). Offen: ungeklärte Abweichung M6, direkte Admin-POST-Anfrage, einige Einzeltests. Diese Punkte gingen in Aufgabe 5 über (dort erledigt bzw. als ungeklärt dokumentiert). Die Testdaten blieben bis Aufgabe 5 erhalten und sind dort gelöscht.
+- Aufgabe 4 (Dashboard): funktional abgeschlossen, getestet mit nachgebauter Schnittstelle (Testlauf 16) und mit dem echten Admin gegen die Rohdaten (Testlauf 17), lokal committet. Restprüfungen (zwei Ereignistypen, Netzwerktests, echter Zwischenspeicher) gingen in Aufgabe 5 über (dort erledigt, der echte Zwischenspeicher ist zurückgestellt).
+- Aufgabe 5 (Gesamttest): **lokal abgeschlossen (06.12.2026).** Sicherheits- und Gesamtprüfung (Testlauf 18), Restprüfungen (Testlauf 19), Testdaten bereinigt (alle 49 Ereignisse aus 8 Sitzungen, Tabelle leer, Löschsperre wieder gesetzt). **Zurückgestellt bzw. nicht nachgewiesen:** echter Browser-Zwischenspeicher (Besucher-Test auf Shopseiten, Nachweis auf der Admin-Seite). **Ungeklärt dokumentiert:** M6. **Veröffentlichung nicht durchgeführt**, sie braucht eine eigene Freigabe. Die Voraussetzungen stehen in `tests/funktionstests.md` („Ausstehende Voraussetzungen für die Veröffentlichung“).
 
 Jeder weitere Schritt braucht eine eigene Freigabe.
 
@@ -463,7 +463,7 @@ Veröffentlicht wird weiterhin nichts. Hindernisse sind die Rechtstexte und die 
 | 2 Tabelle in Supabase | `statistik.sql`, `tests/statistik-test.sql`, `statistik-loeschjob.sql`, Löschskript für Testdaten | Claude schreibt. Der Projektverantwortliche führt aus (erst `statistik.sql`, dann den Test), schaltet Cron ein, legt den Job an und prüft den Security Advisor. | Freigabe der SQL-Dateien, dann Ergebnis der Ausführung |
 | 3 Banner und Tracking | `einwilligung.js`, `statistik.js`, `statistik-konto.js`, `app.js`, HTML, CSS, `datenschutz.html` | Claude, Tests mit dem nachgebauten Test-Server, dann mit der echten Datenbank | Freigabe der Browser-Tests mit der echten Datenbank |
 | 4 Tab Statistik | `admin-statistik.html`, `admin.js`, Navigation, `ZIELE`, CSS | Claude (nachgebauter Test-Server), dann der Projektverantwortliche mit dem echten Admin | — |
-| 5 Testen und veröffentlichen | Gesamttest, Bauskript, Doku, Testprotokoll | Claude und Projektverantwortlicher | Commit nur auf Anweisung. **Veröffentlichung erst nach eigener Freigabe**: Rechtstexte, Pages-Quelle, danach Online-Test und Webbkoll |
+| 5 Testen und veröffentlichen | Gesamttest, Bauskript, Doku, Testprotokoll | Claude und Projektverantwortlicher | **Lokal abgeschlossen (06.12.2026).** Commit nur auf Anweisung. **Veröffentlichung erst nach eigener Freigabe**: Rechtstexte, Pages-Quelle, danach Online-Test und Webbkoll |
 
 Nach jeder Aufgabe erinnert Claude an die Sicherung mit Git. Commit und Push nur auf ausdrückliche Anweisung.
 
@@ -583,9 +583,10 @@ Belastung und Nebenwirkungen des SQL-Tests:
 8. **Manipulierbar:** Erfundene Ereignisse sind möglich, und die Einwilligung lässt sich auf dem Server nicht prüfen.
 9. **Rechtliches:** Rechtsgrundlage (Einwilligung, unter anderem § 25 TDDDG) und Bannertext sind [ZU PRÜFEN]. Hier stehen keine Rechtsaussagen.
 10. **Späte Rollenklärung (seit Aufgabe 3):** Dauert die Rollenprüfung länger als 8 Sekunden, werden die bis dahin wartenden Ereignisse verworfen. Wird die Rolle danach doch noch geklärt, werden spätere Ereignisse wieder erfasst. Es fehlen dann nur die frühen Ereignisse dieses Seitenaufrufs (zum Beispiel page_view).
-11. **Rückkehr aus dem Browser-Zwischenspeicher** ist nur mit einem nachgestellten `pageshow`-Ereignis getestet, nicht mit der echten Zurück-Taste.
+11. **Rückkehr aus dem Browser-Zwischenspeicher** ist nur mit einem nachgestellten `pageshow`-Ereignis getestet. Mit der echten Zurück-Taste ist nur der Admin-Fall geprüft (Testlauf 19: nach Abmeldung keine Daten sichtbar). Der echte bfcache ist nicht nachgewiesen, der Besucher-Test ist zurückgestellt.
 12. **Banner auf kleinen Bildschirmen:** Es nimmt höchstens 70 % der Höhe ein und ist in sich scrollbar. Die beiden Knöpfe bleiben dabei sichtbar.
+13. **Herkunft einzelner Ereignisse nicht belegbar:** Die Statistik speichert bewusst keine Tab-, Konto- oder Gerätedaten. Darum lassen sich Ereignisse nachträglich nicht sicher einem Ablauf zuordnen (Aufgabe 5: 4 Testereignisse nicht eindeutig zugeordnet, gelöscht).
 
-**Stand der Umsetzung (06.12.2026):** Aufgabe 2 ist in Supabase ausgeführt und getestet (Testlauf 11 und 12). Aufgabe 3 ist umgesetzt und getestet (Testlauf 13 und 14), aber noch nicht committet. Der erste automatische Cron-Lauf ist bestätigt (Status `succeeded`, 06.12.2026). Die manuellen Tests mit echten Konten sind überwiegend bestanden (Testlauf 15). Offen sind die Klärung der Abweichung M6 und eine direkte angemeldete Admin-POST-Anfrage.
+**Stand der Umsetzung (06.12.2026):** Die Aufgaben 1–5 sind lokal abgeschlossen und committet (siehe Status oben). Die direkte angemeldete Admin-POST-Anfrage ist geprüft: Die Datenbank lehnt sie ab (Testlauf 18, A2). Die Abweichung M6 ist nicht reproduziert und bleibt ungeklärt. Der Cron-Job läuft (Testlauf 19). Die Statistiktabelle ist nach der Testdatenbereinigung leer. Veröffentlicht ist nichts.
 
 **Technischer Punkt, geklärt (Testlauf 14):** Lesen (Testlauf 12) und **Eintragen (POST)** funktionieren als anon nur mit dem Header `apikey` (Publishable Key), **ohne** `Authorization`-Header. Die Prüfung im Bauskript (kein `Authorization` im öffentlichen JavaScript) bleibt deshalb unverändert.

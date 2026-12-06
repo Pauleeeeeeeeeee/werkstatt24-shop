@@ -134,6 +134,8 @@ limit 5;
 **Erwartet:** Läufe etwa stündlich zur Minute 17 mit `status = succeeded`. Ergebnis kurz ins Protokoll deines Testlaufs.
 
 ## Schritt 11: Testdaten entfernen (erst in Aufgabe 5)
+**Erledigt am 06.12.2026:** Alle 49 Ereignisse aus den 8 Sitzungen der Tabelle unten sind gelöscht, ausdrücklich einschließlich der 4 nicht eindeutig zugeordneten. Die Kontrolle (Teil C) ergab: Tabelle leer. Die Löschsperre im Skript ist wieder gesetzt. Protokoll: `tests/funktionstests.md`, „Abschluss von Aufgabe 5“. Der folgende Text beschreibt den Ablauf für künftige Tests.
+
 **Entscheidung (06.12.2026):** Die Testdaten bleiben vorerst erhalten. Mit ihnen wird in Aufgabe 4 das Dashboard geprüft. Gelöscht wird erst in Aufgabe 5. Die vollständige Liste steht in `tests/funktionstests.md`, Testlauf 15: vier Sitzungen mit zusammen 34 Ereignissen (`…000000000601`: 6, `1fd7f8d1-…`: 11, `17e53384-…`: 4, `5df11383-…`: 13).
 
 Mit `supabase/pruefung/statistik-testdaten-entfernen.sql`. Dort steht der genaue Ablauf (erst Vorschau, dann Löschen mit Gegenprobe).
@@ -146,14 +148,15 @@ Diese Sitzungs-IDs gehören dazu:
 | `1fd7f8d1-c03c-4d1f-81a8-d5776f8d7f8c` | Claude, Browser-Test (Testlauf 14) | 11 |
 | `17e53384-2ece-4251-a3b8-581826a8a000` | deine Tests, M3 (Testlauf 15) | 4 |
 | `5df11383-01b6-46bc-b2d2-110a1943ff2e` | deine Tests, M5, M6 und M8 (Testlauf 15) | 13 |
-| `c629cb1f-383b-4eb2-83d4-0d9f061434ac` | zwischen Testlauf 17 und 18 | 2 |
-| `9803a636-b95d-4649-bac2-c41743a553b2` | Testlauf 18 | 7 |
+| `c629cb1f-383b-4eb2-83d4-0d9f061434ac` | zwischen Testlauf 17 und 18, **nicht eindeutig zugeordnet** (Testlauf 19) | 2 |
+| `9803a636-b95d-4649-bac2-c41743a553b2` | Testlauf 18 (7), dazu 1 page_view Startseite (`folge` 8), **nicht eindeutig zugeordnet** (Testlauf 19, 19.5) | 8 |
 | `106e0944-96c7-4274-96c9-9d6c1547c3d1` | Claude, Vorfall A4 (Testlauf 18) | 4 |
+| `cfd2a1b6-d85e-4924-84bc-3c5935dcc6e9` | 1 page_view Startseite, **nicht eindeutig zugeordnet** (Testlauf 19, 19.5) | 1 |
 | weitere IDs aus späteren Tests (falls vorhanden) | deine Tests | laut Vorschau |
 
-**Erwartete Gesamtzahl:** 47 (Stand Testlauf 18) + die Zahl der Ereignisse aus späteren Tests. Weicht die Vorschau bei einer der sieben bekannten IDs von der Tabelle ab, bitte nicht löschen, sondern zuerst klären.
+**Erwartete Gesamtzahl:** 49 (Stand der Vorschau nach Testlauf 19: 45 sicher, 4 nicht eindeutig zugeordnet) + die Zahl der Ereignisse aus späteren Tests. Weicht die Vorschau bei einer der acht bekannten IDs von der Tabelle ab, bitte nicht löschen, sondern zuerst klären.
 
-Danach Teil A noch einmal ausführen: Es dürfen keine Zeilen mehr kommen.
+Danach Teil C ausführen (Kontrolle, nur lesen): Bei den gelöschten Sitzungen dürfen keine Ereignisse mehr stehen. Für künftige Tests vorher in Teil A, B und C die neuen IDs, Sollwerte und die Anzahl eintragen. Die Löschsperre (`v_erwartet := -1`) erst nach Freigabe ersetzen und danach wieder setzen.
 
 ## Schritt 12: Protokoll
 Ergebnisse in `tests/funktionstests.md` als neuen Testlauf eintragen: je Schritt „bestanden / nicht bestanden“, Datum, Fehlercodes, die notierten Sitzungs-IDs und die gelöschte Anzahl. **Keine** Passwörter, Tokens, Benutzer-IDs oder E-Mail-Adressen.
