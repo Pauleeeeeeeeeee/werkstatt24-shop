@@ -246,3 +246,37 @@ button.button, .button-zweit { font-family: inherit; }
   .nachweis { grid-template-columns: 1fr; gap: 16px; }
   .nachweis-bild { max-width: 240px; }
 }
+
+/* ===== Produktdaten aus Supabase (js/produktdaten.js) und Prüfung im Warenkorb ===== */
+:root {
+  --fehler: #A1260D;       /* Rot für Fehlerhinweise, Kontrast auf Weiß ca. 6,9 : 1 */
+}
+/* Leere Felder halten beim Laden eine Zeile frei, damit nichts springt */
+[data-feld]:empty::before { content: "\00a0"; }
+
+/* Lade-, Fehler- und Hinweisboxen: auch ohne Farbe erkennbar (Rahmen, Text) */
+.daten-status:not(:empty) { margin: 16px 0 0; color: var(--text-leise); }
+.daten-fehler, .daten-hinweis, .korb-hinweis {
+  background: var(--papier); border: 1px solid var(--rand); border-left: 6px solid var(--haupt);
+  border-radius: 8px; padding: 14px 16px; margin: 16px 0 0; max-width: 65ch;
+}
+.daten-fehler, .korb-hinweis.hinweis-fehler { border-left-color: var(--fehler); color: var(--text); font-weight: 600; }
+.korb-hinweis p { margin: 0 0 8px; }
+.korb-hinweis ul { margin: 0; padding-left: 24px; }
+.korb-hinweis li { margin-bottom: 4px; }
+.korb-hinweis:focus { outline: 3px solid var(--haupt); outline-offset: 2px; }
+.produkt-seite #nicht-erhaeltlich { margin: 0 0 32px; }
+
+/* Bestandsstufen (Projektregel: 1 bis 5 Stück = knapp) */
+.bestand { font-size: 16px; font-weight: 700; margin: 0 0 16px; }
+.bestand-ok { color: var(--haupt); }
+.bestand-knapp { color: var(--akzent); }
+.bestand-leer { color: var(--text-leise); }
+
+/* Gesperrte Buttons: klar als gesperrt erkennbar, Text bleibt lesbar */
+.button:disabled, .button[aria-disabled="true"] {
+  background: var(--rand); color: var(--text-leise); cursor: not-allowed; filter: none;
+}
+.button-zweit:disabled { background: var(--weiss); color: var(--text-leise); border-color: var(--rand); cursor: not-allowed; }
+.button-zweit:disabled:hover { background: var(--weiss); }
+.entfernen-knopf:disabled { color: var(--text-leise); cursor: not-allowed; }

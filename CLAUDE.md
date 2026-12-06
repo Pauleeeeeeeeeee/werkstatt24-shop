@@ -58,6 +58,10 @@
 - `website/bildnachweis.html` = öffentliche Bildnachweisseite (siehe Abschnitt „Bilder“)
 - `website/bilder/` = optimierte Bilder der Website (WebP)
 - `website/js/app.js` = Verhalten (mobiles Menü und Warenkorb)
+- `website/js/produktdaten.js` = lädt die Produktdaten aus Supabase und zeigt sie an (siehe „Supabase-Anbindung der Website“)
+- `website/js/supabase-config.js` = öffentliche Project URL und Publishable Key (sonst nichts)
+- `website/js/vendor/` = supabase-js als lokale Datei mit fester Version (`supabase-js-<version>.js`), Lizenz (`supabase-js-LIZENZ.txt`), Lizenzen der mitgebündelten Pakete (`supabase-js-DRITTLIZENZEN.txt`) und Nachweis (`README.md`: Version, Quelle, Prüfsumme, Lizenzen)
+- `tests/funktionstests.md` = Funktionstests der Website (Datenbankanbindung, Warenkorb, Verbindungsfehler) mit Protokoll
 - `website/fonts/` = lokale Schriften mit Lizenzen (aktuell nur eine README, es werden Systemschriften genutzt)
 - `bildliste.md` = interne Bilddokumentation (Herkunft, Lizenz, Bearbeitung, Prüfung). Sie liegt ausschließlich lokal, steht in der `.gitignore` und wird nicht im öffentlichen Repository veröffentlicht.
 - `bilder-original/` = Originale und Lizenznachweise, nur lokal, nicht in Git
@@ -66,9 +70,10 @@
 - `supabase/schema.sql` = Tabellen, Trigger, Rechte und Zugriffsregeln (RLS) für Supabase, siehe Abschnitt „Supabase (Regeln)“
 - `supabase/seed.sql` = Startdaten: die Produkte mit Texten und technischen Daten (keine Konten, keine Bestellungen)
 - `supabase/tests/rls-test.sql` = Test der Zugriffsregeln. Am Ende werden alle Testdaten und Datenänderungen zurückgenommen (`rollback`), verbrauchte Sequenznummern (ids) hingegen nicht.
+- `supabase/pruefung/` = rein lesende Prüfabfragen und Korrekturvorschläge (zum Beispiel zu Security-Advisor-Warnungen). Ausführen nur durch mich und erst nach Freigabe.
 - `TODO.md` = Ideen für spätere Verbesserungen (nichts davon ohne meine Freigabe umsetzen)
 - `_sicherung/` = Sicherungskopie des Stands vor dem Umbau
-- Es werden keine externen Ressourcen geladen (keine Google Fonts, CDNs, externe Skripte, Bilder oder Icons von fremden Servern). Bilder liegen lokal in `website/bilder/`. Verlinkungen auf fremde Seiten (zum Beispiel Quellen- und Lizenzlinks im Bildnachweis) sind erlaubt, laden aber nichts nach.
+- Es werden keine externen Ressourcen geladen (keine Google Fonts, CDNs, externe Skripte, Bilder oder Icons von fremden Servern). Bilder liegen lokal in `website/bilder/`. Verlinkungen auf fremde Seiten (zum Beispiel Quellen- und Lizenzlinks im Bildnachweis) sind erlaubt, laden aber nichts nach. **Einzige Ausnahme:** die Datenverbindung (`fetch`) zur eigenen Supabase-Instanz, abgesichert durch die Content-Security-Policy (siehe „Supabase-Anbindung der Website“).
 - SVG bleibt für geeignete Icons und Grafiken erlaubt (Inline-SVG im HTML). Produktbilder sind keine SVG-Illustrationen mehr, sondern Fotos (siehe „Bilder“).
 - **Barrierefreiheit von Grafiken und Bildern (vier Fälle):**
   - Rein dekorative SVG-Grafiken: `aria-hidden="true"`.
@@ -83,22 +88,27 @@
 ## Mehrseitige Website (Regeln)
 - Jedes Produkt hat genau eine Detailseite in `website/produkte/`.
 - Dateinamen nur mit Kleinbuchstaben und Bindestrichen, Umlaute und ß ausgeschrieben (ü → ue), z. B. `akkuschrauber-w24-compact-18v.html`.
-- Relative Pfade: Startseite nutzt `css/style.css`, `js/app.js` und `produkte/<datei>.html`. Produktseiten nutzen `../css/style.css`, `../js/app.js` und `../index.html`. Keine absoluten Pfade, keine externen Ressourcen.
+- Relative Pfade: Startseite nutzt `css/style.css`, `js/…` und `produkte/<datei>.html`. Produktseiten nutzen `../css/style.css`, `../js/…` und `../index.html`. Keine absoluten Pfade, keine externen Ressourcen.
 - Kopfzeile, Navigation, Demo-Streifen und Fußzeile sind auf allen Seiten gleich. Wird eine davon geändert, werden alle Seiten angepasst. Navigationslinks zeigen immer auf `index.html#…` (bzw. `../index.html#…`). Die Fußzeile enthält auf jeder Seite den Link „Bildnachweis“ (`bildnachweis.html` bzw. `../bildnachweis.html`), auf der Bildnachweisseite selbst mit `aria-current="page"`.
 - Alle Seiten verwenden dieselbe `style.css` und `app.js`. Neue Stile werden nur ergänzt, bestehende nicht ohne Grund geändert.
-- Die Website liest ihre Produktdaten direkt aus dem HTML (keine Datenbankabfrage, kein JSON, kein Skript). Eine Kopie der Produktdaten liegt zusätzlich in Supabase, ist aber noch nicht an die Website angebunden (siehe „Supabase (Regeln)“).
-- Produktname, Bild und Preis müssen auf Startseite und Detailseite übereinstimmen. Änderungen nur nach meiner Freigabe.
+- **Supabase ist die führende Quelle für Produktdaten** (Name, Preis, Kurzbeschreibung, Beschreibung, Lieferumfang, Einsatz, Hinweise, technische Daten, Bestand, Aktiv-Status). Das HTML enthält nur das Gerüst, das Bild mit Alternativtext, feste Überschriften und den Produktnamen als Startwert (in `<title>`, Brotkrumen und `h1`/`h3`, damit ohne JavaScript keine leeren Überschriften entstehen). Texte und Preise stehen nicht mehr im HTML. Einzelheiten: „Supabase-Anbindung der Website“.
+- Bild und Alternativtext stehen im HTML (nicht in der Datenbank). Produktnamen und Preise kommen auf Startseite und Detailseite aus derselben Datenbankzeile und stimmen dadurch überein. Änderungen an Produktdaten nur nach meiner Freigabe.
 - Jedes Produktbild (Startseite und Detailseite) ist ein `<img>` mit aussagekräftigem Alternativtext (`alt`). Details stehen im Abschnitt „Bilder (Regeln)“.
 - Preise haben immer den Hinweis „inkl. MwSt., zzgl. Versand“.
 - Versand, Lieferzeit und Rückgabe sind fiktiv und auf allen Produktseiten gleich: Versand pauschal 4,90 €, ab 50,00 € Warenwert kostenlos; Lieferzeit 2–4 Werktage; Rückgabe innerhalb von 14 Tagen ab Erhalt.
 - Alle Produktdetailseiten enthalten dieselbe Breadcrumb-Navigation (`<nav class="brotkrumen" aria-label="Brotkrumen">` mit `<ol>`), direkt unter der Kopfzeile und über den Produktinformationen: Startseite (`../index.html`) › Produkte (`../index.html#produkte`) › aktueller Produktname. Der aktuelle Name ist kein Link, sondern `aria-current="page"`. Bei neuen Produktseiten wird sie mit angelegt. Es gibt nur eine Breadcrumb pro Seite.
 - Jede Produktseite hat Rücklinks zur Produktübersicht (`../index.html#produkte`).
-- Neue Produkte: Karte auf der Startseite (mit „Zum Produkt“ und „In den Warenkorb“), neue Detailseite nach dem Muster der bestehenden Seiten und diese Regeln. Dazu gehören ein Produktbild nach den Bildregeln sowie die Aktualisierung von `bildliste.md` und `bildnachweis.html`.
+- Neue Produkte: Datensatz in Supabase (Produkt, Infos, technische Daten; nach meiner Freigabe, SQL bzw. Dashboard nur durch mich), Karte auf der Startseite mit `data-produkt="<slug>"` (mit „Zum Produkt“ und „In den Warenkorb“), neue Detailseite nach dem Muster der bestehenden Seiten (`data-produkt="<slug>"` an `.produkt-seite`) und diese Regeln. Dazu gehören ein Produktbild nach den Bildregeln sowie die Aktualisierung von `bildliste.md` und `bildnachweis.html`. Ein Produkt ohne Karte bzw. Detailseite im HTML wird nicht angezeigt.
 
 ## Warenkorb (Regeln)
 - Der Warenkorb ist eine Demo: keine echten Bestellungen, keine Zahlung, keine persönlichen Daten, keine Eingabefelder dafür.
 - Die Logik steht in `website/js/app.js`, die Seite in `website/warenkorb.html`, die Gestaltung in `style.css`. Keine externen Bibliotheken.
-- Es gibt keine eigene Produktliste. Jeder „In den Warenkorb“-Button hat `data-produkt-id` (= Dateiname des Produkts ohne `.html`). Name (`h1`/`h3`) und Preis (`.preis`) liest `app.js` aus dem HTML der Karte bzw. Produktseite. Neben dem Button steht ein `div.korb-meldung` mit `role="status"` für die Bestätigung.
+- Es gibt keine eigene Produktliste. Jeder „In den Warenkorb“-Button hat `data-produkt-id` (= slug = Dateiname des Produkts ohne `.html`) und steht im HTML mit `disabled`. Erst nach erfolgreichem Laden aus Supabase gibt `produktdaten.js` ihn frei (nicht bei Bestand 0). Name, Preis und Bestand nimmt `app.js` aus den geladenen Datenbankdaten, nie aus dem HTML-Text. Neben dem Button steht ein `div.korb-meldung` mit `role="status"` für die Bestätigung.
+- **Menge:** höchstens der Bestand, aber nie mehr als 10 Stück pro Produkt.
+- **Prüfung auf der Warenkorbseite:** beim Öffnen (und wenn der Warenkorb in einem anderen Tab geändert wurde) werden Preise, Namen, Aktiv-Status und Bestand aus Supabase geprüft. Neue Preise und Namen werden übernommen, zu hohe Mengen auf den Bestand gesenkt, inaktive, gelöschte und nicht mehr vorrätige Produkte (Bestand 0) entfernt. Jede Änderung wird sichtbar aufgelistet und per `role="status"` angesagt.
+- **Preisänderungen gehen nicht verloren:** „In den Warenkorb“ ändert bei einem vorhandenen Artikel nur die Menge (nie Name oder Preis) und nennt eine Preisänderung direkt in der Bestätigung. Die Warenkorbseite vergleicht auch mit dem zuletzt angezeigten Preis. Eine Warenkorbseite im Hintergrund (Tab nicht sichtbar) prüft und speichert erst, wenn sie wieder angezeigt wird.
+- **Entfernt wird nur nach einer gültigen Antwort.** Bei Verbindungsfehler, Zeitlimit oder unvollständiger bzw. ungültiger Antwort wird nichts entfernt oder geändert. Dann: Hinweis „nicht geprüft“, „Plus“ und „Demo-Bestellung absenden“ gesperrt, „Minus“ und „Entfernen“ funktionieren.
+- **Direkt vor dem Absenden** der Demo-Bestellung wird erneut geprüft. Schlägt die Prüfung fehl, bleibt das Absenden gesperrt. Hat sich etwas geändert, wird nicht abgesendet: Die Änderungen werden gezeigt, und man sendet danach erneut ab.
 - LocalStorage: ein Schlüssel `werkstatt24-warenkorb`, Wert = JSON-Liste `[{id, name, preisCent, menge}]`. Geschrieben wird erst beim ersten Hinzufügen, beim reinen Seitenaufruf nie. Ist der Warenkorb leer, wird der Eintrag gelöscht (`removeItem`).
 - Gelesene Daten werden geprüft (ganze Zahlen, Menge 1–10). Ausgabe nur mit `textContent`, nie mit `innerHTML`. Zugriffe auf LocalStorage immer mit `try/catch`.
 - Rechnen nur in ganzen Cent, Anzeige im deutschen Euroformat (`Intl.NumberFormat("de-DE")`).
@@ -126,7 +136,7 @@
 
 ## Datenmodell (Regeln)
 - **Änderungen am Datenmodell erst in `datenmodell.md`.** Erst dort ändern und mit mir abstimmen, danach SQL, Code oder Seiten anpassen.
-- Das Supabase-Projekt `werkstatt24` ist eingerichtet, die SQL-Dateien liegen in `supabase/`. Die Website ist noch **nicht** angebunden. Eine Anbindung (Login, Kontoseiten, Bestellfunktion) braucht meine Freigabe und angepasste Regeln.
+- Das Supabase-Projekt `werkstatt24` ist eingerichtet, die SQL-Dateien liegen in `supabase/`. Die Website ist **nur lesend** angebunden: Sie liest als `anon` aktive Produkte aus `produkte`, `produkt_infos` und `produkt_daten`. Login, Registrierung, Kontoseiten, Admin-Bereich und Bestellfunktion brauchen meine Freigabe und angepasste Regeln.
 - Beispieldaten im Datenmodell sind erfunden (E-Mails nur mit `example.com`).
 
 ## Supabase (Regeln)
@@ -137,13 +147,29 @@
 - **Jede Tabelle** hat RLS. Rechte werden zuerst für `public`, `anon` und `authenticated` entzogen und dann gezielt vergeben, wo möglich nur für einzelne Spalten (keine pauschalen UPDATE-Rechte).
 - **RLS-Regeln nach Rollen trennen.** Regeln für `anon` rufen keine Admin-Funktion auf.
 - **Hilfsfunktionen mit `security definer`** liegen im Schema `privat`, das über die API nicht erreichbar ist. Sie haben `set search_path = ''`, und das Ausführrecht wird nur gezielt vergeben.
+- **Automatische RLS-Aktivierung (von Supabase angelegt):** Der Event-Trigger `ensure_rls` ruft `public.rls_auto_enable()` auf und schaltet RLS bei jeder neuen Tabelle ein. Er bleibt aktiv und wird nicht gelöscht. Das Ausführrecht für `PUBLIC`, `anon` und `authenticated` ist entzogen (06.12.2026, siehe `supabase/pruefung/` und `tests/funktionstests.md`). Für den Event-Trigger ist es nicht nötig. Security Advisor danach: 0 Fehler, 0 Warnungen, 0 Hinweise. Neue Warnungen werden nach demselben Muster geprüft: erst lesende Prüfabfrage, dann gezielte Korrektur nach Freigabe.
 - **Admin-Rechte** kommen nur aus der Tabelle `admins`, nie aus `user_metadata`. Admins werden nur im Supabase-Dashboard angelegt oder gelöscht.
 - **Registrierung** ist außerhalb der Übungen ausgeschaltet. Testkonten nur mit erfundenen Adressen (`@example.com`). Das ist eine organisatorische Regel, die Datenbank prüft sie nicht.
 - **Späteres Login:** Ein angemeldeter Nutzer ohne Kundenprofil muss sein Profil vervollständigen können. Kunden lesen ihre eigenen Bestellungen. Anlegen geht nur über die spätere Bestellfunktion (eigene Freigabe), Ändern und Löschen gar nicht.
-- **Produkttexte stehen doppelt** (HTML und Datenbank). Sie müssen übereinstimmen und werden nur nach meiner Freigabe an beiden Stellen geändert.
+- **Produkttexte und Preise stehen nur in Supabase** (nicht mehr im HTML). Geändert werden sie nur nach meiner Freigabe, im Dashboard oder per SQL durch mich. Die Website zeigt Änderungen beim nächsten Seitenaufruf.
 - **Der `slug` ist die feste Produktkennung** (wie `data-produkt-id` und der Dateiname der Produktseite). Nach dem Anlegen ändert ihn niemand mehr über die API, auch kein Admin. Das ist über die Spaltenrechte abgesichert. `seed.sql` erkennt Produkte am slug. Andere Konflikte (zum Beispiel ein doppelter Name) führen zum Abbruch und werden nicht still übergangen.
 - **Bestellungen nie direkt per SQL anlegen.** Ausnahme ist `rls-test.sql`, das mit `rollback` endet. Sonst würde ein Storno Bestand zurückbuchen, der nie abgebucht wurde. Bestellungen entstehen später nur über die Bestellfunktion.
 - **Lücken in ids und Bestellnummern sind akzeptiert.** Zähler für neue ids werden nicht zurückgesetzt. Die Nummern sind eindeutig, aber nicht lückenlos.
 - **`service_role` bekommt keine Tabellenrechte.** Der Secret Key wird nicht genutzt. Braucht ihn später eine Server-Funktion, wird das eigens geplant und freigegeben.
 - **Der echte Registrierungsweg** (Supabase Auth) wird später nach dem Ablauf in `datenmodell.md` („Vorgesehener Registrierungstest“) getestet. `rls-test.sql` ersetzt diesen Test nicht.
 - Zum Testen der Zugriffsregeln reicht keine normale Abfrage im SQL-Editor, denn der läuft als `postgres` und umgeht RLS. Dafür gibt es `supabase/tests/rls-test.sql`.
+
+## Supabase-Anbindung der Website (Regeln)
+- **Nur Lesen.** Die Website liest als `anon` mit dem Publishable Key nur aktive Produkte (`ist_aktiv = true`) aus `produkte`, `produkt_infos` und `produkt_daten`. Der Filter steht zusätzlich zur RLS-Regel im Code, weil ein später angemeldeter Admin auch inaktive Produkte sehen würde. Kein Schreiben, kein Login.
+- **Konfiguration** nur in `website/js/supabase-config.js`: Project URL (`https://<projekt-ref>.supabase.co`) und Publishable Key (`sb_publishable_…`). `produktdaten.js` baut keine Verbindung auf, wenn die URL nicht diese Form hat oder der Schlüssel kein Publishable Key ist.
+- **Keine Sitzung speichern:** Der Client läuft mit `persistSession: false`, `autoRefreshToken: false`, `detectSessionInUrl: false`. Im LocalStorage gibt es weiterhin nur den Schlüssel `werkstatt24-warenkorb`.
+- **supabase-js** liegt lokal in `website/js/vendor/` mit fester Versionsnummer im Dateinamen, Lizenzdatei und `README.md` (Version, Quelle, Datum, SHA-512-Prüfsumme, Lizenzen der enthaltenen Pakete). Quelle ist nur die offizielle npm-Registry, die Prüfsumme wird vor dem Einbau verglichen. Ein Update nur nach meiner Freigabe. Kein npm, kein CDN, kein Build-Schritt.
+- **Skriptreihenfolge** (alle mit `defer`) auf Startseite, Produktseiten und Warenkorb: `vendor/supabase-js-<version>.js`, `supabase-config.js`, `produktdaten.js`, `app.js`. `bildnachweis.html` lädt nur `app.js`.
+- **Content-Security-Policy** als erstes `<meta>` nach `charset` auf **allen** Seiten, gleich lautend: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://<projekt-ref>.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'`. Deshalb keine Inline-Skripte, keine Inline-Stile, keine `style=`-Attribute. Ändert sich die Project URL, werden `supabase-config.js` und die CSP aller Seiten gemeinsam angepasst. `frame-ancestors` wirkt nur als HTTP-Header (siehe `TODO.md`).
+- **Prüfung der Daten:** Preise sind ganze Zahlen **größer als 0** (Cent), Bestände ganze Zahlen ≥ 0, Texte nicht leer. Ungültige Produkte werden nicht angezeigt und nicht freigegeben. Ausgabe nur mit `textContent`.
+- **Bestandsanzeige (feste Projektregel):** Bestand 0 = „Zurzeit nicht verfügbar“ (Button gesperrt), 1 bis 5 = „Nur noch X Stück auf Lager“, ab 6 = „Auf Lager“.
+- **Wiederholungen:** supabase-js wiederholt Leseanfragen nach Netzwerkfehlern selbst (Standard). Das Zeitlimit von 8 Sekunden begrenzt das, danach erscheint der Fehlerhinweis.
+- **Verbindungsfehler** (keine Antwort, Zeitlimit 8 Sekunden, Fehlerantwort, fehlende Datei oder Konfiguration): gut sichtbarer Hinweis mit `role="alert"`, alle „In den Warenkorb“-Buttons bleiben gesperrt. Ein inaktives oder fehlendes Produkt: Karte ausgeblendet, Detailseite zeigt „Dieses Produkt ist zurzeit nicht erhältlich.“
+- **Rückkehr aus dem Browser-Zwischenspeicher** (Zurück-Taste, `pageshow` mit `persisted`): Produktdaten und Warenkorbprüfung werden neu geladen, damit kein veralteter Stand sichtbar bleibt.
+- **Ohne JavaScript** bleibt die Navigation sichtbar, ein `<noscript>`-Hinweis erklärt, dass die Produktdaten JavaScript brauchen.
+- **Funktionstests** stehen in `tests/funktionstests.md`. Tests, die Daten in Supabase ändern (Preis, Bestand, Aktiv-Status), führe ich selbst im Dashboard aus und setze die Werte danach zurück.

@@ -2,9 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WERKSTATT24 – Dein Shop fürs Selbermachen</title>
 <link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/produktdaten.js" defer></script>
 <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -51,9 +55,17 @@
     <div class="inhalt">
       <h2 id="produkte-titel">Deine Auswahl</h2>
 
+      <!-- Produktdaten kommen aus Supabase (js/produktdaten.js). Hier: Lade- und Fehlerhinweis. -->
+      <div id="daten-status" class="daten-status" role="status" aria-live="polite"></div>
+      <div id="daten-fehler" class="daten-fehler" role="alert" hidden></div>
+      <noscript>
+        <p class="daten-fehler">Preise und Produktangaben werden aus unserer Datenbank geladen und brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <p id="keine-produkte" class="daten-hinweis" hidden>Zurzeit sind keine Produkte verfügbar.</p>
+
       <div class="karten">
 
-        <article class="karte">
+        <article class="karte" data-produkt="akkuschrauber-w24-compact-18v">
           <figure class="bild-figur">
             <div class="bild">
               <img src="bilder/akkuschrauber-w24-compact-18v.webp" width="1448" height="1086"
@@ -62,18 +74,19 @@
             </div>
             <figcaption class="ki-hinweis">KI-generierte Produktabbildung (beispielhaft)</figcaption>
           </figure>
-          <h3>Akkuschrauber W24 Compact 18V</h3>
-          <p>Handlicher Akkuschrauber zum Bohren und Schrauben.</p>
-          <p class="preis">79,90 €</p>
+          <h3 data-feld="name">Akkuschrauber W24 Compact 18V</h3>
+          <p data-feld="kurzbeschreibung"></p>
+          <p class="preis" data-feld="preis"></p>
           <p class="preis-hinweis">inkl. MwSt., zzgl. Versand</p>
+          <p class="bestand" data-feld="bestand"></p>
           <div class="karte-knoepfe">
             <a class="button" href="produkte/akkuschrauber-w24-compact-18v.html">Zum Produkt</a>
-            <button type="button" class="button-zweit" data-produkt-id="akkuschrauber-w24-compact-18v">In den Warenkorb</button>
+            <button type="button" class="button-zweit" data-produkt-id="akkuschrauber-w24-compact-18v" disabled>In den Warenkorb</button>
           </div>
           <div class="korb-meldung" role="status" aria-live="polite"></div>
         </article>
 
-        <article class="karte">
+        <article class="karte" data-produkt="werkzeugkoffer-w24-basic-45-teilig">
           <figure class="bild-figur">
             <div class="bild">
               <img src="bilder/werkzeugkoffer-w24-basic-45-teilig.webp" width="1448" height="1086"
@@ -82,18 +95,19 @@
             </div>
             <figcaption class="ki-hinweis">KI-generierte Produktabbildung (beispielhaft)</figcaption>
           </figure>
-          <h3>Werkzeugkoffer W24 Basic, 45-teilig</h3>
-          <p>Grundausstattung an Handwerkzeug im Koffer.</p>
-          <p class="preis">49,90 €</p>
+          <h3 data-feld="name">Werkzeugkoffer W24 Basic, 45-teilig</h3>
+          <p data-feld="kurzbeschreibung"></p>
+          <p class="preis" data-feld="preis"></p>
           <p class="preis-hinweis">inkl. MwSt., zzgl. Versand</p>
+          <p class="bestand" data-feld="bestand"></p>
           <div class="karte-knoepfe">
             <a class="button" href="produkte/werkzeugkoffer-w24-basic-45-teilig.html">Zum Produkt</a>
-            <button type="button" class="button-zweit" data-produkt-id="werkzeugkoffer-w24-basic-45-teilig">In den Warenkorb</button>
+            <button type="button" class="button-zweit" data-produkt-id="werkzeugkoffer-w24-basic-45-teilig" disabled>In den Warenkorb</button>
           </div>
           <div class="korb-meldung" role="status" aria-live="polite"></div>
         </article>
 
-        <article class="karte">
+        <article class="karte" data-produkt="schrauben-duebel-set-universal-w24-150-teilig">
           <figure class="bild-figur">
             <div class="bild">
               <img src="bilder/schrauben-duebel-set-universal-w24-150-teilig.webp" width="1448" height="1086"
@@ -102,13 +116,14 @@
             </div>
             <figcaption class="ki-hinweis">KI-generierte Produktabbildung (beispielhaft)</figcaption>
           </figure>
-          <h3>Schrauben und Dübel-Set Universal W24, 150-teilig</h3>
-          <p>Sortiment aus Schrauben und Dübeln für typische Befestigungen.</p>
-          <p class="preis">14,90 €</p>
+          <h3 data-feld="name">Schrauben und Dübel-Set Universal W24, 150-teilig</h3>
+          <p data-feld="kurzbeschreibung"></p>
+          <p class="preis" data-feld="preis"></p>
           <p class="preis-hinweis">inkl. MwSt., zzgl. Versand</p>
+          <p class="bestand" data-feld="bestand"></p>
           <div class="karte-knoepfe">
             <a class="button" href="produkte/schrauben-duebel-set-universal-w24-150-teilig.html">Zum Produkt</a>
-            <button type="button" class="button-zweit" data-produkt-id="schrauben-duebel-set-universal-w24-150-teilig">In den Warenkorb</button>
+            <button type="button" class="button-zweit" data-produkt-id="schrauben-duebel-set-universal-w24-150-teilig" disabled>In den Warenkorb</button>
           </div>
           <div class="korb-meldung" role="status" aria-live="polite"></div>
         </article>

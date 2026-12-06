@@ -2,9 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Warenkorb – WERKSTATT24</title>
 <link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/produktdaten.js" defer></script>
 <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -44,6 +48,15 @@
           <p>Für den Warenkorb braucht diese Seite JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
         </noscript>
 
+        <!-- Prüfung von Preisen, Aktiv-Status und Bestand (aus Supabase) -->
+        <div id="korb-pruefung" class="korb-hinweis" role="status" aria-live="polite" tabindex="-1" hidden></div>
+
+        <!-- Änderungen nach der Prüfung (Preis, Name, Menge, entfernte Produkte) -->
+        <div id="korb-aenderungen" class="korb-hinweis" hidden>
+          <p><strong>Dein Warenkorb wurde aktualisiert:</strong></p>
+          <ul id="korb-aenderungen-liste"></ul>
+        </div>
+
         <!-- Leerer Warenkorb -->
         <div id="korb-leer" class="korb-box" hidden>
           <h2 id="korb-leer-titel" tabindex="-1">Dein Warenkorb ist leer.</h2>
@@ -76,7 +89,7 @@
           <p id="korb-steuerhinweis" class="summen-hinweis"></p>
           <p class="summen-hinweis">Alle Preise inkl. MwSt. Versand: pauschal 4,90 €, ab 50,00 € Warenwert kostenlos. Lieferzeit 2–4 Werktage. Alles fiktiv.</p>
 
-          <button type="button" class="button" id="bestellen">Demo-Bestellung absenden</button>
+          <button type="button" class="button" id="bestellen" disabled>Demo-Bestellung absenden</button>
           <p class="demo-hinweis-klein">Es werden keine persönlichen Daten abgefragt. Es wird nichts bestellt und nichts bezahlt.</p>
         </div>
 

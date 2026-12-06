@@ -4,7 +4,7 @@ Stand: 06.12.2026 · Entwurf, umgesetzt als SQL in `supabase/schema.sql` und `su
 
 **Wichtig:** Diese Datei ist die Quelle für das Datenmodell. Änderungen am Datenmodell werden zuerst hier gemacht und erst danach in SQL, Code oder Seiten übernommen.
 
-Das Modell stammt aus dem Entwurf „WERKSTATT24 – Datenmodell“ (PDF vom 06.12.2026): acht Tabellen in Supabase (PostgreSQL), bis zur 3. Normalform. Dazu kommen drei **Erweiterungen**, die im PDF nicht stehen (siehe Abschnitt „Erweiterungen gegenüber dem PDF“). Die heutige Website hat noch keine Datenbank (Produktdaten stehen im HTML, der Warenkorb ist eine Demo ohne Konto und ohne persönliche Daten). Eine Anbindung braucht deine Freigabe.
+Das Modell stammt aus dem Entwurf „WERKSTATT24 – Datenmodell“ (PDF vom 06.12.2026): acht Tabellen in Supabase (PostgreSQL), bis zur 3. Normalform. Dazu kommen drei **Erweiterungen**, die im PDF nicht stehen (siehe Abschnitt „Erweiterungen gegenüber dem PDF“). Die Website liest ihre Produktdaten seit dem 06.12.2026 nur lesend aus Supabase (Rolle `anon`, nur aktive Produkte). Der Warenkorb bleibt eine Demo ohne Konto und ohne persönliche Daten. Login, Kontoseiten und Bestellfunktion brauchen eine eigene Freigabe. Am Datenmodell hat die Anbindung nichts geändert.
 
 ## Festlegungen
 
@@ -559,9 +559,9 @@ In Euro:
 - Anzahl der Beispielzeilen: 3 Produkte, 30 Produktinfos, 13 Zeilen technische Daten, 3 Konten, 2 Kundenprofile, 1 Admin, 2 Rechnungsadressen, 3 Bestellungen, 3 Lieferadressen, 5 Positionen.
 
 ## Offene Punkte
-- Das Supabase-Projekt `werkstatt24` ist eingerichtet (kostenloser Tarif, Region Frankfurt). Die Website ist noch **nicht** angebunden: kein Konto, keine Anmeldung, der Warenkorb bleibt eine Demo ohne persönliche Daten. Anbindung, Login-Seiten und Bestellfunktion brauchen deine Freigabe sowie angepasste `CLAUDE.md`-Regeln.
+- Das Supabase-Projekt `werkstatt24` ist eingerichtet (kostenloser Tarif, Region Frankfurt). Die Website ist **nur lesend** angebunden (Produktdaten, Rolle `anon`): kein Konto, keine Anmeldung, der Warenkorb bleibt eine Demo ohne persönliche Daten. Login-Seiten, Admin-Bereich und Bestellfunktion brauchen deine Freigabe sowie angepasste `CLAUDE.md`-Regeln.
 - Der Lagerbestand ist nur ein Testwert. Echte Werte gibt es nicht, die Produkte sind fiktiv.
-- Die Texte der Produktseiten (Beschreibung, Technische Daten, Listenpunkte) liegen aktuell nur im HTML. Bei einer Anbindung müssen sie dort und in der Datenbank übereinstimmen.
+- Die Texte der Produktseiten (Beschreibung, technische Daten, Listenpunkte) und die Preise stehen nur noch in der Datenbank. Das HTML enthält Gerüst, Bild, Alternativtext und den Produktnamen als Startwert.
 - Konten dürfen nur mit erfundenen Daten angelegt werden. Die freie Registrierung ist außerhalb der Übungen ausgeschaltet und wird nur für Übungen kurz eingeschaltet (Entscheidung vom 06.12.2026).
 - Öffentlich und für die Website erlaubt: die **Project URL** (`https://<projekt-ref>.supabase.co`) und der **Publishable Key**, aber nur bei eingeschalteten Zugriffsregeln. **Geheim und nie im Projekt** (auch nicht in einer `.env`-Datei): Secret Key (`service_role`), Datenbankpasswort und die **Datenbank-Verbindungs-URL** (`postgresql://…`, sie enthält das Passwort).
 - Der Demo-Hinweis bleibt sichtbar. Es gibt weiterhin keine Zahlung.

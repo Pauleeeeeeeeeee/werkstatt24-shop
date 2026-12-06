@@ -2,9 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Werkzeugkoffer W24 Basic, 45-teilig – WERKSTATT24</title>
 <link rel="stylesheet" href="../css/style.css">
+<script src="../js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="../js/supabase-config.js" defer></script>
+<script src="../js/produktdaten.js" defer></script>
 <script src="../js/app.js" defer></script>
 </head>
 <body>
@@ -30,7 +34,7 @@
 </header>
 
 <main id="hauptinhalt">
-  <div class="produkt-seite">
+  <div class="produkt-seite" data-produkt="werkzeugkoffer-w24-basic-45-teilig">
     <div class="inhalt">
 
       <nav class="brotkrumen" aria-label="Brotkrumen">
@@ -43,6 +47,18 @@
 
       <p class="zurueck"><a href="../index.html#produkte">← Zurück zur Produktübersicht</a></p>
 
+      <!-- Produktdaten kommen aus Supabase (../js/produktdaten.js). Hier: Lade- und Fehlerhinweis. -->
+      <div id="daten-status" class="daten-status" role="status" aria-live="polite"></div>
+      <div id="daten-fehler" class="daten-fehler" role="alert" hidden></div>
+      <noscript>
+        <p class="daten-fehler">Preis, Beschreibung und technische Daten werden aus unserer Datenbank geladen und brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <div id="nicht-erhaeltlich" class="korb-box" hidden>
+        <h2>Dieses Produkt ist zurzeit nicht erhältlich.</h2>
+        <p>Schau dir gern unsere anderen Produkte an.</p>
+        <a class="button" href="../index.html#produkte">Zur Produktübersicht</a>
+      </div>
+
       <div class="detail">
         <figure class="bild-figur">
           <div class="bild">
@@ -54,58 +70,50 @@
         </figure>
 
         <div>
-          <h1>Werkzeugkoffer W24 Basic, 45-teilig</h1>
-          <p class="preis">49,90 €</p>
-          <p class="preis-hinweis">inkl. MwSt., zzgl. Versand</p>
-          <p>Grundausstattung an Handwerkzeug im Koffer.</p>
-          <button type="button" class="button" data-produkt-id="werkzeugkoffer-w24-basic-45-teilig">In den Warenkorb</button>
-          <div class="korb-meldung" role="status" aria-live="polite"></div>
+          <h1 data-feld="name">Werkzeugkoffer W24 Basic, 45-teilig</h1>
+          <div data-nur-verfuegbar>
+            <p class="preis" data-feld="preis"></p>
+            <p class="preis-hinweis">inkl. MwSt., zzgl. Versand</p>
+            <p data-feld="kurzbeschreibung"></p>
+            <p class="bestand" data-feld="bestand"></p>
+            <button type="button" class="button" data-produkt-id="werkzeugkoffer-w24-basic-45-teilig" disabled>In den Warenkorb</button>
+            <div class="korb-meldung" role="status" aria-live="polite"></div>
+          </div>
         </div>
       </div>
 
-      <section class="detail-abschnitt" aria-labelledby="beschreibung">
+      <section class="detail-abschnitt" aria-labelledby="beschreibung" data-nur-verfuegbar>
         <h2 id="beschreibung">Beschreibung</h2>
-        <p>Der W24 Basic bringt die wichtigsten Werkzeuge für Haus und Wohnung zusammen: 45 Teile, übersichtlich im Koffer. So findest du, was du brauchst, und alles hat seinen festen Platz. Er passt für den Einstieg ebenso wie als praktische Ergänzung für alle, die schon Werkzeug besitzen.</p>
+        <p data-feld="beschreibung"></p>
 
-        <h3>Das ist dabei</h3>
-        <ul>
-          <li>Werkzeugkoffer mit Verschluss</li>
-          <li>Hammer</li>
-          <li>Schraubendreher in mehreren Größen</li>
-          <li>Zange</li>
-          <li>Maßband</li>
-          <li>Bit-Set</li>
-        </ul>
-        <p>Das sind Beispiele für den Inhalt der 45 Teile.</p>
+        <div data-block="lieferumfang">
+          <h3>Das ist dabei</h3>
+          <ul data-liste="lieferumfang"></ul>
+          <p data-feld="anmerkung" hidden></p>
+        </div>
 
-        <h3>Dafür eignet er sich</h3>
-        <ul>
-          <li>Alltägliche Reparaturen in der Wohnung</li>
-          <li>Möbel nach Anleitung aufbauen</li>
-          <li>Bilder und Regale aufhängen</li>
-        </ul>
+        <div data-block="einsatz">
+          <h3>Dafür eignet er sich</h3>
+          <ul data-liste="einsatz"></ul>
+        </div>
 
-        <h3>Gut zu wissen</h3>
-        <ul>
-          <li>Sortiere die Werkzeuge nach dem Gebrauch wieder ein, dann findest du sie beim nächsten Mal schnell.</li>
-          <li>Miss zuerst mit dem Maßband, bevor du bohrst oder schraubst.</li>
-        </ul>
+        <div data-block="hinweis">
+          <h3>Gut zu wissen</h3>
+          <ul data-liste="hinweis"></ul>
+        </div>
       </section>
 
-      <section class="detail-abschnitt" aria-labelledby="technik">
-        <h2 id="technik">Technische Daten</h2>
-        <table class="technik">
-          <caption>Technische Daten (fiktiv)</caption>
-          <tbody>
-            <tr><th scope="row">Marke</th><td>W24</td></tr>
-            <tr><th scope="row">Anzahl Teile</th><td>45</td></tr>
-            <tr><th scope="row">Aufbewahrung</th><td>Koffer mit Verschluss</td></tr>
-            <tr><th scope="row">Inhalt (Beispiele)</th><td>Hammer, Schraubendreher, Zange, Maßband, Bit-Set</td></tr>
-          </tbody>
-        </table>
+      <section class="detail-abschnitt" aria-labelledby="technik" data-nur-verfuegbar>
+        <div data-block="technik">
+          <h2 id="technik">Technische Daten</h2>
+          <table class="technik">
+            <caption>Technische Daten (fiktiv)</caption>
+            <tbody data-liste="daten"></tbody>
+          </table>
+        </div>
       </section>
 
-      <section class="detail-abschnitt" aria-labelledby="versand">
+      <section class="detail-abschnitt" aria-labelledby="versand" data-nur-verfuegbar>
         <div class="versand-box">
           <h2 id="versand">Versand, Lieferzeit und Rückgabe</h2>
           <ul>
