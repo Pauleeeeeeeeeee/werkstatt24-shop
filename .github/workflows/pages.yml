@@ -2,10 +2,10 @@
 #
 # - Startet NUR von Hand: GitHub → Actions → „GitHub Pages veröffentlichen (manuell)“ → „Run workflow“.
 #   Es gibt bewusst keinen automatischen Start bei einem Push.
-# - Veröffentlicht wird eine öffentliche Fassung aus website/ (Struktur bleibt erhalten), gebaut von
-#   scripts/oeffentliche-fassung-bauen.py nach einer festen Positivliste: Shop, Produktseiten,
-#   Warenkorb, Bildnachweis, Datenschutz, Impressum. Anmeldung, Registrierung, Kundenkonto und
-#   Admin-Bereich werden nicht veröffentlicht (keine Passwortübermittlung über GitHub Pages).
+# - Veröffentlicht wird die Vollversion: der Ordner website/ unverändert, genau wie die lokale
+#   Lernversion, einschließlich Anmeldung, Registrierung, Kundenkonto und Admin-Bereich
+#   (Entscheidung des Projektverantwortlichen, 07.12.2026). Gebaut und geprüft von
+#   scripts/oeffentliche-fassung-bauen.py mit --vollversion.
 #   Projektdokumentation, SQL-Dateien, Skripte und _sicherung/ werden nicht veröffentlicht.
 #   Hinweis: Der Quellcode bleibt im öffentlichen Repository einsehbar. Die Zugriffssicherheit
 #   kommt aus der Datenbank (GRANT und RLS), nicht aus dem Weglassen von Seiten.
@@ -55,13 +55,14 @@ jobs:
         with:
           persist-credentials: false
 
-      # Öffentliche Fassung: nur die Positivliste aus website/, ohne Anmeldung, Registrierung,
-      # Kundenkonto und Admin-Bereich; konto.html wird durch eine Hinweisseite ersetzt.
+      # Vollversion (Entscheidung 07.12.2026): alle Dateien aus website/ unverändert, mit Anmeldung,
+      # Registrierung, Kundenkonto und Admin-Bereich. Geprüft werden weiter: keine unbekannten
+      # Dateien, noindex, gleiche CSP, keine externen Ressourcen, alle Verweise vorhanden.
       # Entscheidung des Projektverantwortlichen (07.12.2026): Datenschutzhinweis und Impressum
       # werden sichtbar als Entwurf veröffentlicht (mit [OFFEN]/[ZU PRÜFEN]). Deshalb hier
-      # --entwuerfe-erlauben. Alle übrigen Prüfungen des Skripts bleiben unverändert wirksam.
-      - name: Öffentliche Fassung bauen und prüfen
-        run: python3 -I scripts/oeffentliche-fassung-bauen.py website "$RUNNER_TEMP/oeffentlich" --entwuerfe-erlauben
+      # --entwuerfe-erlauben.
+      - name: Vollversion bauen und prüfen
+        run: python3 -I scripts/oeffentliche-fassung-bauen.py website "$RUNNER_TEMP/oeffentlich" --entwuerfe-erlauben --vollversion
 
       - name: Öffentliche Fassung als Pages-Paket hochladen
         uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4.0.0

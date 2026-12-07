@@ -182,9 +182,13 @@ class Leser(HTMLParser):
                 self.verweise.append((tag, k, a[k]))
 
 
-def pruefe_paket(ziel):
+def pruefe_paket(ziel, erwartet=None, voll=False):
+    """Prüft das Paket. voll=True (Vollversion): alle Dateien aus website/ unverändert, deshalb
+    entfallen die Prüfungen auf Formulare, Passwortfelder, Konto-/Admin-Skripte und Dashboard.
+    Weiter geprüft werden: Dateiliste, noindex, gleiche CSP, einwilligung.js, statistik.js nur auf
+    Shopseiten, keine externen Ressourcen, keine absoluten Pfade, alle Verweise und Sprungziele."""
     dateien = {p.relative_to(ziel).as_posix() for p in ziel.rglob("*") if p.is_file()}
-    erwartet = set(POSITIVLISTE)
+    erwartet = set(POSITIVLISTE) if erwartet is None else set(erwartet)
     if dateien != erwartet:
         fehler(f"Paketinhalt weicht ab: zu viel {sorted(dateien - erwartet)}, fehlt {sorted(erwartet - dateien)}")
     csp_werte, seiten = set(), {}
@@ -194,9 +198,9 @@ def pruefe_paket(ziel):
         leser.feed(text)
         seiten[d] = leser
         verboten = leser.tags & VERBOTENE_TAGS
-        if verboten:
+        if verboten and not voll:
             fehler(f"{d}: enthält Formular-/Eingabeelemente {sorted(verboten)}")
-        if re.search(r"type=\"password\"|autocomplete=\"(current|new)-password\"|data-anmelde-link", text):
+        if not voll and re.search(r"type=\"password\"|autocomplete=\"(current|new)-password\"|data-anmelde-link", text):
             fehler(f"{d}: enthält Passwortfeld oder Anmeldelink")
         if not any(m.get("name") == "robots" and m.get("content") == "noindex" for m in leser.meta):
             fehler(f"{d}: noindex fehlt")
@@ -206,7 +210,7 @@ def pruefe_paket(ziel):
             fehler(f"{d}: lädt einwilligung.js nicht (genau einmal)")
         if (praefix + "js/statistik.js" in skripte) != ist_shopseite(d):
             fehler(f"{d}: statistik.js gehört nur auf Startseite, Produktseiten und Warenkorb")
-        if "data-nur-lokal" in text or any(n in text for n in NUR_LOKAL_SKRIPTE):
+        if not voll and ("data-nur-lokal" in text or any(n in text for n in NUR_LOKAL_SKRIPTE)):
             fehler(f"{d}: Verweis auf nur lokale Skripte übrig (data-nur-lokal, konto-basis.js, statistik-konto.js)")
         csp = [m.get("content") for m in leser.meta if m.get("http-equiv") == "Content-Security-Policy"]
         if len(csp) != 1:
@@ -214,7 +218,7 @@ def pruefe_paket(ziel):
         csp_werte.add(csp[0])
     if len(csp_werte) != 1:
         fehler("Die CSP ist nicht auf allen Seiten gleich.")
-    verboten_pfade = set(AUSGESCHLOSSEN) - {"konto.html"}
+    verboten_pfade = set() if voll else set(AUSGESCHLOSSEN) - {"konto.html"}
     for d, leser in seiten.items():
         for tag, k, v in leser.verweise:
             if re.match(r"^(https?:|mailto:)", v):
@@ -244,6 +248,8 @@ def pruefe_paket(ziel):
                 fehler(f"{d}: Ziel fehlt im Paket: {v}")
             if anker and zielpfad in seiten and anker not in seiten[zielpfad].ids:
                 fehler(f"{d}: Sprungziel #{anker} fehlt in {zielpfad}")
+    if voll:
+        return len(dateien), len(seiten)
     for d in (x for x in dateien if x.endswith((".html", ".css", ".js")) and "vendor/" not in x):
         text = (ziel / d).read_text(encoding="utf-8", errors="replace")
         if re.search(VERBOTEN_DASHBOARD, text):
@@ -263,6 +269,9 @@ def main():
     ap.add_argument("ziel", help="neuer, leerer Zielordner")
     ap.add_argument("--entwuerfe-erlauben", action="store_true",
                     help="NUR für lokale Testläufe: Entwürfe von Datenschutz/Impressum zulassen")
+    ap.add_argument("--vollversion", action="store_true",
+                    help="Alle Dateien aus website/ unverändert übernehmen, einschließlich Anmeldung, "
+                         "Registrierung, Kundenkonto und Admin-Bereich (exakt wie die lokale Lernversion)")
     args = ap.parse_args()
     quelle, ziel = Path(args.quelle).resolve(), Path(args.ziel).resolve()
 
@@ -286,6 +295,22 @@ def main():
     if entwuerfe and not args.entwuerfe_erlauben:
         fehler(f"Veröffentlichung gesperrt: {', '.join(entwuerfe)} sind noch Entwürfe "
                "(Angaben ergänzen, rechtlich prüfen, Entwurfskennzeichnung entfernen).")
+
+    if args.vollversion:
+        # Vollversion: jede Datei aus website/ unverändert (Byte für Byte), nichts weggelassen.
+        for d in sorted(vorhanden):
+            (ziel / d).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(quelle / d, ziel / d)
+        for d in sorted(vorhanden):
+            if (ziel / d).read_bytes() != (quelle / d).read_bytes():
+                fehler(f"{d}: Kopie weicht vom Original ab")
+        anzahl, seiten = pruefe_paket(ziel, erwartet=vorhanden, voll=True)
+        print(f"Vollversion gebaut: {ziel}")
+        print(f"{anzahl} Dateien, davon {seiten} Seiten, alle unverändert aus website/ "
+              "(mit Anmeldung, Konto und Admin-Bereich).")
+        if entwuerfe:
+            print(f"Hinweis: {', '.join(entwuerfe)} sind als Entwurf gekennzeichnet.")
+        return
 
     for d in POSITIVLISTE:
         (ziel / d).parent.mkdir(parents=True, exist_ok=True)
