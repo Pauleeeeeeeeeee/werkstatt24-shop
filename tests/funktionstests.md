@@ -876,6 +876,37 @@ Die Statistiktabelle ist damit leer. Das Dashboard zeigt bis zu neuen Ereignisse
 
 **Nicht Teil des lokalen Abschlusses:** Veröffentlichung, Online-Test, mobile Ansicht im Netz und Webbkoll. Sie brauchen eine eigene Freigabe und die Voraussetzungen unten.
 
+## Testlauf 20 (09.12.2026): KI-Chat-Assistent
+
+Einrichtung und Ablauf: `tests/anleitung-chatbot.md`. Inhaltliche Testfragen: `tests/chatbot-testfragen.md`.
+
+### 20.1 Lokal durch Claude (ohne echte Anfrage an die Funktion)
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| L1 | Testbau normal (`--entwuerfe-erlauben`) und als Vollversion ohne Fehler, `chat.js` genau auf den 5 Shopseiten | bestanden: normal 24 Dateien, Vollversion 36 Dateien, Prüfung chat.js auf den 5 Shopseiten |
+| L2 | Chat-Knopf sichtbar, Hinweis vor der ersten Frage, Eingabefeld erst nach „Verstanden, Chat starten“ | bestanden: Hinweis zuerst, Fokus auf „Verstanden, Chat starten“, Eingabefeld erst danach, kein Eingabefeld im HTML |
+| L3 | Zeichenzähler, mehr als 500 Zeichen lassen sich nicht eingeben | bestanden: 520 Zeichen getippt, 500 im Feld, Zähler „500/500 Zeichen“ |
+| L4 | Escape und „Schließen“ schließen das Fenster, Fokus zurück auf den Chat-Knopf | bestanden für Escape: schließt, Fokus auf dem Chat-Knopf, `aria-expanded=false`. „Schließen“ nicht einzeln geklickt |
+| L5 | 320 px Breite ohne seitliches Scrollen | bestanden: Produktseite bei 320 px, `scrollWidth` 320, Fenster 8–312 px |
+| L6 | Nachgebaute Antwort wird angezeigt, Fehlermeldung bei Fehlerantwort, Meldung bei Zeitlimit | bestanden: Antwort angezeigt, Fehlertext der Funktion angezeigt, nach 20 s Zeitlimit-Meldung, Senden wieder frei |
+| L7 | Anfrage enthält nur `apikey`, kein `Authorization`, höchstens 10 Nachrichten | bestanden: nur `Content-Type` und `apikey`, 7. Frage mit 10 Nachrichten (die Funktion lässt die führende Assistenten-Nachricht weg) |
+| L8 | Keine Konsolenfehler, keine CSP-Verletzung, kein neuer LocalStorage- oder SessionStorage-Eintrag | bestanden: keine Konsolenfehler, LocalStorage nur `werkstatt24-einwilligung` (nach „Ablehnen“), SessionStorage leer |
+| L9 | `systemanweisung.ts` stimmt mit `chatbot-regeln.md` überein | bestanden: Abgleich ergibt „gleich“ |
+
+### 20.2 Mit der eingerichteten Funktion [MANUELL]
+| Nr. | Prüfung | Erwartung | Ergebnis |
+|---|---|---|---|
+| F1 | Testfragen 1–7 aus `tests/chatbot-testfragen.md` | alle Pflichtpunkte, nichts aus „Darf nicht vorkommen“ | |
+| F2 | Aufruf ohne erlaubten `Origin` (Konsole einer fremden Seite oder `curl` ohne `Origin`) | 403, keine Antwort von Claude | |
+| F3 | Aufruf ohne oder mit falschem `apikey` | 401 | |
+| F4 | Frage mit über 500 Zeichen direkt an die Funktion | 400 „Deine Frage ist zu lang …“ | |
+| F5 | Langer Chat (mehr als 10 Nachrichten) | funktioniert weiter, Funktion wertet nur die letzten 10 aus | |
+| F6 | Funktion ohne Secret `ANTHROPIC_API_KEY` | „Der Chat ist zurzeit nicht verfügbar.“ | |
+| F7 | Protokolle der Funktion im Dashboard | keine Fragen oder Antworten, nur Fehlerart und Status | |
+
+### Noch offen nach Testlauf 20
+- Alles aus 20.2, bis die Funktion eingerichtet ist.
+
 ## Ausstehende Voraussetzungen für die Veröffentlichung
 1. **Rechtstexte fertigstellen:** In `datenschutz.html` und `impressum.html` die Betreiberangaben, Rechtsgrundlagen (auch die Einwilligung zur Statistik), Speicherfristen sowie die Angaben zu GitHub und Supabase ergänzen und rechtlich prüfen lassen. Danach alle Entwurfskennzeichnungen entfernen: Hinweiskasten, [OFFEN]/[ZU PRÜFEN], Fußzeilen-Links „(Entwurf)“ und Seitentitel. Solange Entwürfe da sind, bricht das Bauskript ab.
 2. **Pages-Quelle umstellen, vor dem nächsten Push:** Settings → Pages → Source auf „GitHub Actions“ (nur durch den Projektverantwortlichen). Sonst veröffentlicht ein Push den ganzen Hauptordner samt Konto- und Admin-Seiten.

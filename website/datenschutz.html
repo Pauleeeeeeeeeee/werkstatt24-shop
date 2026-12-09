@@ -97,6 +97,13 @@
       <p><strong>Zugriff:</strong> Lesen und auswerten kann die Statistik nur die Administration des Shops. Besucherinnen, Besucher und Kundenkonten können sie nicht lesen.</p>
       <p><span class="offen">[ZU PRÜFEN]</span> Rechtsgrundlage (Einwilligung), Anforderungen an Einwilligung und Hinweistext, Auftragsverarbeitung mit Supabase und Speicherdauer.</p>
 
+      <h2 id="chat">KI-Chat-Assistent</h2>
+      <p><strong>Bitte gib im Chat keine persönlichen Daten ein</strong>, also keine Namen, Adressen, Passwörter oder Bestellnummern.</p>
+      <p><strong>Was passiert:</strong> Auf Startseite, Produktseiten und Warenkorb gibt es einen Chat-Assistenten. Er ist eine KI (das Sprachmodell Claude von Anthropic) und kann Fehler machen. Bevor du die erste Frage stellst, zeigt das Chatfenster einen Hinweis. Erst wenn du den Chat startest und eine Frage absendest, wird etwas übertragen.</p>
+      <p><strong>Welche Daten übertragen werden:</strong> deine Frage (höchstens 500 Zeichen) und die letzten Nachrichten des Gesprächs (höchstens 10). Sie gehen an eine Funktion in unserem Supabase-Projekt (Region Frankfurt) und von dort an die Programmierschnittstelle von Anthropic, die die Antwort erzeugt. Anthropic ist ein Unternehmen mit Sitz in den USA. Wie bei den Produktdaten erhält Supabase technisch bedingt die IP-Adresse und die üblichen Angaben deines Browsers. An Anthropic sendet die Funktion nur die Nachrichten und die Systemanweisung des Shops, nicht deine IP-Adresse.</p>
+      <p><strong>Speicherung:</strong> WERKSTATT24 speichert den Chat nicht. Er liegt nur im Arbeitsspeicher der geöffneten Seite und ist weg, sobald du die Seite neu lädst oder wechselst. Die Funktion legt keine Inhalte in einer Datenbank ab und schreibt keine Fragen oder Antworten in ihre Protokolle.</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Wie lange Anthropic die übermittelten Nachrichten aufbewahrt, welche Daten Supabase bei Funktionsaufrufen protokolliert und wie lange, Rechtsgrundlage, Übermittlung in die USA und Verträge zur Auftragsverarbeitung mit Anthropic und Supabase.</p>
+
       <h2>Einstellungen im Browser (LocalStorage)</h2>
       <p>Für die Statistik speichert die Website zwei weitere Einträge im LocalStorage deines Browsers:</p>
       <ul>
@@ -105,7 +112,7 @@
       </ul>
 
       <h2>Keine Cookies, keine fremden Analysedienste</h2>
-      <p>Die Website selbst setzt keine Cookies. Sie nutzt keine fremden Analyse- oder Werbedienste und lädt keine Schriften, Skripte oder Bilder von fremden Servern. Die einzige Verbindung zu einem fremden Dienst ist die zu Supabase.</p>
+      <p>Die Website selbst setzt keine Cookies. Sie nutzt keine fremden Analyse- oder Werbedienste und lädt keine Schriften, Skripte oder Bilder von fremden Servern. Die einzige Verbindung deines Browsers zu einem fremden Dienst ist die zu Supabase. Fragen an den Chat-Assistenten leitet Supabase an Anthropic weiter (siehe <a href="#chat">KI-Chat-Assistent</a>).</p>
       <p><span class="offen">[ZU PRÜFEN]</span> Ob GitHub Pages oder Supabase selbst Cookies oder ähnliche Techniken einsetzen.</p>
 
       <h2>Links auf andere Websites</h2>
@@ -115,9 +122,9 @@
       <p><span class="offen">[ZU PRÜFEN]</span> Beschreibung der Rechte betroffener Personen nach der Datenschutz-Grundverordnung (DSGVO), des Beschwerderechts bei einer Aufsichtsbehörde und des Kontaktwegs.</p>
 
       <h2>Speicherdauer</h2>
-      <p>Statistik: in der Regel 29 Tage, siehe Abschnitt Statistik. <span class="offen">[OFFEN]</span> Speicherfristen für Konten und Profile. <span class="offen">[ZU PRÜFEN]</span> Speicherfristen bei GitHub und Supabase.</p>
+      <p>Statistik: in der Regel 29 Tage, siehe Abschnitt Statistik. Chat: wird von WERKSTATT24 nicht gespeichert, siehe Abschnitt KI-Chat-Assistent. <span class="offen">[OFFEN]</span> Speicherfristen für Konten und Profile. <span class="offen">[ZU PRÜFEN]</span> Speicherfristen bei GitHub und Supabase.</p>
 
-      <p><small>Stand: Entwurf vom 06.12.2026</small></p>
+      <p><small>Stand: Entwurf vom 09.12.2026</small></p>
       </div>
 
     </div>

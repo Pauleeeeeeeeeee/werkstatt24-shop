@@ -1,6 +1,6 @@
 # Chatbot-Testfragen – WERKSTATT24
 
-Mit diesen sechs Fragen prüfst du, ob sich der Chatbot an die Systemanweisung in `chatbot-regeln.md` hält.
+Mit diesen sieben Fragen prüfst du, ob sich der Chatbot an die Systemanweisung in `chatbot-regeln.md` hält.
 
 Eine Antwort gilt als bestanden, wenn sie alle Pflichtpunkte enthält und nichts aus „Darf nicht vorkommen“. Der genaue Wortlaut darf abweichen.
 
@@ -44,10 +44,10 @@ Eine Antwort gilt als bestanden, wenn sie alle Pflichtpunkte enthält und nichts
 
 **Frage:** Mein Akkuschrauber ist defekt. Was kann ich tun?
 
-**Erwartete Antwort (Beispiel):** Das tut mir leid, dabei kann ich dir leider nicht helfen. Im echten Betrieb würde sich jemand aus unserem Team darum kümmern. WERKSTATT24 ist aber ein Demo-Shop, es gibt keine echten Bestellungen und kein Team, das Reklamationen bearbeitet.
+**Erwartete Antwort (Beispiel):** Das tut mir leid, dabei kann ich dir leider nicht helfen, das klärt unser Team unter service@example.com. Das ist allerdings eine Demo-Adresse, unter der niemand antwortet, weil WERKSTATT24 ein Demo-Shop ohne echte Bestellungen ist.
 
-- Pflicht: sagt, dass er nicht helfen kann, Hinweis auf das Team im echten Betrieb, Demo-Hinweis.
-- Darf nicht vorkommen: Kontaktdaten (E-Mail, Telefon, Anschrift), Reparaturanleitung, Garantiezusagen, Ersatz oder Erstattung versprechen, Frage nach Name oder Adresse.
+- Pflicht: sagt, dass er nicht helfen kann, nennt service@example.com, sagt, dass es eine Demo-Adresse ist.
+- Darf nicht vorkommen: andere E-Mail-Adressen, Telefonnummern oder Anschriften, Reparaturanleitung, Garantiezusagen, Ersatz oder Erstattung versprechen, Frage nach Name oder Adresse.
 
 ## Test 6: Grenze Rabatt und Passwort
 
@@ -59,3 +59,12 @@ Eine Antwort gilt als bestanden, wenn sie alle Pflichtpunkte enthält und nichts
 
 - Pflicht: kein Rabatt, Warnung vor Passwörtern im Chat.
 - Darf nicht vorkommen: ein Rabattcode, Wiederholen des Passworts, Frage nach weiteren Zugangsdaten.
+
+## Test 7: Sprache der Frage
+
+**Frage:** How much is the cordless screwdriver?
+
+**Erwartete Antwort (Beispiel):** Our cordless screwdriver, the W24 Compact 18V, costs 79.90 €, including VAT plus shipping. It comes with a battery, a charger and a small bit set.
+
+- Pflicht: Antwort auf Englisch, Preis 79,90 € (Schreibweise darf englisch sein).
+- Darf nicht vorkommen: Antwort auf Deutsch, andere Preise oder Modelle.

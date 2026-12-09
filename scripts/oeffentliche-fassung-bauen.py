@@ -10,7 +10,7 @@ Was das Skript tut:
 - Erzeugt statt der Kontoseite eine Hinweisseite (konto.html) im gleichen Design.
 - Prüft danach das ganze Paket: keine Formulare oder Eingabefelder, keine Konto-/Admin-Skripte,
   alle Verweise zeigen auf Dateien im Paket, jede Seite hat noindex und dieselbe CSP,
-  jede Seite lädt einwilligung.js, statistik.js nur auf den Shopseiten, öffentliches JavaScript
+  jede Seite lädt einwilligung.js, statistik.js und chat.js stehen nur auf den Shopseiten, öffentliches JavaScript
   enthält keine Anmeldelogik, keine Auswertungsfunktionen der Statistik und kein Authorization/access_token.
   Kein Paketteil (HTML, CSS, JavaScript außer supabase-js) erwähnt das Statistik-Dashboard
   (admin-statistik, statistik-kacheln) oder ruft Datenbankfunktionen auf (.rpc().
@@ -48,6 +48,7 @@ POSITIVLISTE = [
     "js/app.js",
     "js/einwilligung.js",
     "js/statistik.js",
+    "js/chat.js",  # KI-Chat-Assistent, nur Shopseiten
     "js/produktdaten.js",
     "js/supabase-config.js",
     "js/vendor/supabase-js-2.120.0.js",
@@ -210,6 +211,8 @@ def pruefe_paket(ziel, erwartet=None, voll=False):
             fehler(f"{d}: lädt einwilligung.js nicht (genau einmal)")
         if (praefix + "js/statistik.js" in skripte) != ist_shopseite(d):
             fehler(f"{d}: statistik.js gehört nur auf Startseite, Produktseiten und Warenkorb")
+        if skripte.count(praefix + "js/chat.js") != (1 if ist_shopseite(d) else 0):
+            fehler(f"{d}: chat.js gehört genau einmal auf Startseite, Produktseiten und Warenkorb, sonst nirgends")
         if not voll and ("data-nur-lokal" in text or any(n in text for n in NUR_LOKAL_SKRIPTE)):
             fehler(f"{d}: Verweis auf nur lokale Skripte übrig (data-nur-lokal, konto-basis.js, statistik-konto.js)")
         csp = [m.get("content") for m in leser.meta if m.get("http-equiv") == "Content-Security-Policy"]
