@@ -9,8 +9,7 @@ Diese Schritte machst du selbst. Claude führt nichts in Supabase oder bei Anthr
 | Teil | Datei | Aufgabe |
 |---|---|---|
 | Systemanweisung | `chatbot-regeln.md` | Regeln für den Bot (Quelle) |
-| Funktion | `supabase/functions/chat/index.ts` | prüft die Anfrage und fragt Claude Haiku 5.5 |
-| Systemanweisung für die Funktion | `supabase/functions/chat/systemanweisung.ts` | gleicher Text wie `chatbot-regeln.md` |
+| Funktion | `supabase/functions/chat/index.ts` | enthält die Systemanweisung (gleicher Text wie `chatbot-regeln.md`), prüft die Anfrage und fragt Claude Haiku 5.5 |
 | Chatfenster | `website/js/chat.js`, `website/css/style.css` | Knopf, Hinweis, Eingabe, Verlauf |
 
 Feste Werte der Funktion:
@@ -40,10 +39,9 @@ Die Bibliothek ist fest auf `@anthropic-ai/sdk` Version 1.18.0 eingestellt. Laut
 
 1. Im Supabase-Dashboard: **Edge Functions → Deploy a new function → Via Editor**.
 2. Name: `chat` (genau so, klein geschrieben).
-3. Den Inhalt von `supabase/functions/chat/index.ts` in die Datei `index.ts` des Editors kopieren.
-4. Im Editor eine zweite Datei `systemanweisung.ts` anlegen und den Inhalt von `supabase/functions/chat/systemanweisung.ts` hineinkopieren.
-5. Bereitstellen (Deploy).
-6. In den Einstellungen der Funktion **„Verify JWT“ ausschalten**. Die Prüfung übernimmt die Funktion selbst (erlaubte Herkunft und Publishable Key).
+3. Den Beispielcode im Editor löschen und den gesamten Inhalt von `supabase/functions/chat/index.ts` in die Datei `index.ts` kopieren. Die Systemanweisung steckt schon darin, eine zweite Datei ist nicht nötig.
+4. Bereitstellen (Deploy).
+5. In den Einstellungen der Funktion **„Verify JWT“ ausschalten**. Die Prüfung übernimmt die Funktion selbst (erlaubte Herkunft und Publishable Key).
 
 Die Funktion ist danach unter `https://maqneymolmynclbamlbn.supabase.co/functions/v1/chat` erreichbar. Die Content-Security-Policy der Website erlaubt diese Adresse schon.
 
@@ -59,12 +57,12 @@ Bitte nur erfundene Fragen stellen, keine echten persönlichen Daten.
 
 ## Wenn sich die Systemanweisung ändert
 
-`chatbot-regeln.md` und `supabase/functions/chat/systemanweisung.ts` werden immer gemeinsam geändert. Danach kopierst du `systemanweisung.ts` erneut in den Editor der Funktion und stellst sie neu bereit.
+`chatbot-regeln.md` und die Konstante `SYSTEMANWEISUNG` in `supabase/functions/chat/index.ts` werden immer gemeinsam geändert. Danach kopierst du `index.ts` erneut in den Editor der Funktion und stellst sie neu bereit.
 
 Mit diesem Befehl prüfst du im Projektordner, ob beide Texte übereinstimmen. Er gibt `gleich` oder `UNTERSCHIEDLICH` aus:
 
 ```bash
-python3 -I -c "import pathlib,re; t=pathlib.Path('supabase/functions/chat/systemanweisung.ts').read_text(encoding='utf-8'); m=re.search(r'= \x60(.*)\x60;', t, re.S); print('gleich' if m and m.group(1)==pathlib.Path('chatbot-regeln.md').read_text(encoding='utf-8') else 'UNTERSCHIEDLICH')"
+python3 -I -c "import pathlib,re; t=pathlib.Path('supabase/functions/chat/index.ts').read_text(encoding='utf-8'); m=re.search(r'const SYSTEMANWEISUNG = \x60(.*?)\x60;', t, re.S); print('gleich' if m and m.group(1)==pathlib.Path('chatbot-regeln.md').read_text(encoding='utf-8') else 'UNTERSCHIEDLICH')"
 ```
 
 ## Wenn etwas nicht klappt

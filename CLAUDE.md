@@ -72,8 +72,8 @@
 - `website/js/statistik-konto.js` = Rollenprüfung der Statistik (Besucher, Kunde, Admin), nur lokale Vollversion (`data-nur-lokal`)
 - `website/js/produktdaten.js` = lädt die Produktdaten aus Supabase und zeigt sie an (siehe „Supabase-Anbindung der Website“)
 - `website/js/chat.js` = Chatfenster des KI-Chat-Assistenten, nur Shopseiten (siehe „KI-Chat-Assistent (Regeln)“)
-- `chatbot-regeln.md` = Systemanweisung des Chat-Assistenten (sechs Bausteine), Quelle für `supabase/functions/chat/systemanweisung.ts`
-- `supabase/functions/chat/` = Supabase Edge Function `chat` (`index.ts`, `systemanweisung.ts`), Bereitstellung nur durch mich im Dashboard
+- `chatbot-regeln.md` = Systemanweisung des Chat-Assistenten (sechs Bausteine), Quelle für die Konstante `SYSTEMANWEISUNG` in `supabase/functions/chat/index.ts`
+- `supabase/functions/chat/` = Supabase Edge Function `chat` (nur `index.ts`, mit eingebauter Systemanweisung), Bereitstellung nur durch mich im Dashboard
 - `tests/chatbot-testfragen.md` = Testfragen mit erwarteter Antwort, `tests/anleitung-chatbot.md` = Einrichtung und Tests des Chats durch mich
 - `website/js/supabase-config.js` = öffentliche Project URL und Publishable Key (sonst nichts)
 - `website/js/vendor/` = supabase-js als lokale Datei mit fester Version (`supabase-js-<version>.js`), Lizenz (`supabase-js-LIZENZ.txt`), Lizenzen der mitgebündelten Pakete (`supabase-js-DRITTLIZENZEN.txt`) und Nachweis (`README.md`: Version, Quelle, Prüfsumme, Lizenzen)
@@ -269,7 +269,7 @@
 
 ## KI-Chat-Assistent (Regeln)
 **Stand 09.12.2026:** Funktion und Chatfenster sind gebaut (Branch `develop`). Eingerichtet wird die Funktion von mir nach `tests/anleitung-chatbot.md`, getestet nach `tests/funktionstests.md`, Testlauf 20.
-- **Systemanweisung:** steht in `chatbot-regeln.md` (nur die sechs Bausteine) und wortgleich in `supabase/functions/chat/systemanweisung.ts`. Beide werden nur gemeinsam geändert. Testfragen stehen getrennt in `tests/chatbot-testfragen.md`. Weiterleitung nur an die Demo-Adresse `service@example.com`, als Demo gekennzeichnet.
+- **Systemanweisung:** steht in `chatbot-regeln.md` (nur die sechs Bausteine) und wortgleich als Konstante `SYSTEMANWEISUNG` in `supabase/functions/chat/index.ts`. Beide werden nur gemeinsam geändert. Testfragen stehen getrennt in `tests/chatbot-testfragen.md`. Weiterleitung nur an die Demo-Adresse `service@example.com`, als Demo gekennzeichnet.
 - **Funktion `chat`:** Modell `claude-haiku-5-5`, `effort: low`, `max_tokens` 1024. Höchstens 500 Zeichen pro Frage, ausgewertet werden die letzten 10 Nachrichten. Erlaubte Ursprünge nur `http://127.0.0.1:8765` und `https://pauleeeeeeeeeee.github.io`, dazu ein Publishable Key im Header `apikey`. „Verify JWT“ ist aus, die Funktion prüft selbst. Die SDK-Version ist fest (`npm:@anthropic-ai/sdk@1.18.0`), ein Update nur nach meiner Freigabe.
 - **API-Schlüssel:** nur als Supabase-Secret `ANTHROPIC_API_KEY`, eingetragen von mir. Nie in eine Datei, einen Prompt, einen Screenshot oder auf GitHub. Kostenschutz ist das Ausgabenlimit bei Anthropic, denn `Origin` lässt sich außerhalb des Browsers fälschen.
 - **Keine Speicherung:** Der Verlauf liegt nur im Arbeitsspeicher der Seite, kein neuer LocalStorage- oder SessionStorage-Schlüssel. Die Funktion speichert nichts und protokolliert keine Inhalte. Keine Datenbanktabelle, kein SQL.

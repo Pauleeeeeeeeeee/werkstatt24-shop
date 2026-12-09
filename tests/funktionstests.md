@@ -891,7 +891,7 @@ Einrichtung und Ablauf: `tests/anleitung-chatbot.md`. Inhaltliche Testfragen: `t
 | L6 | Nachgebaute Antwort wird angezeigt, Fehlermeldung bei Fehlerantwort, Meldung bei Zeitlimit | bestanden: Antwort angezeigt, Fehlertext der Funktion angezeigt, nach 20 s Zeitlimit-Meldung, Senden wieder frei |
 | L7 | Anfrage enthält nur `apikey`, kein `Authorization`, höchstens 10 Nachrichten | bestanden: nur `Content-Type` und `apikey`, 7. Frage mit 10 Nachrichten (die Funktion lässt die führende Assistenten-Nachricht weg) |
 | L8 | Keine Konsolenfehler, keine CSP-Verletzung, kein neuer LocalStorage- oder SessionStorage-Eintrag | bestanden: keine Konsolenfehler, LocalStorage nur `werkstatt24-einwilligung` (nach „Ablehnen“), SessionStorage leer |
-| L9 | `systemanweisung.ts` stimmt mit `chatbot-regeln.md` überein | bestanden: Abgleich ergibt „gleich“ |
+| L9 | Systemanweisung in `index.ts` stimmt mit `chatbot-regeln.md` überein | bestanden: Abgleich ergibt „gleich“ (09.12.2026, nach dem Umzug in `index.ts` wiederholt) |
 
 ### 20.2 Mit der eingerichteten Funktion [MANUELL]
 | Nr. | Prüfung | Erwartung | Ergebnis |
