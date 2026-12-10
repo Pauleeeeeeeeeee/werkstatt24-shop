@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin: Chat-Assistent – WERKSTATT24</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/einwilligung.js" defer></script>
+<script src="js/konto-basis.js" defer></script>
+<script src="js/admin.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#hauptinhalt">Zum Inhalt springen</a>
+
+<div class="demo-streifen" role="note">Demo-Shop: keine echten Bestellungen<span class="demo-zusatz">WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt. Bitte gib keine echten persönlichen Daten ein.</span></div>
+
+<header class="kopf">
+  <div class="inhalt">
+    <a class="logo" href="index.html">WERKSTATT24</a>
+    <button type="button" class="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+    <nav class="nav" id="hauptnavigation" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html#start">Start</a></li>
+        <li><a href="index.html#produkte">Produkte</a></li>
+        <li><a href="index.html#service">Service</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="konto-link" href="konto.html">Konto</a>
+    <a class="warenkorb" href="warenkorb.html">Warenkorb (0)</a>
+  </div>
+</header>
+
+<main id="hauptinhalt">
+  <div class="konto-seite">
+    <div class="inhalt">
+      <h1>Admin: Chat-Assistent</h1>
+      <p class="demo-hinweis-klein">Admin-Bereich des Demo-Shops. Kontaktanfragen enthalten nur erfundene Testdaten. Niemand bearbeitet sie wirklich.</p>
+      <noscript>
+        <p class="daten-hinweis">Anmeldung und Kundenkonto brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <div id="konto-status" class="korb-hinweis" role="status" aria-live="polite" hidden></div>
+      <div id="nicht-angemeldet" class="korb-box" hidden>
+        <h2>Bitte melde dich an</h2>
+        <p>Diese Seite ist nur nach der Anmeldung sichtbar.</p>
+        <a class="button" href="anmelden.html" data-anmelde-link>Zur Anmeldung</a>
+      </div>
+      <div id="kein-zugriff" class="korb-box" hidden>
+        <h2>Kein Zugriff</h2>
+        <p>Dieser Bereich ist nur für Admins. Mit deinem Konto kannst du ihn nicht nutzen.</p>
+        <a class="button" href="konto.html">Zu deinem Konto</a>
+      </div>
+      <div id="admin-bereich" data-geschuetzt hidden>
+      <nav class="admin-nav" aria-label="Admin-Bereich">
+        <ul>
+          <li><a href="admin.html">Produkte</a></li>
+          <li><a href="admin-kunden.html">Kunden</a></li>
+          <li><a href="admin-bestellungen.html">Bestellungen</a></li>
+          <li><a href="admin-statistik.html">Statistik</a></li>
+          <li><a href="admin-chat.html" aria-current="page">Chat-Assistent</a></li>
+          <li><a href="konto.html">Zum Konto</a></li>
+        </ul>
+      </nav>
+        <p>Nutzung des KI-Chat-Assistenten in den letzten 30 Tagen und die eingegangenen Kontaktanfragen. Das Chat-Protokoll enthält keine Fragen und keine Antworten, nur Ergebnis, Fehlerart und Tokens. Alle Werte berechnet die Datenbank.</p>
+        <div class="statistik-werkzeuge">
+          <button type="button" class="button-zweit" id="chat-aktualisieren">Aktualisieren</button>
+          <p class="formular-meldung" id="chat-meldung" role="status" aria-live="polite" data-ausgabe></p>
+        </div>
+        <div id="chat-fehler" class="korb-hinweis hinweis-fehler" role="alert" tabindex="-1" hidden></div>
+
+        <div id="chat-daten" hidden>
+          <p class="statistik-zeitraum" id="chat-zeitraum" data-ausgabe></p>
+          <p id="chat-leer" class="korb-hinweis" hidden>In den letzten 30 Tagen gab es keine Anfragen an den Chat. Die Fehlerquote erscheint deshalb als „–“.</p>
+
+          <section class="statistik-abschnitt" aria-labelledby="chat-kennzahlen-titel">
+            <h2 id="chat-kennzahlen-titel">Kennzahlen</h2>
+            <ul class="kpi-raster" id="chat-kacheln" data-liste></ul>
+          </section>
+
+          <section class="statistik-abschnitt" aria-labelledby="chat-fehlerarten-titel">
+            <h2 id="chat-fehlerarten-titel">Fehler nach Art</h2>
+            <table class="admin-tabelle statistik-tabelle">
+              <caption class="nur-leser">Anzahl der Fehler je Fehlerart in den letzten 30 Tagen</caption>
+              <thead>
+                <tr><th scope="col">Fehlerart</th><th scope="col">Anzahl</th></tr>
+              </thead>
+              <tbody id="chat-fehler-zeilen" data-liste></tbody>
+            </table>
+          </section>
+
+          <section class="statistik-abschnitt" aria-labelledby="kontakt-titel">
+            <h2 id="kontakt-titel">Kontaktanfragen</h2>
+            <p>Neueste zuerst. Gespeichert werden Anfragen in der Regel 30 Tage, danach löscht die Datenbank sie automatisch.</p>
+            <p id="keine-kontaktanfragen" class="korb-hinweis" hidden>Es sind keine Kontaktanfragen vorhanden.</p>
+            <ul class="kontakt-liste" id="kontakt-liste" data-liste></ul>
+          </section>
+
+          <section class="statistik-abschnitt" aria-labelledby="chat-erlaeuterung-titel">
+            <h2 id="chat-erlaeuterung-titel">So sind die Zahlen zu lesen</h2>
+            <dl class="erlaeuterungen">
+              <dt>Zeitraum</dt>
+              <dd>Ausgewertet werden die letzten 30 Tage. Ältere Zeilen werden in der Regel stündlich gelöscht, bei pausiertem Datenbankdienst auch später.</dd>
+              <dt>Anfragen</dt>
+              <dd>Jede Frage, die die Funktion „chat“ angenommen hat: erfolgreiche Antworten und Fehler. Ungültige Anfragen (fremde Herkunft, falscher Schlüssel, zu lange Frage) zählen nicht, denn sie erreichen Claude nicht.</dd>
+              <dt>Tokens</dt>
+              <dd>Eingabe-Tokens sind vor allem die Systemanweisung mit dem Sortiment und der Gesprächsverlauf. Ausgabe-Tokens sind die Antwort, einschließlich des kurzen Nachdenkens des Modells.</dd>
+              <dt>Geschätzte Kosten</dt>
+              <dd>Berechnet mit dem Listenpreis von Claude Haiku 5.5 (0,10 US-Dollar je 1 Million Eingabe-Tokens, 0,50 US-Dollar je 1 Million Ausgabe-Tokens, Stand 03.11.2026). Das ist eine Schätzung, keine Abrechnung. Maßgeblich ist die Anthropic Console.</dd>
+              <dt>Fehlerarten</dt>
+              <dd>Sortiment: Produktdaten nicht ladbar. Zeitlimit: keine Verbindung oder zu langsam. Anfragelimit: zu viele Anfragen bei Anthropic. Schlüssel: API-Schlüssel fehlt oder ist ungültig. API: sonstiger Fehler bei Anthropic. Abgelehnt: Claude hat die Antwort verweigert. Leer: keine Antwort. Unbekannt: sonstiger Fehler.</dd>
+              <dt>Formular angeboten</dt>
+              <dd>Wie oft Claude das Kontaktformular angefordert hat. Ob es danach abgeschickt wurde, zeigt die Liste der Kontaktanfragen.</dd>
+              <dt>Verlässlichkeit</dt>
+              <dd>Protokollzeilen und Kontaktanfragen lassen sich mit dem öffentlichen Schlüssel auch direkt anlegen. Prüfregeln und Mengenbremsen begrenzen das. Die Zahlen sind deshalb eine Lernhilfe, keine belastbare Geschäftszahl.</dd>
+            </dl>
+          </section>
+        </div>
+        <p class="admin-abmelden"><button type="button" class="button-zweit" data-abmelden>Abmelden</button></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="fuss" id="kontakt">
+  <div class="inhalt">
+    <ul>
+      <li><a href="impressum.html">Impressum (Entwurf)</a></li>
+      <li><a href="datenschutz.html">Datenschutzhinweis (Entwurf)</a></li>
+      <li><a href="bildnachweis.html">Bildnachweis</a></li>
+      <li><button type="button" class="fuss-knopf" data-einwilligung-oeffnen hidden>Datenschutz-Einstellungen</button></li>
+    </ul>
+    <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung. Bitte gib keine echten persönlichen Daten ein, auch nicht in Formularen.</p>
+    <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>
+  </div>
+</footer>
+
+</body>
+</html>

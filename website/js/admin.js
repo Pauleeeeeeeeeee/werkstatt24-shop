@@ -1,4 +1,4 @@
-/* ===== Admin-Bereich: Produkte, Produkt bearbeiten, Kunden, Bestellungen =====
+/* ===== Admin-Bereich: Produkte, Produkt bearbeiten, Kunden, Bestellungen, Statistik, Chat-Assistent =====
    Zugang nur nach geprüfter Anmeldung UND Eintrag in der Tabelle admins (W24Konto.schuetzeSeite).
    Die eigentliche Sperre sind GRANT und RLS: Ein Kunde, der diese Seite irgendwie öffnet,
    bekommt von der Datenbank keine fremden Daten und kann nichts ändern.
@@ -24,6 +24,7 @@
   else if ($("kunden-liste")) { K.schuetzeSeite({ admin: true, zeige: kundenListe }); }
   else if ($("bestell-liste")) { K.schuetzeSeite({ admin: true, zeige: bestellListe }); }
   else if ($("statistik-kacheln")) { statistikSeite(); }
+  else if ($("chat-kacheln")) { chatSeite(); }
 
   function istText(t) { return typeof t === "string" && t.trim() !== ""; }
   function istGanzzahl(n) { return typeof n === "number" && Number.isSafeInteger(n); }
@@ -781,6 +782,244 @@
           laedt = false;
           knopf.removeAttribute("aria-disabled");
         });
+    }
+
+    knopf.addEventListener("click", function () { lade(true); });
+    K.schuetzeSeite({ admin: true, zeige: function () { lade(false); }, leeren: leeren });
+  }
+
+  // ================================================================ Chat-Assistent
+  // Kennzahlen und Fehler nach Art berechnet die Datenbank (chat_kennzahlen, chat_fehler, nur für Admins).
+  // Kontaktanfragen werden gelesen; geändert wird nur der Status (Spaltenrecht und RLS: nur Admins).
+  // Hier wird nur geprüft und formatiert, nichts nachgerechnet.
+
+  function chatSeite() {
+    var zahlFormat = new Intl.NumberFormat("de-DE");
+    var quotenFormat = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    var dollarFormat = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+    var knopf = $("chat-aktualisieren");
+    var laedt = false;
+    var nr = 0;   // verspätete Antworten eines älteren Ladevorgangs verwerfen
+
+    var KONTAKT_SPALTEN = "id, name, email, anliegen, nachricht, status, erstellt_am, erledigt_am";
+    var FEHLERARTEN = {
+      sortiment: "Sortiment (Produktdaten nicht ladbar)",
+      zeitlimit: "Zeitlimit oder keine Verbindung",
+      anfragelimit: "Anfragelimit bei Anthropic",
+      schluessel: "API-Schlüssel fehlt oder ungültig",
+      api: "Sonstiger Fehler bei Anthropic",
+      abgelehnt: "Antwort von Claude abgelehnt",
+      leer: "Keine Antwort",
+      unbekannt: "Unbekannter Fehler"
+    };
+    var ANLIEGEN = {
+      bestellung: "Bestellung",
+      reklamation: "Reklamation oder Defekt",
+      konto: "Anmeldung oder Konto",
+      sonstiges: "Sonstiges"
+    };
+
+    function istZahl(n) { return istGanzzahl(n) && n >= 0; }
+    // numeric kommt als Zahl (oder als Text); NULL nur bei der Fehlerquote ohne Anfragen
+    function alsZahl(q) {
+      if (typeof q === "string" && /^\d+(\.\d+)?$/.test(q)) { q = Number(q); }
+      return typeof q === "number" && isFinite(q) && q >= 0 ? q : null;
+    }
+    function zahl(n) { return zahlFormat.format(n); }
+
+    function pruefeKennzahlen(z) {
+      if (!Array.isArray(z) || z.length !== 1) { return null; }
+      var k = z[0];
+      var zahlen = ["anfragen", "erfolgreich", "fehler", "eingabe_tokens", "ausgabe_tokens",
+        "formular_angeboten", "kontakt_neu", "kontakt_erledigt"];
+      var ok = k && zahlen.every(function (f) { return istZahl(k[f]); }) &&
+        (k.fehlerquote === null || (alsZahl(k.fehlerquote) !== null && alsZahl(k.fehlerquote) <= 100)) &&
+        alsZahl(k.kosten_usd) !== null &&
+        k.erfolgreich + k.fehler === k.anfragen &&
+        typeof k.zeitraum_von === "string" && typeof k.zeitraum_bis === "string";
+      return ok ? k : null;
+    }
+    function pruefeFehler(z) {
+      var arten = Object.keys(FEHLERARTEN);
+      if (!Array.isArray(z) || z.length !== arten.length) { return null; }
+      var ok = z.every(function (f, i) { return f && f.fehlerart === arten[i] && istZahl(f.anzahl); });
+      return ok ? z : null;
+    }
+    function pruefeKontakt(k) {
+      return k && istGanzzahl(k.id) && istText(k.name) && typeof k.email === "string" && /@example\.com$/.test(k.email) &&
+        Object.prototype.hasOwnProperty.call(ANLIEGEN, k.anliegen) && istText(k.nachricht) &&
+        (k.status === "neu" || k.status === "erledigt") && typeof k.erstellt_am === "string" &&
+        (k.status === "erledigt") === (typeof k.erledigt_am === "string");
+    }
+
+    function zelle(text, label) {
+      var td = neu("td", text);
+      td.dataset.label = label;
+      return td;
+    }
+    function kachel(titel, wert, zusatz) {
+      var li = neu("li", null, "kpi-kachel");
+      li.append(neu("span", titel, "kpi-titel"), neu("span", wert, "kpi-wert"));
+      if (zusatz) { li.appendChild(neu("span", zusatz, "kpi-zusatz")); }
+      return li;
+    }
+
+    function zeigeKennzahlen(k) {
+      $("chat-zeitraum").textContent = "Zeitraum: " + K.formatDatum(k.zeitraum_von) + " bis " +
+        K.formatDatum(k.zeitraum_bis) + " (die letzten 30 Tage bis zum Zeitpunkt der Abfrage).";
+      $("chat-leer").hidden = k.anfragen > 0;
+      var quote = k.fehlerquote === null ? "–" : quotenFormat.format(alsZahl(k.fehlerquote)) + " %";
+      $("chat-kacheln").replaceChildren(
+        kachel("Anfragen", zahl(k.anfragen), zahl(k.erfolgreich) + " erfolgreich, " + zahl(k.fehler) + " mit Fehler"),
+        kachel("Fehlerquote", quote, k.fehlerquote === null ? "noch keine Anfragen" : "Anteil der Anfragen mit Fehler"),
+        kachel("Eingabe-Tokens", zahl(k.eingabe_tokens), "Systemanweisung, Sortiment, Verlauf"),
+        kachel("Ausgabe-Tokens", zahl(k.ausgabe_tokens), "Antworten"),
+        kachel("Geschätzte Kosten", "≈ " + dollarFormat.format(alsZahl(k.kosten_usd)) + " US-$", "Schätzung, keine Abrechnung"),
+        kachel("Formular angeboten", zahl(k.formular_angeboten), "so oft hat Claude das Kontaktformular angefordert"),
+        kachel("Kontaktanfragen neu", zahl(k.kontakt_neu), zahl(k.kontakt_erledigt) + " erledigt")
+      );
+    }
+
+    function zeigeFehlerarten(zeilen) {
+      var tbody = $("chat-fehler-zeilen");
+      tbody.replaceChildren();
+      zeilen.forEach(function (f) {
+        var tr = neu("tr");
+        var th = neu("th");
+        th.scope = "row";
+        th.append(neu("span", FEHLERARTEN[f.fehlerart], "produkt-name"), neu("span", f.fehlerart, "produkt-info"));
+        tr.append(th, zelle(zahl(f.anzahl), "Anzahl"));
+        tbody.appendChild(tr);
+      });
+    }
+
+    function kontaktKarte(kontakt) {
+      var stand = kontakt;
+      var li = neu("li", null, "kontakt-karte");
+      var titel = neu("h3", stand.name);
+      var meta = neu("p", null, "kontakt-meta");
+      var email = neu("p", null, "kontakt-email");
+      var text = neu("p", stand.nachricht, "kontakt-nachricht");
+      var knopfStatus = neu("button", null, "button-zweit");
+      knopfStatus.type = "button";
+      var meldung = neu("p", null, "formular-meldung");
+      meldung.setAttribute("role", "status");
+      var beschaeftigt = false;
+
+      function zeigeStand() {
+        li.classList.toggle("kontakt-erledigt", stand.status === "erledigt");
+        meta.textContent = K.formatDatum(stand.erstellt_am) + " · " + ANLIEGEN[stand.anliegen] + " · Status: " +
+          (stand.status === "erledigt" ? "erledigt am " + K.formatDatum(stand.erledigt_am) : "neu");
+        email.textContent = "E-Mail: " + stand.email;
+        knopfStatus.textContent = stand.status === "erledigt" ? "Wieder auf „neu“ setzen" : "Als erledigt markieren";
+        knopfStatus.setAttribute("aria-label", knopfStatus.textContent + ": Anfrage von " + stand.name);
+      }
+
+      knopfStatus.addEventListener("click", function () {
+        if (beschaeftigt) { return; }
+        var alt = stand.status;
+        var ziel = alt === "erledigt" ? "neu" : "erledigt";
+        beschaeftigt = true;
+        knopfStatus.setAttribute("aria-disabled", "true");
+        meldung.textContent = "Wird gespeichert …";
+        K.anfrage(function (c, s) {
+          // Nur speichern, wenn der Status noch dem angezeigten entspricht; erledigt_am setzt die Datenbank.
+          return c.from("kontaktanfragen").update({ status: ziel }).eq("id", stand.id).eq("status", alt)
+            .select(KONTAKT_SPALTEN).abortSignal(s);
+        }).then(function (zeilen) {
+          if (!Array.isArray(zeilen) || zeilen.length !== 1 || !pruefeKontakt(zeilen[0]) || zeilen[0].status !== ziel) {
+            throw K.fehler("keine_zeile");
+          }
+          stand = zeilen[0];
+          zeigeStand();
+          meldung.textContent = ziel === "erledigt" ? "Als erledigt gespeichert." : "Wieder auf „neu“ gesetzt.";
+        }).catch(function (err) {
+          if (err && err.code === "verworfen") { return; }
+          meldung.textContent = (err && err.code === "keine_zeile")
+            ? "Nicht gespeichert. Die Anfrage wurde vielleicht zwischenzeitlich geändert oder gelöscht. Bitte „Aktualisieren“."
+            : "Nicht gespeichert. " + K.fehlertext(err);
+        }).finally(function () {
+          beschaeftigt = false;
+          knopfStatus.removeAttribute("aria-disabled");
+        });
+      });
+
+      zeigeStand();
+      li.append(titel, meta, email, text, knopfStatus, meldung);
+      return li;
+    }
+
+    function zeigeKontakte(zeilen) {
+      var ziel = $("kontakt-liste");
+      ziel.replaceChildren();
+      var gueltig = zeilen.filter(pruefeKontakt);
+      gueltig.forEach(function (k) { ziel.appendChild(kontaktKarte(k)); });
+      if (gueltig.length < zeilen.length) {
+        ziel.appendChild(neu("li", "Eine oder mehrere Kontaktanfragen konnten nicht angezeigt werden.", "korb-hinweis"));
+      }
+      $("keine-kontaktanfragen").hidden = zeilen.length > 0;
+    }
+
+    // Angezeigte Daten ausblenden UND löschen (bei Fehlern, Abmeldung, Verlassen der Seite)
+    function leereDaten() {
+      $("chat-daten").hidden = true;
+      $("chat-leer").hidden = true;
+      $("keine-kontaktanfragen").hidden = true;
+      ["chat-kacheln", "chat-fehler-zeilen", "kontakt-liste"].forEach(function (id) { $(id).replaceChildren(); });
+      $("chat-zeitraum").textContent = "";
+    }
+
+    function leeren() {
+      nr++;
+      laedt = false;
+      knopf.removeAttribute("aria-disabled");
+      leereDaten();
+      $("chat-fehler").hidden = true;
+      $("chat-fehler").textContent = "";
+    }
+
+    function lade(manuell) {
+      if (laedt) { return; }
+      laedt = true;
+      var meine = ++nr;
+      knopf.setAttribute("aria-disabled", "true");
+      $("chat-fehler").hidden = true;
+      $("chat-meldung").textContent = manuell ? "Daten werden aktualisiert …" : "Daten werden geladen …";
+      if (!manuell) { $("admin-bereich").hidden = false; }
+      Promise.all([
+        K.anfrage(function (c, s) { return c.rpc("chat_kennzahlen").abortSignal(s); }),
+        K.anfrage(function (c, s) { return c.rpc("chat_fehler").abortSignal(s); }),
+        K.anfrage(function (c, s) {
+          return c.from("kontaktanfragen").select(KONTAKT_SPALTEN).order("erstellt_am", { ascending: false }).abortSignal(s);
+        })
+      ]).then(function (r) {
+        if (meine !== nr) { return; }
+        var k = pruefeKennzahlen(r[0]), f = pruefeFehler(r[1]);
+        if (!k || !f || !Array.isArray(r[2])) { throw K.fehler("antwort"); }
+        zeigeKennzahlen(k);
+        zeigeFehlerarten(f);
+        zeigeKontakte(r[2]);
+        $("chat-daten").hidden = false;
+        $("chat-meldung").textContent = manuell ? "Daten aktualisiert." : "";
+      }).catch(function (err) {
+        if (meine !== nr || (err && err.code === "verworfen")) { return; }
+        var code = err && err.code, status = err && err.status;
+        if (code === "42501" || status === 401 || status === 403) {
+          K.sperre();
+          K.zeigeStatus("Diese Seite ist nur für Admins sichtbar. " + K.fehlertext(err), true);
+          return;
+        }
+        leereDaten();
+        $("chat-meldung").textContent = "";
+        var box = $("chat-fehler");
+        box.textContent = (code === "antwort" ? "Die Antwort der Datenbank war unvollständig oder ungültig. " :
+          "Die Daten konnten nicht geladen werden. ") + K.fehlertext(err) + " Mit „Aktualisieren“ kannst du es erneut versuchen.";
+        box.hidden = false;
+      }).finally(function () {
+        if (meine !== nr) { return; }
+        laedt = false;
+        knopf.removeAttribute("aria-disabled");
+      });
     }
 
     knopf.addEventListener("click", function () { lade(true); });

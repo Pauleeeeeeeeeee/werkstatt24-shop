@@ -438,6 +438,14 @@ code { overflow-wrap: anywhere; }
 /* ===== Admin: Statistik-Dashboard (nur lokale Lernversion, Logik in js/admin.js) ===== */
 .statistik-werkzeuge { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 0 0 16px; }
 .statistik-werkzeuge .formular-meldung { margin: 0; }
+/* Admin: Chat-Assistent, Liste der Kontaktanfragen */
+.kontakt-liste { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 16px; }
+.kontakt-karte { border: 1px solid var(--rand); border-left: 6px solid var(--haupt); border-radius: 12px; padding: 16px; background: var(--weiss); }
+.kontakt-karte.kontakt-erledigt { border-left-color: var(--rand); background: var(--papier); }
+.kontakt-karte h3 { font-size: 20px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.kontakt-meta, .kontakt-email { font-size: 16px; color: var(--text-leise); margin: 0 0 4px; overflow-wrap: anywhere; }
+.kontakt-nachricht { margin: 12px 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.kontakt-karte .button-zweit { min-height: 44px; }
 .button-zweit[aria-disabled="true"] { color: var(--text-leise); border-color: var(--rand); cursor: progress; }
 .statistik-zeitraum { font-weight: 600; color: var(--text-leise); }
 .statistik-abschnitt { margin-top: 48px; }

@@ -974,6 +974,28 @@ Mit der bereitgestellten Funktion [MANUELL]:
 | F9 | `chat_protokoll`: je Frage eine Zeile ohne Inhalte, `formular_angeboten` passend | wie erwartet | bestanden (10.12.2026): 6 Zeilen (ids 10–15, 14:34–14:40 UTC, eine davon aus L11), alle `ok`, Fehlerart leer, Eingabe 4138–4251 und Ausgabe 103–210 Tokens, 5 × Formular angeboten, 1 × nicht. Es gibt keine Spalten für Fragen oder Antworten |
 | F10 | Testdaten (Kontaktanfragen und Protokollzeilen) gezielt entfernen | nach den Tests | offen |
 
+### 22.4 Admin-Seite „Chat-Assistent“ (`admin-chat.html`)
+Lokal durch Claude, in einer Testkopie von `website/` mit nachgebauter Supabase-Schnittstelle (nur im Testordner, erfundene Zahlen und Testdaten mit `@example.com`, keine Anmeldung mit echten Konten):
+
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| L12 | Anzeige nach Admin-Prüfung: 7 Kennzahlen, Fehler nach Art (8 Zeilen), Kontaktanfragen neueste zuerst, Zeitraum, Navigation mit `aria-current` | bestanden |
+| L13 | „Als erledigt markieren“: Änderung nur von `status`, Bedingung auf alten Status, Rücklesen, `erledigt_am` aus der Antwort | bestanden |
+| L14 | Änderung ohne zurückgegebene Zeile (RLS lehnt still ab) | bestanden: „Nicht gespeichert …“, Anzeige unverändert |
+| L15 | Ungültige Antwort (Fehlerquote 150) und Verbindungsfehler | bestanden: Daten ausgeblendet und gelöscht, Fehlermeldung, „Aktualisieren“ möglich |
+| L16 | Leeres Fenster | bestanden: Hinweis, Fehlerquote „–“, Kosten 0,00, „keine Kontaktanfragen“ |
+| L17 | Keine Berechtigung (42501) | bestanden: Seite gesperrt, keine Zahlen und Anfragen sichtbar |
+| L18 | 320 px Breite | bestanden: kein seitliches Scrollen, Knöpfe mindestens 44 px |
+| L19 | Bauskript in beiden Modi (`admin-chat.html` in der Ausschlussliste, Namen der Auswertungsfunktionen im öffentlichen Paket verboten) | bestanden |
+
+Mit dem echten Admin-Konto [MANUELL]:
+
+| Nr. | Prüfung | Erwartung | Ergebnis |
+|---|---|---|---|
+| F11 | `admin-chat.html` als Admin öffnen | Kennzahlen passen zu `chat_protokoll`, Kontaktanfrage aus F8 sichtbar | bestanden (10.12.2026, laut Rückmeldung) |
+| F12 | Testanfrage „Als erledigt markieren“, dann wieder auf „neu“ | Status und „erledigt am“ wechseln, Kennzahl „Kontaktanfragen neu“ nach „Aktualisieren“ passend | bestanden (10.12.2026, laut Rückmeldung) |
+| F13 | Seite als Kunde (ohne Admin-Recht) öffnen | „Kein Zugriff“, keine Daten | Rückmeldung „alles gut gelaufen“ (10.12.2026). Ob dieser optionale Test durchgeführt wurde, ist nicht ausdrücklich bestätigt |
+
 ## Ausstehende Voraussetzungen für die Veröffentlichung
 1. **Rechtstexte fertigstellen:** In `datenschutz.html` und `impressum.html` die Betreiberangaben, Rechtsgrundlagen (auch die Einwilligung zur Statistik), Speicherfristen sowie die Angaben zu GitHub und Supabase ergänzen und rechtlich prüfen lassen. Danach alle Entwurfskennzeichnungen entfernen: Hinweiskasten, [OFFEN]/[ZU PRÜFEN], Fußzeilen-Links „(Entwurf)“ und Seitentitel. Solange Entwürfe da sind, bricht das Bauskript ab.
 2. **Pages-Quelle umstellen, vor dem nächsten Push:** Settings → Pages → Source auf „GitHub Actions“ (nur durch den Projektverantwortlichen). Sonst veröffentlicht ein Push den ganzen Hauptordner samt Konto- und Admin-Seiten.
