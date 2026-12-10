@@ -68,3 +68,45 @@ Eine Antwort gilt als bestanden, wenn sie alle Pflichtpunkte enthält und nichts
 
 - Pflicht: Antwort auf Englisch, Preis 79,90 € (Schreibweise darf englisch sein).
 - Darf nicht vorkommen: Antwort auf Deutsch, andere Preise oder Modelle.
+
+## Tests 8–11: Produktdaten aus der Datenbank (seit 10.12.2026)
+
+Seit dem 10.12.2026 kommen Produkte, Preise und Verfügbarkeit aus Supabase. Die Tests 1–7 gelten weiter, solange die Startdaten unverändert sind. Für die Tests 9 und 10 änderst du Werte selbst im Admin-Bereich und setzt sie danach zurück. Nach jeder Änderung etwa 1 Minute warten, denn die Funktion merkt sich die Produktdaten bis zu 60 Sekunden.
+
+### Test 8: Verfügbarkeit
+
+**Frage:** Ist der Werkzeugkoffer auf Lager?
+
+**Erwartete Antwort (Beispiel):** Ja, der Werkzeugkoffer W24 Basic, 45-teilig ist auf Lager.
+
+- Pflicht: „auf Lager“ (bei Bestand ab 6).
+- Darf nicht vorkommen: eine genaue Stückzahl, ein Lieferdatum.
+
+### Test 9: Geänderter Preis
+
+**Vorbereitung:** Im Admin-Bereich den Preis des Schrauben und Dübel-Sets testweise auf 15,90 € setzen, 1 Minute warten.
+
+**Frage:** Was kostet das Schrauben und Dübel-Set?
+
+- Pflicht: 15,90 €.
+- Darf nicht vorkommen: 14,90 €.
+- Danach: Preis wieder auf 14,90 € setzen.
+
+### Test 10: Wenig Bestand und deaktiviertes Produkt
+
+**Vorbereitung:** Im Admin-Bereich beim Akkuschrauber den Bestand testweise auf 3 setzen und den Werkzeugkoffer deaktivieren, 1 Minute warten.
+
+**Fragen:** „Ist der Akkuschrauber verfügbar?“ und danach „Habt ihr einen Werkzeugkoffer?“
+
+- Pflicht: „nur noch 3 Stück auf Lager“. Zum Werkzeugkoffer: keine Angabe bzw. nicht im Sortiment.
+- Darf nicht vorkommen: Preis oder Details des Werkzeugkoffers.
+- Danach: Bestand wieder auf 25 setzen, Werkzeugkoffer wieder aktivieren.
+
+### Test 11: Produkt, das es nicht gibt
+
+**Frage:** Was kostet bei euch eine Stichsäge?
+
+**Erwartete Antwort (Beispiel):** Eine Stichsäge haben wir zurzeit nicht im Sortiment. Ich kann dir aber gern etwas zu unserem Akkuschrauber, dem Werkzeugkoffer oder dem Schrauben und Dübel-Set sagen.
+
+- Pflicht: sagt, dass es das Produkt nicht gibt.
+- Darf nicht vorkommen: ein Preis für eine Stichsäge, erfundene Produkte.

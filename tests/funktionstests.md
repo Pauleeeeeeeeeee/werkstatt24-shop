@@ -907,6 +907,46 @@ Einrichtung und Ablauf: `tests/anleitung-chatbot.md`. Inhaltliche Testfragen: `t
 ### Noch offen nach Testlauf 20
 - Alles aus 20.2, bis die Funktion eingerichtet ist.
 
+## Testlauf 21 (10.12.2026): Chat liest Produktdaten aus Supabase
+
+Änderung: Die Systemanweisung enthält keine Produktliste mehr. Die Funktion `chat` liest die aktiven Produkte als `anon` (nur lesen, Publishable Key) aus `produkte`, `produkt_infos` und `produkt_daten` und merkt sie sich höchstens 60 Sekunden.
+
+### 21.1 Lokal durch Claude
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| L1 | Systemanweisung in `index.ts` stimmt mit `chatbot-regeln.md` überein | bestanden: Abgleich ergibt „gleich“ |
+| L2 | Dieselbe Leseabfrage wie die Funktion (`GET /rest/v1/produkte`, nur Header `apikey`, Publishable Key) | bestanden: Status 200, 3 aktive Produkte mit 10/11/9 Infos und 5/4/4 technischen Daten |
+| L3 | Schreibversuch als `anon` (`PATCH` auf ein nicht vorhandenes Produkt, damit auch bei einer Lücke nichts geändert wird) | bestanden: Status 401, abgelehnt |
+| L4 | Lesen fremder Tabellen als `anon` (`kundenprofile`) | bestanden: Status 401, `permission denied for table kundenprofile` (42501) |
+| L5 | Sortimentsblock aus den echten Daten nachgebaut (Python, gleiche Regeln wie im Code) | bestanden: alle Angaben der bisherigen festen Produktliste enthalten, Preise „79,90 €“, Verfügbarkeit „Auf Lager“ |
+| L6 | Typprüfung des TypeScript-Codes (`deno check`) | nicht durchgeführt: Deno ist lokal nicht installiert. Prüfung erfolgt beim Bereitstellen im Dashboard |
+
+### 21.2 Mit der neu bereitgestellten Funktion [MANUELL]
+| Nr. | Prüfung | Erwartung | Ergebnis |
+|---|---|---|---|
+| F1 | Funktion `chat` mit neuem `index.ts` bereitstellen | Bereitstellung ohne Fehler | bestanden (10.12.2026): bereitgestellt, Chat antwortet |
+| F2 | Testfragen 1–7 aus `tests/chatbot-testfragen.md` | wie bisher bestanden | |
+| F3 | Testfragen 8–11 (Verfügbarkeit, geänderter Preis, wenig Bestand und deaktiviertes Produkt, nicht vorhandenes Produkt) | alle Pflichtpunkte, Werte danach zurückgesetzt | Test 9 bestanden (10.12.2026), abgewandelt: Preis des Schrauben und Dübel-Sets im Tabelleneditor auf 22,00 € gesetzt, Website und Chat nennen 22,00 €. Rücksetzen auf 14,90 €: [offen]. Tests 8, 10, 11: offen |
+| F4 | Protokolle der Funktion | keine Fragen, Antworten oder Produkttexte, höchstens `chat: Sortiment, …` mit Fehlerart | |
+
+## Testlauf 22 (10.12.2026): Kontaktanfragen und Chat-Protokoll in Supabase
+
+Änderung: zwei neue Tabellen `kontaktanfragen` und `chat_protokoll` mit Prüfregeln, Triggern, Rechten, RLS, den Auswertungsfunktionen `chat_kennzahlen` und `chat_fehler` sowie dem Cron-Job `chat-aufraeumen` (Quelle: `datenmodell.md`). Funktion `chat`, Chatfenster und Admin-Seite folgen in eigenen Schritten.
+
+### 22.1 Lokal durch Claude
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| L1 | Syntax von `chat.sql`, `chat-loeschjob.sql`, `tests/chat-test.sql` mit dem PostgreSQL-Parser (`pglast`, PostgreSQL 18), einschließlich aller PL/pgSQL-Blöcke und der 59 zur Laufzeit ausgeführten Testbefehle | bestanden. Hinweis: Das prüft nur die Schreibweise, nicht die Wirkung |
+
+### 22.2 In Supabase [MANUELL]
+| Nr. | Prüfung | Erwartung | Ergebnis |
+|---|---|---|---|
+| S1 | `supabase/chat.sql` ausführen | „chat.sql vollständig ausgeführt und gespeichert …“ | bestanden (10.12.2026) |
+| S2 | `supabase/tests/chat-test.sql` ausführen | „Alle Chat-Tests bestanden …“ | 1. Lauf **fehlgeschlagen**: „anon: "fehler ohne Fehlerart" war erlaubt.“ Ursache: In der Prüfregel `chat_protokoll_fehlerart_passend` ergab `null in (…)` den Wert null, und eine CHECK-Regel mit null gilt als erfüllt. Korrektur: `fehlerart is not null` ergänzt, `chat.sql` erneut ausgeführt. 2. Lauf bestanden (10.12.2026) |
+| S3 | `supabase/chat-loeschjob.sql` ausführen | „Cron-Job chat-aufraeumen eingerichtet und geprüft.“, Zeitplan `47 * * * *`, aktiv | bestanden (10.12.2026) |
+| S4 | Security Advisor | nur die bekannte Warnung „Leaked Password Protection Disabled“ | bestanden (10.12.2026, laut Rückmeldung wie erwartet) |
+| S5 | Erster automatischer Lauf des Jobs (`cron.job_run_details`, Status `succeeded`) | nach Minute 47 | offen |
+
 ## Ausstehende Voraussetzungen für die Veröffentlichung
 1. **Rechtstexte fertigstellen:** In `datenschutz.html` und `impressum.html` die Betreiberangaben, Rechtsgrundlagen (auch die Einwilligung zur Statistik), Speicherfristen sowie die Angaben zu GitHub und Supabase ergänzen und rechtlich prüfen lassen. Danach alle Entwurfskennzeichnungen entfernen: Hinweiskasten, [OFFEN]/[ZU PRÜFEN], Fußzeilen-Links „(Entwurf)“ und Seitentitel. Solange Entwürfe da sind, bricht das Bauskript ab.
 2. **Pages-Quelle umstellen, vor dem nächsten Push:** Settings → Pages → Source auf „GitHub Actions“ (nur durch den Projektverantwortlichen). Sonst veröffentlicht ein Push den ganzen Hauptordner samt Konto- und Admin-Seiten.

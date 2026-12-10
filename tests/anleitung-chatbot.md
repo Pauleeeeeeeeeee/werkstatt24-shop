@@ -9,7 +9,9 @@ Diese Schritte machst du selbst. Claude führt nichts in Supabase oder bei Anthr
 | Teil | Datei | Aufgabe |
 |---|---|---|
 | Systemanweisung | `chatbot-regeln.md` | Regeln für den Bot (Quelle) |
-| Funktion | `supabase/functions/chat/index.ts` | enthält die Systemanweisung (gleicher Text wie `chatbot-regeln.md`), prüft die Anfrage und fragt Claude Haiku 5.5 |
+| Funktion | `supabase/functions/chat/index.ts` | enthält die Systemanweisung (gleicher Text wie `chatbot-regeln.md`), prüft die Anfrage, liest die aktiven Produkte aus Supabase (nur lesen, als Besucher) und fragt Claude Haiku 5.5 |
+
+Produkte, Preise und Verfügbarkeit stehen seit dem 10.12.2026 nicht mehr in der Systemanweisung. Die Funktion liest sie aus der Datenbank, mit denselben Rechten wie jeder Besucher der Website. Dafür brauchst du nichts einzurichten: Project URL und Publishable Key stellt Supabase der Funktion automatisch bereit. Eine Änderung im Admin-Bereich kennt der Chat nach spätestens etwa 1 Minute.
 | Chatfenster | `website/js/chat.js`, `website/css/style.css` | Knopf, Hinweis, Eingabe, Verlauf |
 
 Feste Werte der Funktion:
@@ -72,4 +74,5 @@ python3 -I -c "import pathlib,re; t=pathlib.Path('supabase/functions/chat/index.
 | „Keine Verbindung zum Chat …“ | Funktion nicht bereitgestellt, falscher Name oder CORS abgelehnt | Name `chat` prüfen, „Verify JWT“ aus, Seite über `http://127.0.0.1:8765` öffnen (nicht `localhost`) |
 | „Diese Anfrage ist nicht erlaubt.“ | fremde Herkunft oder falscher Publishable Key | Adresse der Seite und `supabase-config.js` prüfen |
 | „Der Chat ist zurzeit nicht verfügbar.“ | Secret fehlt oder Schlüssel ungültig | Schritt 2 wiederholen, Logs der Funktion ansehen |
+| „Der Chat ist zurzeit nicht verfügbar.“ und im Log `chat: Sortiment, …` | Produktdaten konnten nicht gelesen werden (Verbindung, Zeitlimit, kein gültiges aktives Produkt) | Website prüfen: Zeigt sie die Produkte? Im Log steht die Art des Fehlers |
 | „Gerade gibt es viele Anfragen …“ | Anfragelimit bei Anthropic erreicht | kurz warten |

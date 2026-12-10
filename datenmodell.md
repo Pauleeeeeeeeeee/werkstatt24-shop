@@ -4,9 +4,11 @@ Stand: 06.12.2026 · Entwurf, umgesetzt als SQL in `supabase/schema.sql` und `su
 
 **Wichtig:** Diese Datei ist die Quelle für das Datenmodell. Änderungen am Datenmodell werden zuerst hier gemacht und erst danach in SQL, Code oder Seiten übernommen.
 
-Das Modell stammt aus dem Entwurf „WERKSTATT24 – Datenmodell“ (PDF vom 06.12.2026): acht Tabellen in Supabase (PostgreSQL), bis zur 3. Normalform. Dazu kommen drei **Erweiterungen**, die im PDF nicht stehen (siehe Abschnitt „Erweiterungen gegenüber dem PDF“). Die Shopseiten lesen ihre Produktdaten seit dem 06.12.2026 nur lesend aus Supabase (Rolle `anon`, nur aktive Produkte). Der Warenkorb bleibt eine Demo ohne Konto und ohne persönliche Daten. Seit dem 06.12.2026 gibt es zusätzlich Registrierung, Anmeldung, Kundenkonto und Admin-Bereich. Diese Seiten nutzen als angemeldeter Nutzer (`authenticated`) nur die bestehenden Rechte und RLS-Regeln. Die Bestellfunktion braucht weiter eine eigene Freigabe. Am Datenmodell haben Anbindung, Konto und Admin-Bereich nichts geändert (keine neuen Tabellen, Spalten, Funktionen oder Regeln).
+Das Modell stammt aus dem Entwurf „WERKSTATT24 – Datenmodell“ (PDF vom 06.12.2026): acht Tabellen in Supabase (PostgreSQL), bis zur 3. Normalform. Dazu kommen drei **Erweiterungen**, die im PDF nicht stehen (siehe Abschnitt „Erweiterungen gegenüber dem PDF“). Die Shopseiten lesen ihre Produktdaten seit dem 06.12.2026 nur lesend aus Supabase (Rolle `anon`, nur aktive Produkte). Der Warenkorb bleibt eine Demo ohne Konto und ohne persönliche Daten. Seit dem 06.12.2026 gibt es zusätzlich Registrierung, Anmeldung, Kundenkonto und Admin-Bereich. Diese Seiten nutzen als angemeldeter Nutzer (`authenticated`) nur die bestehenden Rechte und RLS-Regeln. Die Bestellfunktion braucht weiter eine eigene Freigabe. Am Datenmodell haben Anbindung, Konto und Admin-Bereich nichts geändert (keine neuen Tabellen, Spalten, Funktionen oder Regeln). Seit dem 10.12.2026 liest auch die Edge Function `chat` (KI-Chat-Assistent) die aktiven Produkte, genau wie die Shopseiten: als `anon` mit dem Publishable Key, nur lesend, nur `produkte`, `produkt_infos` und `produkt_daten`. Auch das ändert am Datenmodell nichts.
 
 **Statistik (Erweiterung, geplant, Stand 06.12.2026):** Für die Webanalyse kommt eine zehnte Tabelle `statistik_ereignisse` dazu, mit eigenen Rechten, Auswertungsfunktionen und automatischer Löschung. Sie ist hier beschrieben, aber **noch nicht in Supabase angelegt**. Die SQL-Datei `supabase/statistik.sql` folgt nach eigener Freigabe. Die neun bestehenden Tabellen und ihre Regeln bleiben unverändert. Einzelheiten zu Einwilligung, Tracking und Dashboard stehen in `implementierungsplan.md`.
+
+**Chat-Assistent (Erweiterung, Stand 10.12.2026):** Für den KI-Chat kommen zwei Tabellen dazu: `kontaktanfragen` (Kontaktformular im Chat, wenn die KI ein Anliegen für Menschen erkennt) und `chat_protokoll` (je Anfrage an Claude eine Zeile mit Ergebnis, Fehlerart und Tokens, **ohne Inhalte**). Beide werden nach 30 Tagen automatisch gelöscht. Admins sehen sie auf der neuen Seite `admin-chat.html`. Beschrieben in „kontaktanfragen“, „chat_protokoll“ und „Chat-Assistent in Supabase“. **In Supabase angelegt** (10.12.2026): `supabase/chat.sql`, `supabase/chat-loeschjob.sql` und `supabase/tests/chat-test.sql` sind ausgeführt, der Test ist bestanden (`tests/funktionstests.md`, Testlauf 22). Funktion `chat`, Chatfenster und `admin-chat.html` folgen. Die bestehenden Tabellen und Regeln bleiben unverändert.
 
 ## Festlegungen
 
@@ -143,7 +145,28 @@ erDiagram
         text_array bestell_slugs "optional"
         smallint_array bestell_mengen "optional"
     }
+    kontaktanfragen {
+        bigint id PK "Chat"
+        text name
+        text email "nur @example.com"
+        text anliegen
+        text nachricht
+        text status
+        timestamptz erstellt_am
+        timestamptz erledigt_am "optional"
+    }
+    chat_protokoll {
+        bigint id PK "Chat"
+        timestamptz erfasst_am
+        text ergebnis
+        text fehlerart "optional"
+        integer eingabe_tokens
+        integer ausgabe_tokens
+        boolean formular_angeboten
+    }
 ```
+
+`kontaktanfragen` und `chat_protokoll` stehen bewusst für sich: Sie sind mit keinem Konto, keiner Bestellung und keinem Produkt verknüpft (keine Fremdschlüssel).
 
 Lesehilfe: `||` = genau eins, `o|` = null oder eins, `o{` = null bis viele, `|{` = eins bis viele. Die Tabelle `auth_users` heißt in Supabase `auth.users` und wird von Supabase verwaltet (Mermaid erlaubt keinen Punkt im Namen). `char2` steht für `char(2)`. `text_array` und `smallint_array` stehen für `text[]` und `smallint[]`. Zwischen Bestellungen und Produkten besteht eine n-zu-n-Beziehung. `bestellpositionen` löst sie auf.
 
@@ -313,6 +336,62 @@ Nur vom Browser und nur auf erlaubte Bereiche geprüft sind außerdem Artikelanz
 
 **Keine Änderung, nur Löschung:** Ein gespeichertes Ereignis kann über die API niemand ändern. Löschen dürfen nur Admins. Automatisch gelöscht wird nach 29 Tagen (siehe „Statistik in Supabase“).
 
+### kontaktanfragen (Erweiterung Chat)
+Eine Zeile je Kontaktanfrage aus dem Chatfenster. Das Formular erscheint nur, wenn die KI ein Anliegen für Menschen erkennt (Bestellung, Reklamation oder Defekt, Anmeldung oder Konto, Wunsch nach einem Menschen). Es enthält bewusst keine Telefonnummer, keine Anschrift, keine Bestellnummer und keinen Chatverlauf. Nur erfundene Testdaten, deshalb nur E-Mail-Adressen mit `@example.com`.
+
+| Spalte | Datentyp | Pflicht | Regel | Beispiel |
+|---|---|---|---|---|
+| id | bigint | ja | PK, automatisch (`generated always as identity`) | 1 |
+| name | text | ja | 2 bis 100 Zeichen (ohne Leerzeichen am Rand), keine Zeilenumbrüche | Erika Beispiel |
+| email | text | ja | höchstens 254 Zeichen, Format `<name>@example.com` (nur Kleinbuchstaben, Ziffern und `._%+-` vor dem `@`); der Server wandelt in Kleinbuchstaben um | erika.beispiel@example.com |
+| anliegen | text | ja | nur `bestellung`, `reklamation`, `konto`, `sonstiges` | reklamation |
+| nachricht | text | ja | 10 bis 1000 Zeichen (ohne Leerzeichen am Rand) | Mein Akkuschrauber startet nicht mehr. |
+| status | text | ja | nur `neu` oder `erledigt`; beim Anlegen setzt der Server immer `neu` | neu |
+| erstellt_am | timestamptz | ja | setzt nur der Server (`now()`) | 2026-12-10 10:00:00+01 |
+| erledigt_am | timestamptz | nein | setzt nur der Server: beim Wechsel auf `erledigt` `now()`, beim Wechsel zurück auf `neu` leer; CHECK: gefüllt genau dann, wenn `status = 'erledigt'` | – |
+
+**Was der Server selbst setzt (Trigger `privat.kontakt_vor_eintrag`, vor dem Anlegen):** `erstellt_am = now()`, `status = 'neu'`, `erledigt_am = null`. Er entfernt Leerzeichen am Rand von Name, E-Mail und Nachricht und schreibt die E-Mail klein. **Mengenbremse:** höchstens etwa 20 Kontaktanfragen pro Stunde insgesamt, darüber wird abgelehnt (ungefähr, ohne Sperren, wie bei der Statistik).
+
+**Beim Ändern (Trigger `privat.kontakt_vor_aenderung`):** Ändern darf nur ein Admin und nur `status` (Spaltenrecht). Der Trigger setzt `erledigt_am` passend zum neuen Status.
+
+**Wie weit man den Daten trauen kann:** Jeder mit dem öffentlichen Schlüssel kann auch ohne Chat eine Anfrage anlegen. Geprüft sind nur Form und Länge der Felder. Ob die Anfrage wirklich aus dem Chat kommt, weiß die Datenbank nicht.
+
+**Indizes:** `(erstellt_am)` für Liste, Mengenbremse und Löschung.
+
+### chat_protokoll (Erweiterung Chat)
+Eine Zeile je Anfrage, die die Funktion `chat` an Claude stellt (und je Fehler beim Laden des Sortiments). **Keine Inhalte:** keine Fragen, keine Antworten, keine Produkttexte, keine IP-Adresse, keine Sitzungs- oder Benutzerkennung, kein Zeitstempel aus dem Browser. Anfragen, die schon an der Eingangsprüfung scheitern (fremde Herkunft, falscher Schlüssel, ungültige oder zu lange Frage), werden nicht protokolliert: Sie kosten nichts, und so lässt sich das Protokoll damit nicht füllen.
+
+| Spalte | Datentyp | Pflicht | Regel | Beispiel |
+|---|---|---|---|---|
+| id | bigint | ja | PK, automatisch | 1 |
+| erfasst_am | timestamptz | ja | setzt nur der Server (`now()`) | 2026-12-10 10:00:00+01 |
+| ergebnis | text | ja | nur `ok` oder `fehler` | ok |
+| fehlerart | text | je Ergebnis | bei `ok` leer, bei `fehler` Pflicht: `sortiment`, `zeitlimit`, `anfragelimit`, `schluessel`, `api`, `abgelehnt`, `leer`, `unbekannt` | – |
+| eingabe_tokens | integer | ja | 0 bis 100000 (aus `usage.input_tokens`; 0, wenn Claude nicht geantwortet hat) | 2400 |
+| ausgabe_tokens | integer | ja | 0 bis 4096 (aus `usage.output_tokens`, Denken eingeschlossen; heute begrenzt `max_tokens` auf 1024) | 120 |
+| formular_angeboten | boolean | ja | Standard `false`; `true`, wenn Claude das Werkzeug `kontaktformular_anzeigen` aufgerufen hat | false |
+
+**Bedeutung der Fehlerarten** (aus der Funktion `chat`):
+
+| fehlerart | Ursache |
+|---|---|
+| sortiment | Produktdaten aus Supabase nicht ladbar (Claude wurde nicht gefragt) |
+| zeitlimit | keine Verbindung zu Anthropic oder Zeitlimit |
+| anfragelimit | Anfragelimit bei Anthropic erreicht (429) |
+| schluessel | Secret `ANTHROPIC_API_KEY` fehlt oder ist ungültig |
+| api | sonstige Fehlerantwort von Anthropic |
+| abgelehnt | Claude hat die Antwort abgelehnt (`stop_reason: refusal`) |
+| leer | Antwort ohne Text |
+| unbekannt | anderer Fehler in der Funktion |
+
+**Was der Server selbst setzt (Trigger `privat.chat_protokoll_vor_eintrag`):** `erfasst_am = now()`. **Mengenbremse:** etwa 1000 Zeilen pro Stunde insgesamt (ungefähr, ohne Sperren).
+
+**Wie weit man den Daten trauen kann:** Die Funktion schreibt als `anon` mit dem öffentlichen Schlüssel (Entscheidung vom 10.12.2026, kein Secret Key). Deshalb kann auch jemand anderes gültig aussehende, aber erfundene Zeilen anlegen. Prüfregeln und Mengenbremse begrenzen das. Die echten Kosten stehen nur in der Anthropic Console.
+
+**Keine Änderung:** Gespeicherte Zeilen kann über die API niemand ändern oder löschen. Gelöscht wird nur automatisch nach 30 Tagen.
+
+**Indizes:** `(erfasst_am)` für Auswertung, Mengenbremse und Löschung.
+
 ## Summen werden berechnet, nicht gespeichert
 - **Warenwert** = Summe aus `einzelpreis_cent × menge` aller Positionen.
 - **Versand** = 490 Cent, wenn der Warenwert unter 5000 Cent liegt, sonst 0. Maßgeblich ist der **Warenwert ohne Versand**, nicht die Gesamtsumme (wie in Warenkorb und Produktseiten: „ab 50,00 € Warenwert kostenlos“).
@@ -351,6 +430,10 @@ L = lesen, A = anlegen, Ä = ändern, X = löschen, – = kein Zugriff. „Eigen
 | lieferadressen | – | L (eigene); A nur über die spätere Bestellfunktion, kein direktes A, Ä, X | L |
 | bestellpositionen | – | L (eigene); A nur über die spätere Bestellfunktion, kein direktes A, Ä, X | L |
 | statistik_ereignisse (Statistik, geplant) | A (nur gültige Ereignisse) | A (nur gültige Ereignisse) | L, X; **kein A** (Admins werden nicht erfasst) |
+| kontaktanfragen (Chat) | A (nur gültige Anfragen) | A (das Chatfenster sendet immer als Besucher) | L, Ä (nur `status`); kein X (nur automatische Löschung) |
+| chat_protokoll (Chat) | A (die Funktion `chat` schreibt als Besucher) | A (wie Besucher) | L (für die Auswertung); kein Ä, kein X |
+
+Bei `kontaktanfragen` und `chat_protokoll` können Besucher und Kunden ihre eigenen Zeilen nicht lesen. Das Chatfenster sendet ohne Anmeldung (nur Header `apikey`), deshalb kommen alle Zeilen als Rolle `anon` an.
 
 Bei `statistik_ereignisse` hat niemand Ä. Gespeicherte Ereignisse sind über die API unveränderlich. Kunden und Besucher können ihre eigenen Ereignisse nicht lesen, denn die Statistik ist nicht mit Konten verknüpft.
 
@@ -529,6 +612,65 @@ Je Stufe gibt die Funktion die Sitzungen, den Anteil an Stufe 1 und den Anteil a
 - Im laufenden Betrieb sind Ereignisse spätestens etwa eine Stunde nach Ablauf von 29 Tagen gelöscht.
 - **Keine Garantie:** Ein pausiertes Supabase-Projekt (kostenloser Tarif, nach einer Woche ohne Nutzung) führt keine Jobs aus. Gelöscht wird dann beim ersten Lauf nach dem Fortsetzen. Die Auswertung zeigt unabhängig davon nur 29 Tage.
 - Ob Cron im kostenlosen Tarif verfügbar ist, prüft der Projektverantwortliche. Sonst wird eine Alternative gesondert abgestimmt.
+
+## Chat-Assistent in Supabase (Erweiterung)
+Stand 10.12.2026. Die SQL-Dateien folgen nach eigener Freigabe: `supabase/chat.sql` (Tabellen, Trigger, Rechte, RLS, Auswertung, mit Selbstprüfung), `supabase/chat-loeschjob.sql` (Cron) und `supabase/tests/chat-test.sql` (endet mit `rollback`). Ausgeführt werden sie nur vom Projektverantwortlichen. `chat.sql` setzt `schema.sql` voraus (`privat.ist_admin()`) und ist wiederholbar (`if not exists`, `create or replace`, `drop policy if exists`, kein `drop table`, kein `truncate`; `delete` nur in der Löschfunktion für den Cron-Job). Die bestehenden Tabellen, Rechte und Regeln ändern sich nicht.
+
+**Rechte (GRANT).** Zuerst entzieht das Skript `public`, `anon` und `authenticated` alle Rechte an beiden Tabellen. Danach vergibt es gezielt:
+
+| Rolle | kontaktanfragen | chat_protokoll |
+|---|---|---|
+| anon | anlegen: name, email, anliegen, nachricht | anlegen: ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten |
+| authenticated (Kunde und Admin) | lesen; ändern: nur status | lesen |
+| service_role | keine | keine |
+
+Niemand darf `id`, `status` (beim Anlegen), `erstellt_am`, `erledigt_am` oder `erfasst_am` setzen. Kein Löschrecht für API-Rollen. Kunden haben zwar das Tabellenrecht zum Lesen, die RLS-Regeln lassen aber nur Admins Zeilen sehen.
+
+**Zugriffsregeln (RLS)**
+
+| Regel | für | Aktion | Bedingung |
+|---|---|---|---|
+| kontaktanfragen_anlegen_besucher | anon | insert | `with check (anliegen in (<die 4 Werte>))`: ruft keine Funktion auf (Regel für anon), kein `with check (true)` |
+| kontaktanfragen_lesen_admin | authenticated | select | `using ((select privat.ist_admin()))` |
+| kontaktanfragen_aendern_admin | authenticated | update | `using` und `with check` `((select privat.ist_admin()))` |
+| chat_protokoll_anlegen_besucher | anon | insert | `with check (ergebnis in ('ok', 'fehler'))`: keine Funktion, kein `true` |
+| chat_protokoll_lesen_admin | authenticated | select | `using ((select privat.ist_admin()))` |
+
+**Funktionen**
+
+| Funktion | Art | Wer darf ausführen | Zweck |
+|---|---|---|---|
+| privat.kontakt_vor_eintrag() | Trigger, `security definer`, `search_path = ''` | niemand direkt | setzt Zeit und Status, säubert Felder, Mengenbremse |
+| privat.kontakt_vor_aenderung() | Trigger, `search_path = ''` | niemand direkt | setzt `erledigt_am` passend zum Status |
+| privat.chat_protokoll_vor_eintrag() | Trigger, `security definer`, `search_path = ''` | niemand direkt | setzt Zeit, Mengenbremse |
+| privat.chat_aufraeumen() | `search_path = ''` | niemand über die API, nur Cron (postgres) | löscht in beiden Tabellen Zeilen älter als 30 Tage, gibt die Anzahlen zurück |
+| public.chat_kennzahlen(p_bis) | `security invoker`, `search_path = ''` | nur `authenticated`; prüft zuerst `privat.ist_admin()`, sonst Fehler 42501 | die Kennzahlen unten; **einzige Stelle mit den Preisen** (Konstanten in der Funktion): Eingabe 0,10 $ und Ausgabe 0,50 $ je 1 Mio. Tokens (Claude Haiku 5.5, Stand 03.11.2026, gilt für Anfragen bis 100.000 Tokens). Ändert sich Modell oder Preis, wird nur diese Funktion angepasst |
+| public.chat_fehler(p_bis) | wie oben | wie oben | Anzahl je Fehlerart |
+
+Für alle Funktionen gilt erst `revoke execute … from public, anon, authenticated`, dann gezielt `grant`. `p_bis` hat den Standard `now()`, das Fenster ist `(p_bis − 30 Tage, p_bis]`. Tests nutzen einen festen Zeitpunkt im Jahr 2099.
+
+**Kennzahlen (Fenster: 30 Tage)**
+
+| Kennzahl | Berechnung |
+|---|---|
+| Anfragen | Anzahl Zeilen in `chat_protokoll` |
+| Erfolgreich | Anzahl mit `ergebnis = 'ok'` |
+| Fehler | Anzahl mit `ergebnis = 'fehler'` |
+| Fehlerquote | Fehler ÷ Anfragen (`null` bei 0 Anfragen) |
+| Eingabe-Tokens | Summe `eingabe_tokens` |
+| Ausgabe-Tokens | Summe `ausgabe_tokens` |
+| Geschätzte Kosten | (Summe Eingabe × 0,10 + Summe Ausgabe × 0,50) ÷ 1.000.000, in US-Dollar, auf 6 Nachkommastellen gerundet |
+| Formular angeboten | Anzahl mit `formular_angeboten = true` |
+| Kontaktanfragen neu | Anzahl in `kontaktanfragen` mit `status = 'neu'` |
+| Kontaktanfragen erledigt | Anzahl in `kontaktanfragen` mit `status = 'erledigt'` |
+
+- Die Kosten sind eine **Schätzung**: Sie gehen von den Preisen in `chat_kennzahlen` aus und zählen nur protokollierte Zeilen. Prompt-Caching nutzt die Funktion nicht. Maßgeblich ist die Abrechnung in der Anthropic Console.
+- Die Admin-Seite zeigt nur, was die Funktionen liefern, und rechnet nichts nach. Die Liste der Kontaktanfragen liest sie direkt aus `kontaktanfragen` (neueste zuerst).
+
+**Automatische Löschung**
+- Cron-Job `chat-aufraeumen`, stündlich (Minute 47, versetzt zur Statistik in Minute 17). Er ruft `privat.chat_aufraeumen()` auf und löscht nur seine eigenen Ausführungsprotokolle, die älter als 7 Tage sind.
+- Im laufenden Betrieb sind Zeilen spätestens etwa eine Stunde nach Ablauf von 30 Tagen gelöscht. **Keine Garantie:** Ein pausiertes Projekt führt keine Jobs aus, gelöscht wird dann beim ersten Lauf danach.
+- Testdaten aus Browser-Tests werden danach gezielt gelöscht, nach dem Muster von `supabase/pruefung/statistik-testdaten-entfernen.sql` (erst Vorschau, dann Löschen nur notierter IDs, ausgeführt nur vom Projektverantwortlichen).
 
 ## Beispieldaten
 Alle Daten sind **erfunden** (E-Mails mit `example.com`, Orte und Adressen ausgedacht, PLZ 00000/00001 gibt es nicht). Die Produktdaten sind wörtlich aus den Produktseiten in `website/produkte/` übernommen und stimmen mit der Startseite überein.
@@ -756,7 +898,46 @@ Erfundene Ereignisse aus drei Statistik-Sitzungen (Erweiterung Statistik, geplan
 - Werkzeugkoffer W24 Basic, 45-teilig: 0 / 0 / 0 / 0 / 0
 - Schrauben und Dübel-Set Universal W24, 150-teilig: 1 / 1 / 1 / 1 / 2
 
+## Chat-Assistent: Beispieldaten und Kennzahlen (geprüft)
+Erfundene Daten (Erweiterung Chat). Alle Zeitpunkte am 10.12.2026. Namen und Adressen sind ausgedacht.
+
+**kontaktanfragen**
+
+| id | name | email | anliegen | nachricht | status | erstellt_am | erledigt_am |
+|---|---|---|---|---|---|---|---|
+| 1 | Erika Beispiel | erika.beispiel@example.com | reklamation | Mein Akkuschrauber startet nicht mehr. | erledigt | 10:05 | 11:00 |
+| 2 | Tom Test | tom.test@example.com | konto | Ich komme nicht in mein Kundenkonto. | neu | 10:20 | – |
+
+**chat_protokoll**
+
+| id | erfasst_am | ergebnis | fehlerart | eingabe_tokens | ausgabe_tokens | formular_angeboten |
+|---|---|---|---|---|---|---|
+| 1 | 10:00 | ok | – | 2400 | 120 | false |
+| 2 | 10:04 | ok | – | 2500 | 150 | true |
+| 3 | 10:10 | fehler | anfragelimit | 0 | 0 | false |
+| 4 | 10:18 | ok | – | 2600 | 90 | true |
+| 5 | 10:30 | fehler | sortiment | 0 | 0 | false |
+
+**Kennzahlen, von Hand nachgerechnet**
+
+| Kennzahl | Rechnung | Ergebnis |
+|---|---|---|
+| Anfragen | Zeilen 1–5 | 5 |
+| Erfolgreich | Zeilen 1, 2, 4 | 3 |
+| Fehler | Zeilen 3, 5 | 2 |
+| Fehlerquote | 2 ÷ 5 | 40,0 % |
+| Eingabe-Tokens | 2400 + 2500 + 2600 | 7500 |
+| Ausgabe-Tokens | 120 + 150 + 90 | 360 |
+| Geschätzte Kosten | 7500 × 0,10 $ ÷ 1.000.000 = 0,000750 $; 360 × 0,50 $ ÷ 1.000.000 = 0,000180 $ | 0,000930 $ |
+| Formular angeboten | Zeilen 2, 4 | 2 |
+| Kontaktanfragen neu / erledigt | Anfrage 2 / Anfrage 1 | 1 / 1 |
+
+**Fehler nach Art:** anfragelimit 1, sortiment 1, alle anderen 0.
+
+Zur Einordnung: Bei diesen Werten kostet eine erfolgreiche Chatantwort rund 0,0003 $. Tausend Antworten kosten also etwa 0,30 $ (Schätzung).
+
 ## Offene Punkte
+- **Chat-Assistent:** `kontaktanfragen` und `chat_protokoll` sind in Supabase angelegt (10.12.2026). Offen sind Funktion `chat`, Chatfenster und `admin-chat.html`. Akzeptierte Grenzen: Beide Tabellen nehmen Zeilen vom öffentlichen Schlüssel an, deshalb sind erfundene Anfragen und Protokollzeilen möglich (Prüfregeln und Mengenbremsen begrenzen das). Die Kosten sind eine Schätzung, keine Abrechnung. Keine garantierte Löschung bei pausiertem Projekt.
 - **Statistik (geplant):** Die Tabelle `statistik_ereignisse` ist hier beschrieben, aber noch nicht in Supabase angelegt. Die SQL-Dateien folgen nach eigener Freigabe. Es gelten die akzeptierten Grenzen aus `implementierungsplan.md`: ungefähre Mengenbremsen, keine garantierte Löschung bei pausiertem Projekt, nicht überprüfbare (möglicherweise erfundene) Ereignisse trotz korrekt berechneter Beträge, Einwilligung nicht auf dem Server prüfbar.
 - Das Supabase-Projekt `werkstatt24` ist eingerichtet (kostenloser Tarif, Region Frankfurt). Die Shopseiten lesen nur (Produktdaten, Rolle `anon`). Der Warenkorb bleibt eine Demo ohne persönliche Daten. Konto- und Admin-Seiten (freigegeben am 06.12.2026) schreiben als angemeldeter Nutzer nur, was GRANT und RLS erlauben. Die Regeln dazu stehen in `CLAUDE.md` („Konto und Admin-Bereich“). Die Bestellfunktion braucht eine eigene Freigabe.
 - Bewusst **nicht in der Oberfläche**, obwohl die Datenbank es berechtigten Admins erlaubt: Produkte anlegen und den Status von Bestellungen ändern.
