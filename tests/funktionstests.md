@@ -947,6 +947,33 @@ Einrichtung und Ablauf: `tests/anleitung-chatbot.md`. Inhaltliche Testfragen: `t
 | S4 | Security Advisor | nur die bekannte Warnung „Leaked Password Protection Disabled“ | bestanden (10.12.2026, laut Rückmeldung wie erwartet) |
 | S5 | Erster automatischer Lauf des Jobs (`cron.job_run_details`, Status `succeeded`) | nach Minute 47 | offen |
 
+### 22.3 Funktion `chat` mit Werkzeug und Protokoll, Kontaktformular im Chatfenster
+Lokal durch Claude (nachgebaute Antworten im Browser, nichts an Claude oder Supabase gesendet):
+
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| L2 | Abgesicherte Schreibtests als `anon` gegen Supabase (absichtlich ungültige Werte): Protokollzeile mit unbekannter Fehlerart, Kontaktanfrage mit fremder Domain, Lesen von `chat_protokoll` | bestanden: 23514, 23514, 42501. Anlegen ist erlaubt, ungültige Werte lehnt die Prüfregel ab, Lesen verboten |
+| L3 | Formular erscheint bei `kontaktformular: true`, Anliegen vorausgewählt, Fokus im Feld Name, Frage-Eingabe ausgeblendet | bestanden |
+| L4 | Leer absenden; E-Mail mit fremder Domain | bestanden: Fehler je Feld (`aria-invalid`, `aria-describedby`), Fehlerliste `role="alert"`, Fokus auf erstes Fehlerfeld, keine Anfrage |
+| L5 | Antworten 400/23514 und 400/P0001 (Mengenbremse) | bestanden: verständliche Meldung, Formular bleibt |
+| L6 | Erfolg (201) | bestanden: nur `name`, `email` (klein, ohne Leerzeichen), `anliegen`, `nachricht`; Header nur `apikey`, `Content-Type`, `Prefer: return=minimal`; Formular entfernt, Dankesnachricht, Fokus in der Frage; kein LocalStorage/SessionStorage |
+| L7 | Zeitlimit 8 s, danach Abbrechen | bestanden: „Ob die Anfrage gespeichert wurde, ist unklar“ (zuerst falsch „Es wurde nichts gesendet“, korrigiert) |
+| L8 | Formulardaten im Verlauf an Claude | bestanden: nicht enthalten |
+| L9 | 320 px Breite | bestanden: kein seitliches Scrollen, Tippflächen mindestens 24 px |
+| L10 | Bauskript in beiden Modi | bestanden |
+| L11 | Direkte Anfrage an die bereitgestellte Funktion („Mein Akkuschrauber ist kaputt.“) | bestanden: `kontaktformular: true`, `anliegen: reklamation`. Legt eine Zeile in `chat_protokoll` an (Testdaten, 10.12.2026) |
+
+Mit der bereitgestellten Funktion [MANUELL]:
+
+| Nr. | Prüfung | Erwartung | Ergebnis |
+|---|---|---|---|
+| F5 | Funktion `chat` bereitstellen | ohne Fehler | bestanden (10.12.2026) |
+| F6 | Defekt-Frage im Chatfenster | Formular erscheint | bestanden (10.12.2026). Zuerst kein Formular, weil der Browser die alte `chat.js` aus dem Zwischenspeicher nutzte. Nach Neuladen (Strg + Umschalt + R) bestanden |
+| F7 | Produktfrage („Was kostet der Werkzeugkoffer?“) | Antwort mit Preis, kein Formular | bestanden (10.12.2026): Antwort mit 49,90 €, kein Formular (Protokollzeile 14, `formular_angeboten = false`) |
+| F8 | Formular mit erfundenen Daten absenden, Kontrolle in `kontaktanfragen` (Status `neu`) | Dankesnachricht, Zeile vorhanden | bestanden (10.12.2026): Anfrage mit erfundenen Daten in `kontaktanfragen`, Status `neu` |
+| F9 | `chat_protokoll`: je Frage eine Zeile ohne Inhalte, `formular_angeboten` passend | wie erwartet | bestanden (10.12.2026): 6 Zeilen (ids 10–15, 14:34–14:40 UTC, eine davon aus L11), alle `ok`, Fehlerart leer, Eingabe 4138–4251 und Ausgabe 103–210 Tokens, 5 × Formular angeboten, 1 × nicht. Es gibt keine Spalten für Fragen oder Antworten |
+| F10 | Testdaten (Kontaktanfragen und Protokollzeilen) gezielt entfernen | nach den Tests | offen |
+
 ## Ausstehende Voraussetzungen für die Veröffentlichung
 1. **Rechtstexte fertigstellen:** In `datenschutz.html` und `impressum.html` die Betreiberangaben, Rechtsgrundlagen (auch die Einwilligung zur Statistik), Speicherfristen sowie die Angaben zu GitHub und Supabase ergänzen und rechtlich prüfen lassen. Danach alle Entwurfskennzeichnungen entfernen: Hinweiskasten, [OFFEN]/[ZU PRÜFEN], Fußzeilen-Links „(Entwurf)“ und Seitentitel. Solange Entwürfe da sind, bricht das Bauskript ab.
 2. **Pages-Quelle umstellen, vor dem nächsten Push:** Settings → Pages → Source auf „GitHub Actions“ (nur durch den Projektverantwortlichen). Sonst veröffentlicht ein Push den ganzen Hauptordner samt Konto- und Admin-Seiten.

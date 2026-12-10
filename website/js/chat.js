@@ -4,13 +4,27 @@
    - Fragt die Supabase-Funktion "chat" (nur Header apikey mit dem Publishable Key).
    - Der Verlauf liegt nur im Arbeitsspeicher dieser Seite: kein LocalStorage, kein SessionStorage.
    - Höchstens 500 Zeichen pro Frage, mitgeschickt werden die letzten 10 Nachrichten.
-   - Ausgabe nur mit textContent. Keine Statistikereignisse. */
+   - Ausgabe nur mit textContent. Keine Statistikereignisse.
+   - Meldet die Funktion kontaktformular: true, erscheint unter dem Verlauf ein Kontaktformular.
+     Es sendet direkt an die Tabelle kontaktanfragen (nur anlegen, nur Header apikey,
+     Prefer: return=minimal). Die Eingaben liegen nur im Formular, nicht im Chatverlauf,
+     werden nicht an Claude geschickt und beim Verlassen der Seite gelöscht. */
 (function () {
   "use strict";
 
   var MAX_ZEICHEN = 500;
   var MAX_NACHRICHTEN = 10;
   var ZEITLIMIT_MS = 20000;
+  var KONTAKT_ZEITLIMIT_MS = 8000;
+  // Gleiche Werte und Grenzen wie die Prüfregeln von kontaktanfragen in supabase/chat.sql
+  var ANLIEGEN = [
+    ["bestellung", "Bestellung"],
+    ["reklamation", "Reklamation oder Defekt"],
+    ["konto", "Anmeldung oder Konto"],
+    ["sonstiges", "Sonstiges"]
+  ];
+  var NAME_MIN = 2, NAME_MAX = 100, EMAIL_MAX = 254, NACHRICHT_MIN = 10, NACHRICHT_MAX = 1000;
+  var EMAIL_MUSTER = /^[a-z0-9._%+-]+@example\.com$/;
 
   var konfig = window.WERKSTATT24_SUPABASE;
   if (!konfig || typeof konfig.url !== "string" || typeof konfig.publishableKey !== "string" ||
@@ -19,6 +33,7 @@
     return; // ohne gültige Konfiguration kein Chat
   }
   var ADRESSE = konfig.url + "/functions/v1/chat";
+  var KONTAKT_ADRESSE = konfig.url + "/rest/v1/kontaktanfragen";
 
   // Link zum Datenschutzhinweis aus der Fußzeile übernehmen (Startseite: datenschutz.html, Produktseiten: ../datenschutz.html)
   var dsLink = document.querySelector('.fuss a[href$="datenschutz.html"]');
@@ -98,8 +113,13 @@
   eingabeZeile.appendChild(zaehler);
   eingabeZeile.appendChild(senden);
 
+  // Platz für das Kontaktformular (wird erst bei Bedarf gefüllt)
+  var kontaktPlatz = el("div", "chat-kontakt");
+  kontaktPlatz.hidden = true;
+
   chat.appendChild(log);
   chat.appendChild(status);
+  chat.appendChild(kontaktPlatz);
   chat.appendChild(eingabeZeile);
 
   fenster.appendChild(kopf);
@@ -115,7 +135,9 @@
   function oeffnen() {
     fenster.hidden = false;
     knopf.setAttribute("aria-expanded", "true");
-    (chat.hidden ? starten : feld).focus();
+    if (chat.hidden) { starten.focus(); }
+    else if (kontakt) { kontakt.name.focus(); }
+    else { feld.focus(); }
   }
 
   function schliessenFenster() {
@@ -207,6 +229,7 @@
         if (e.ok && antwort) {
           verlauf.push({ rolle: "assistant", text: antwort.slice(0, 1000) });
           zeige("assistant", antwort);
+          if (e.daten.kontaktformular === true) { zeigeKontaktformular(e.daten.anliegen); }
         } else {
           verlauf.pop(); // Frage ohne Antwort nicht im Verlauf behalten
           var meldung = e.daten && typeof e.daten.fehler === "string" ? e.daten.fehler : "Der Chat ist zurzeit nicht verfügbar.";
@@ -223,12 +246,278 @@
         clearTimeout(timer);
         abbruch = null;
         sperre(false);
-        if (!fenster.hidden) { feld.focus(); }
+        if (!fenster.hidden) { (kontakt ? kontakt.name : feld).focus(); }
       });
   }
 
-  // Beim Verlassen der Seite laufende Anfrage abbrechen
+  // ----- Kontaktformular -----
+  var kontakt = null;        // Felder des offenen Formulars oder null
+  var kontaktAbbruch = null; // laufende Sendung
+
+  function feldBlock(id, text, eingabe, hinweisText) {
+    var block = el("div", "feld");
+    var lab = el("label", null, text);
+    lab.htmlFor = id;
+    block.appendChild(lab);
+    var beschr = [];
+    if (hinweisText) {
+      var h = el("p", "feld-hinweis", hinweisText);
+      h.id = id + "-hinweis";
+      block.appendChild(h);
+      beschr.push(h.id);
+    }
+    eingabe.id = id;
+    if (beschr.length) { eingabe.setAttribute("aria-describedby", beschr.join(" ")); }
+    block.appendChild(eingabe);
+    return block;
+  }
+
+  function zeigeKontaktformular(anliegen) {
+    if (kontakt) { return; } // schon offen: Eingaben nicht überschreiben
+    var vorwahl = ANLIEGEN.some(function (a) { return a[0] === anliegen; }) ? anliegen : "sonstiges";
+
+    var form = el("form", "chat-formular");
+    form.method = "post";
+    form.noValidate = true;
+    form.setAttribute("aria-labelledby", "chat-kf-titel");
+
+    var kfTitel = el("h3", "chat-kf-titel", "Kontaktformular");
+    kfTitel.id = "chat-kf-titel";
+    form.appendChild(kfTitel);
+    form.appendChild(el("p", "chat-kf-hinweis",
+      "Demo: Bitte trag nur erfundene Testdaten ein, zum Beispiel „Erika Beispiel“ und „erika@example.com“. Niemand bearbeitet die Anfrage wirklich."));
+
+    var fehlerBox = el("div", "formular-fehler");
+    fehlerBox.setAttribute("role", "alert");
+    fehlerBox.tabIndex = -1;
+    form.appendChild(fehlerBox);
+
+    var name = document.createElement("input");
+    name.type = "text";
+    name.autocomplete = "name";
+    name.maxLength = NAME_MAX;
+    form.appendChild(feldBlock("chat-kf-name", "Name", name));
+
+    var email = document.createElement("input");
+    email.type = "email";
+    email.autocomplete = "email";
+    email.maxLength = EMAIL_MAX;
+    email.setAttribute("inputmode", "email");
+    form.appendChild(feldBlock("chat-kf-email", "E-Mail", email, "Nur erfundene Adressen mit @example.com."));
+
+    var auswahl = document.createElement("select");
+    ANLIEGEN.forEach(function (a) {
+      var o = el("option", null, a[1]);
+      o.value = a[0];
+      if (a[0] === vorwahl) { o.selected = true; }
+      auswahl.appendChild(o);
+    });
+    form.appendChild(feldBlock("chat-kf-anliegen", "Anliegen", auswahl));
+
+    var nachricht = document.createElement("textarea");
+    nachricht.rows = 4;
+    nachricht.maxLength = NACHRICHT_MAX;
+    var nZaehler = el("p", "chat-zaehler", "0/" + NACHRICHT_MAX + " Zeichen");
+    nZaehler.id = "chat-kf-nachricht-zaehler";
+    var nBlock = feldBlock("chat-kf-nachricht", "Nachricht", nachricht,
+      "Mindestens " + NACHRICHT_MIN + " Zeichen.");
+    nachricht.setAttribute("aria-describedby", nachricht.getAttribute("aria-describedby") + " " + nZaehler.id);
+    nBlock.appendChild(nZaehler);
+    form.appendChild(nBlock);
+    nachricht.addEventListener("input", function () {
+      nZaehler.textContent = nachricht.value.length + "/" + NACHRICHT_MAX + " Zeichen";
+    });
+
+    var zBlock = el("div", "feld");
+    var zLabel = el("label", "kontrollfeld");
+    var zustimmung = document.createElement("input");
+    zustimmung.type = "checkbox";
+    zustimmung.id = "chat-kf-zustimmung";
+    zLabel.htmlFor = zustimmung.id;
+    zLabel.appendChild(zustimmung);
+    zLabel.appendChild(el("span", null, "Ich habe verstanden: Das ist ein Demo-Shop, ich gebe nur erfundene Testdaten ein. Die Anfrage wird gespeichert und in der Regel nach 30 Tagen gelöscht."));
+    zBlock.appendChild(zLabel);
+    var zMehr = el("p", "feld-hinweis");
+    zMehr.id = "chat-kf-zustimmung-hinweis";
+    zMehr.appendChild(document.createTextNode("Mehr dazu im "));
+    var zA = el("a", null, "Datenschutzhinweis");
+    zA.href = dsZiel;
+    zMehr.appendChild(zA);
+    zMehr.appendChild(document.createTextNode("."));
+    zBlock.appendChild(zMehr);
+    zustimmung.setAttribute("aria-describedby", zMehr.id);
+    form.appendChild(zBlock);
+
+    var knoepfe = el("div", "chat-kf-knoepfe");
+    var absenden = el("button", "button", "Anfrage senden");
+    absenden.type = "submit";
+    var abbrechen = el("button", "chat-schliessen", "Abbrechen");
+    abbrechen.type = "button";
+    knoepfe.appendChild(absenden);
+    knoepfe.appendChild(abbrechen);
+    form.appendChild(knoepfe);
+
+    var meldung = el("p", "formular-meldung");
+    meldung.setAttribute("role", "status");
+    form.appendChild(meldung);
+
+    kontakt = {
+      form: form, name: name, email: email, anliegen: auswahl, nachricht: nachricht,
+      zustimmung: zustimmung, fehlerBox: fehlerBox, absenden: absenden, meldung: meldung,
+      unklar: false // true, wenn ein Sendeversuch ohne eindeutige Antwort endete
+    };
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      sendeKontakt();
+    });
+    abbrechen.addEventListener("click", function () {
+      var unklar = kontakt.unklar || kontaktAbbruch !== null;
+      schliesseKontakt();
+      zeige("assistant", unklar
+        ? "Das Kontaktformular ist geschlossen. Ob die letzte Anfrage gespeichert wurde, ist unklar."
+        : "Das Kontaktformular ist geschlossen. Es wurde nichts gesendet.");
+      feld.focus();
+    });
+
+    kontaktPlatz.replaceChildren(form);
+    kontaktPlatz.hidden = false;
+    eingabeZeile.hidden = true;
+    chat.classList.add("chat-mit-formular");
+    if (!fenster.hidden) { name.focus(); }
+  }
+
+  // Formular entfernen, Eingaben löschen, laufende Sendung abbrechen
+  function schliesseKontakt() {
+    if (kontaktAbbruch) { kontaktAbbruch.abort(); kontaktAbbruch = null; }
+    kontakt = null;
+    kontaktPlatz.replaceChildren();
+    kontaktPlatz.hidden = true;
+    eingabeZeile.hidden = false;
+    chat.classList.remove("chat-mit-formular");
+  }
+
+  function setzeFehler(eingabe, text) {
+    var id = eingabe.id + "-fehler";
+    var alt = document.getElementById(id);
+    if (alt) { alt.remove(); }
+    var beschr = (eingabe.getAttribute("aria-describedby") || "").split(" ").filter(function (x) { return x && x !== id; });
+    if (text) {
+      var f = el("p", "feld-fehler", text);
+      f.id = id;
+      var block = eingabe.closest(".feld");
+      block.insertBefore(f, eingabe.type === "checkbox" ? block.children[1] || null : eingabe.nextSibling);
+      beschr.push(id);
+      eingabe.setAttribute("aria-invalid", "true");
+    } else {
+      eingabe.removeAttribute("aria-invalid");
+    }
+    if (beschr.length) { eingabe.setAttribute("aria-describedby", beschr.join(" ")); }
+    else { eingabe.removeAttribute("aria-describedby"); }
+  }
+
+  // Gleiche Regeln wie in der Datenbank. Gibt die gesäuberten Werte oder null zurück.
+  function pruefeKontakt() {
+    var k = kontakt;
+    var werte = {
+      name: k.name.value.trim(),
+      email: k.email.value.trim().toLowerCase(),
+      anliegen: k.anliegen.value,
+      nachricht: k.nachricht.value.trim()
+    };
+    var fehler = [];
+    function pruefe(eingabe, text) {
+      setzeFehler(eingabe, text);
+      if (text) { fehler.push({ eingabe: eingabe, text: text }); }
+    }
+    pruefe(k.name, werte.name.length < NAME_MIN ? "Bitte gib einen Namen mit mindestens " + NAME_MIN + " Zeichen ein."
+      : werte.name.length > NAME_MAX ? "Der Name darf höchstens " + NAME_MAX + " Zeichen haben." : "");
+    pruefe(k.email, !werte.email ? "Bitte gib eine E-Mail-Adresse ein."
+      : werte.email.length > EMAIL_MAX || !EMAIL_MUSTER.test(werte.email)
+        ? "Bitte gib eine erfundene Adresse mit @example.com ein, zum Beispiel erika@example.com." : "");
+    pruefe(k.anliegen, ANLIEGEN.some(function (a) { return a[0] === werte.anliegen; }) ? "" : "Bitte wähle ein Anliegen.");
+    pruefe(k.nachricht, werte.nachricht.length < NACHRICHT_MIN ? "Bitte schreib eine Nachricht mit mindestens " + NACHRICHT_MIN + " Zeichen."
+      : werte.nachricht.length > NACHRICHT_MAX ? "Die Nachricht darf höchstens " + NACHRICHT_MAX + " Zeichen haben." : "");
+    pruefe(k.zustimmung, k.zustimmung.checked ? "" : "Bitte bestätige den Hinweis.");
+
+    k.fehlerBox.replaceChildren();
+    if (fehler.length) {
+      k.fehlerBox.appendChild(el("p", null, fehler.length === 1 ? "Bitte korrigiere 1 Angabe:" : "Bitte korrigiere " + fehler.length + " Angaben:"));
+      var ul = el("ul");
+      fehler.forEach(function (f) { ul.appendChild(el("li", null, f.text)); });
+      k.fehlerBox.appendChild(ul);
+      fehler[0].eingabe.focus();
+      return null;
+    }
+    return werte;
+  }
+
+  function sendeKontakt() {
+    var k = kontakt;
+    if (!k || kontaktAbbruch) { return; } // schon unterwegs
+    k.meldung.textContent = "";
+    var werte = pruefeKontakt();
+    if (!werte) { return; }
+
+    k.absenden.setAttribute("aria-disabled", "true");
+    k.meldung.textContent = "Deine Anfrage wird gesendet …";
+    var steuerung = new AbortController();
+    kontaktAbbruch = steuerung;
+    var zeitAbgelaufen = false;
+    var timer = setTimeout(function () { zeitAbgelaufen = true; steuerung.abort(); }, KONTAKT_ZEITLIMIT_MS);
+
+    fetch(KONTAKT_ADRESSE, {
+      method: "POST", // nur anlegen
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": konfig.publishableKey,
+        "Prefer": "return=minimal"
+      },
+      body: JSON.stringify(werte),
+      signal: steuerung.signal,
+      credentials: "omit",
+      cache: "no-store"
+    })
+      .then(function (r) {
+        if (r.status === 201) { return { ok: true }; }
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          return { ok: false, status: r.status, code: d && d.code, text: d && typeof d.message === "string" ? d.message : "" };
+        });
+      })
+      .then(function (e) {
+        if (kontakt !== k) { return; } // inzwischen geschlossen
+        if (e.ok) {
+          schliesseKontakt();
+          zeige("assistant", "Danke, deine Nachricht ist gespeichert. WERKSTATT24 ist ein Demo-Shop: Niemand bearbeitet sie wirklich. Sie wird in der Regel nach 30 Tagen gelöscht.");
+          if (!fenster.hidden) { feld.focus(); }
+          return;
+        }
+        var text = "Die Anfrage konnte nicht gespeichert werden. Bitte versuch es später noch einmal.";
+        if (e.code === "23514" || e.code === "23502") {
+          text = "Die Anfrage wurde nicht gespeichert, weil eine Angabe nicht passt. Bitte prüf Name, E-Mail und Nachricht.";
+        } else if (e.code === "P0001" && e.text.indexOf("je Stunde") >= 0) {
+          text = "Gerade gehen sehr viele Anfragen ein. Bitte versuch es später noch einmal. Die Anfrage wurde nicht gespeichert.";
+        }
+        k.meldung.textContent = text;
+      })
+      .catch(function () {
+        if (kontakt !== k) { return; }
+        if (zeitAbgelaufen) { k.unklar = true; }
+        k.meldung.textContent = zeitAbgelaufen
+          ? "Die Antwort hat zu lange gedauert. Ob die Anfrage gespeichert wurde, ist unklar. Bitte sende sie nicht sofort erneut."
+          : "Keine Verbindung. Die Anfrage wurde nicht gespeichert. Bitte prüf deine Internetverbindung und versuch es noch einmal.";
+      })
+      .then(function () {
+        clearTimeout(timer);
+        if (kontaktAbbruch === steuerung) { kontaktAbbruch = null; }
+        if (kontakt === k) { k.absenden.setAttribute("aria-disabled", "false"); }
+      });
+  }
+
+  // Beim Verlassen der Seite laufende Anfragen abbrechen und Formulareingaben löschen,
+  // damit sie nach der Zurück-Taste nicht wieder sichtbar sind.
   window.addEventListener("pagehide", function () {
     if (abbruch) { abbruch.abort(); }
+    if (kontakt) { schliesseKontakt(); }
   });
 })();
