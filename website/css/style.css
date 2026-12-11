@@ -372,7 +372,7 @@ code { overflow-wrap: anywhere; }
 /* Zweite, ruhigere Zeile im Demo-Streifen (weiß auf Petrol, Kontrast wie der Streifen) */
 .demo-zusatz { display: block; font-weight: 400; font-size: 14px; margin-top: 2px; }
 
-/* Seiten Datenschutzhinweis und Impressum */
+/* Seiten Datenschutzerklärung und Impressum */
 .rechtstext { max-width: 75ch; }
 .rechtstext h2 { margin-top: 40px; }
 .rechtstext ul { padding-left: 24px; margin: 0 0 16px; }
@@ -383,6 +383,14 @@ code { overflow-wrap: anywhere; }
 }
 .entwurf-hinweis p:last-child { margin-bottom: 0; }
 .offen { background: #FFF1E6; color: var(--text); font-weight: 700; padding: 0 4px; border-radius: 4px; }
+/* Datenschutzerklärung: Angaben je Verarbeitung (Zweck, Rechtsgrundlage, Empfänger, Drittland, Speicherdauer) */
+.rechtstext h3 { margin: 28px 0 8px; }
+.ds-angaben { margin: 0 0 24px; padding: 16px 20px; border: 1px solid var(--rand); border-radius: 12px; }
+.ds-angaben dt { font-weight: 700; color: var(--haupt); margin-top: 12px; }
+.ds-angaben dt:first-child { margin-top: 0; }
+.ds-angaben dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.ds-kasten { background: var(--papier); border: 2px solid var(--haupt); border-radius: 12px; padding: 20px 24px; margin: 24px 0; }
+.ds-kasten p:last-child { margin-bottom: 0; }
 
 /* ===== Einwilligung zur Statistik (js/einwilligung.js) ===== */
 /* Banner unten fixiert, nicht modal: Der Shop bleibt bedienbar. Weiß auf dunklem Petrol. */

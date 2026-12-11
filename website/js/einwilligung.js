@@ -98,7 +98,7 @@
     return el;
   }
 
-  // Link zum Datenschutzhinweis: gleicher relativer Pfad wie in der Fußzeile dieser Seite
+  // Link zur Datenschutzerklärung: gleicher relativer Pfad wie in der Fußzeile dieser Seite
   function datenschutzPfad() {
     var links = document.querySelectorAll(".fuss a[href]");
     for (var i = 0; i < links.length; i++) {
@@ -142,7 +142,7 @@
     innen.appendChild(liste);
 
     var mehr = neu("p", "", "einwilligung-mehr");
-    var link = neu("a", "Mehr dazu im Datenschutzhinweis (Entwurf)");
+    var link = neu("a", "Mehr dazu in der Datenschutzerklärung (Entwurf)");
     link.href = datenschutzPfad() + "#statistik";
     mehr.appendChild(link);
     innen.appendChild(mehr);

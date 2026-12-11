@@ -5,7 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Datenschutzhinweis (Entwurf) – WERKSTATT24</title>
+<title>Datenschutzerklärung (Entwurf) – WERKSTATT24</title>
 <link rel="stylesheet" href="css/style.css">
 <script src="js/einwilligung.js" defer></script>
 <script src="js/app.js" defer></script>
@@ -40,46 +40,102 @@
       <nav class="brotkrumen" aria-label="Brotkrumen">
         <ol>
           <li><a href="index.html">Startseite</a></li>
-          <li aria-current="page">Datenschutzhinweis</li>
+          <li aria-current="page">Datenschutzerklärung</li>
         </ol>
       </nav>
 
       <div class="rechtstext">
-      <h1>Datenschutzhinweis</h1>
+      <h1>Datenschutzerklärung</h1>
       <div class="entwurf-hinweis" role="note">
-        <p><strong>Entwurf, nicht veröffentlichungsreif.</strong> Der Text beschreibt nur die Technik, die diese Website tatsächlich nutzt. Angaben zur verantwortlichen Person, zu Rechtsgrundlagen, Speicherfristen und zu Verträgen mit Dienstleistern fehlen noch.</p>
+        <p><strong>Entwurf, nicht veröffentlichungsreif.</strong> Der Text beschreibt nur die Technik, die diese Website tatsächlich nutzt. Die Rechtsgrundlagen sind Vorschläge und noch nicht rechtlich geprüft. Die Angaben zu GitHub, Supabase und Anthropic stammen aus deren eigenen Unterlagen (abgerufen am 11.12.2026).</p>
         <p>Markierte Stellen sind noch nicht geklärt: <span class="offen">[OFFEN]</span> = Angabe fehlt, <span class="offen">[ZU PRÜFEN]</span> = rechtlich zu prüfen. Dieser Entwurf ist keine Rechtsberatung.</p>
       </div>
 
       <h2>Worum es geht</h2>
       <p>WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt. Bitte gib keine echten persönlichen Daten ein. Für Tests sind nur erfundene Daten vorgesehen, zum Beispiel E-Mail-Adressen mit <code>@example.com</code>.</p>
+      <p>Diese Erklärung informiert dich nach Art. 13 der Datenschutz-Grundverordnung (DSGVO). Sie nennt für jede Verarbeitung den Zweck, die Rechtsgrundlage, die Empfänger, eine mögliche Übermittlung in Länder außerhalb der EU (Drittland) und die Speicherdauer.</p>
 
-      <h2>Verantwortlich</h2>
-      <p><span class="offen">[OFFEN]</span> Name und Kontaktadresse der verantwortlichen Person.</p>
-      <p><span class="offen">[ZU PRÜFEN]</span> Ob eine Datenschutzbeauftragte oder ein Datenschutzbeauftragter benannt werden muss.</p>
+      <h2 id="verantwortlich">Verantwortlich</h2>
+      <p>Verantwortlich für die Datenverarbeitung auf dieser Website:</p>
+      <p><span class="offen">[OFFEN]</span> Name<br><span class="offen">[OFFEN]</span> Anschrift<br><span class="offen">[OFFEN]</span> E-Mail-Adresse für Datenschutzanfragen</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Ob eine Datenschutzbeauftragte oder ein Datenschutzbeauftragter benannt werden muss. Falls ja: <span class="offen">[OFFEN]</span> Kontaktdaten.</p>
 
-      <h2>Bereitstellung der Website (GitHub Pages)</h2>
-      <p>Diese Website wird über GitHub Pages ausgeliefert, einen Dienst von GitHub. Laut der Dokumentation von GitHub wird beim Aufruf einer GitHub-Pages-Seite die IP-Adresse der Besucherinnen und Besucher aus Sicherheitsgründen protokolliert und gespeichert, auch ohne Anmeldung bei GitHub.</p>
-      <p><span class="offen">[ZU PRÜFEN]</span> Speicherdauer bei GitHub, Rechtsgrundlage, mögliche Übermittlung in Länder außerhalb der EU und Verweis auf die Datenschutzerklärung von GitHub.</p>
+      <h2 id="dienstleister">Dienstleister im Überblick</h2>
+      <p>WERKSTATT24 nutzt genau drei fremde Dienste:</p>
+      <ul>
+        <li><strong>GitHub Pages</strong> liefert die Website aus. Anbieter: GitHub, Inc. (USA) bzw. GitHub B.V. (Niederlande).</li>
+        <li><strong>Supabase</strong> stellt Datenbank, Anmeldung und die Chat-Funktion bereit. Vertragspartner ist laut Supabase die Supabase Pte. Ltd. mit Sitz in Singapur. Die Datenbank ist für die Region Frankfurt eingerichtet.</li>
+        <li><strong>Anthropic</strong> erzeugt die Antworten des Chat-Assistenten (Sprachmodell Claude). Vertragspartner für Kundinnen und Kunden im Europäischen Wirtschaftsraum ist laut den Geschäftsbedingungen von Anthropic die Anthropic Ireland, Limited. Die Muttergesellschaft Anthropic, PBC sitzt in den USA.</li>
+      </ul>
+      <p>Die Website lädt keine Schriften, Skripte oder Bilder von fremden Servern und nutzt keine fremden Analyse- oder Werbedienste.</p>
+      <p><span class="offen">[ZU PRÜFEN]</span> Ob mit jedem Dienst ein Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) besteht und ausreicht. Supabase und Anthropic binden ihren Auftragsverarbeitungsvertrag nach eigenen Angaben in ihre Nutzungsbedingungen ein. Bei GitHub Pages ist zu prüfen, ob GitHub Auftragsverarbeiter oder selbst Verantwortlicher ist.</p>
 
-      <h2>Produktdaten aus Supabase</h2>
-      <p>Startseite, Produktseiten und Warenkorb laden Namen, Preise, Beschreibungen und Bestände direkt im Browser von Supabase, einem Datenbankdienst. Die Datenbank ist für die Region Frankfurt eingerichtet. Bei jeder Abfrage erhält Supabase technisch bedingt die IP-Adresse und die Angaben, die ein Browser bei jeder Anfrage mitschickt. Die Warenkorbseite fragt zur Prüfung von Preis und Bestand die Produktkennungen der Artikel im Warenkorb ab.</p>
-      <p><span class="offen">[ZU PRÜFEN]</span> Welche Daten Supabase dabei protokolliert, wie lange, auf welcher Rechtsgrundlage und ob ein Vertrag zur Auftragsverarbeitung nötig ist bzw. besteht.</p>
+      <h2 id="verarbeitungen">Die Verarbeitungen im Einzelnen</h2>
 
-      <h2>Warenkorb im Browser (LocalStorage)</h2>
-      <p>Der Warenkorb wird nur in deinem Browser gespeichert, unter dem Schlüssel <code>werkstatt24-warenkorb</code>. Gespeichert werden Produktkennung, Produktname, Preis und Menge, keine persönlichen Daten. Der Eintrag entsteht erst, wenn du etwas in den Warenkorb legst. Er wird gelöscht, wenn der Warenkorb leer ist oder du die Demo-Bestellung absendest. Sonst bleibt er im Browser, bis du ihn dort löschst.</p>
+      <h3 id="hosting">1. Aufruf der Website (GitHub Pages)</h3>
+      <p>Wenn du eine Seite aufrufst, erhält GitHub technisch bedingt deine IP-Adresse und die Angaben, die ein Browser bei jeder Anfrage mitschickt (zum Beispiel aufgerufene Adresse, Zeitpunkt, Browsertyp). Laut GitHub wird die IP-Adresse beim Besuch einer GitHub-Pages-Seite aus Sicherheitsgründen protokolliert und gespeichert, auch ohne Anmeldung bei GitHub.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Die Website ausliefern und den Dienst vor Missbrauch schützen.</dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer sicheren, funktionierenden Website).</dd>
+        <dt>Empfänger</dt>
+        <dd>GitHub, Inc. bzw. GitHub B.V.</dd>
+        <dt>Drittland</dt>
+        <dd>USA. GitHub nimmt nach eigenen Angaben am EU-US-Datenschutzrahmen (EU-U.S. Data Privacy Framework) teil und nutzt zusätzlich EU-Standardvertragsklauseln.</dd>
+        <dt>Speicherdauer</dt>
+        <dd>GitHub nennt für diese Protokolle keine feste Frist, sondern richtet sie nach Zweck und gesetzlichen Pflichten. <span class="offen">[ZU PRÜFEN]</span></dd>
+      </dl>
 
-      <h2>Konto, Anmeldung und Registrierung (Supabase Auth)</h2>
-      <p><strong>Bitte gib hier keine echten persönlichen Daten und kein Passwort ein, das du woanders nutzt.</strong> WERKSTATT24 ist ein Lernprojekt. Konten gibt es nur für Tests mit erfundenen Daten.</p>
-      <p>Für Anmeldung, Registrierung, Kundenkonto und Admin-Bereich nutzt die Website den Anmeldedienst von Supabase (Supabase Auth). Verarbeitet werden E-Mail-Adresse und Passwort sowie im Kundenprofil Vorname, Nachname und eine Rechnungsadresse. Das Passwort verarbeitet nur Supabase Auth, die Website speichert es nicht. Kundinnen und Kunden sehen nur ihre eigenen Daten. Ein Admin-Konto kann Kundenprofile und Rechnungsadressen ansehen und ändern. Bestellungen gibt es noch nicht. Die freie Registrierung ist ausgeschaltet und wird nur für gezielte Tests geöffnet.</p>
-      <p><span class="offen">[ZU PRÜFEN]</span> Rechtsgrundlage, Speicherdauer der Konten und Löschung auf Anfrage.</p>
+      <h3 id="produktdaten">2. Produktdaten und Warenkorbprüfung (Supabase)</h3>
+      <p>Startseite, Produktseiten und Warenkorb laden Namen, Preise, Beschreibungen und Bestände direkt im Browser von Supabase. Dabei erhält Supabase technisch bedingt deine IP-Adresse und die üblichen Browserangaben. Die Warenkorbseite fragt zur Prüfung von Preis und Bestand die Produktkennungen der Artikel im Warenkorb ab. Persönliche Angaben werden dabei nicht gesendet.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Aktuelle Produktdaten anzeigen und den Warenkorb auf Preis und Bestand prüfen.</dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem funktionierenden Shop).</dd>
+        <dt>Empfänger</dt>
+        <dd>Supabase (als Auftragsverarbeiter).</dd>
+        <dt>Drittland</dt>
+        <dd>Die Datenbank liegt in der Region Frankfurt (EU). Supabase selbst sitzt in Singapur und setzt Unterauftragsverarbeiter ein, die Supabase in einer eigenen Liste nennt. Für Übermittlungen in Drittländer sieht der Auftragsverarbeitungsvertrag von Supabase EU-Standardvertragsklauseln vor. <span class="offen">[ZU PRÜFEN]</span> Ob und welche Daten tatsächlich in Drittländer gelangen.</dd>
+        <dt>Speicherdauer</dt>
+        <dd>WERKSTATT24 speichert dabei nichts. Supabase bewahrt die Protokolle der Schnittstelle und der Datenbank im kostenlosen Tarif laut eigener Preisübersicht 1 Tag auf.</dd>
+      </dl>
 
-      <h2>Anmeldesitzung im Browser (SessionStorage)</h2>
-      <p>Nach der Anmeldung speichert die Website die Sitzung von Supabase Auth im SessionStorage deines Browsers, unter dem Schlüssel <code>werkstatt24-sitzung</code>. Darin stehen unter anderem ein Zugangsschlüssel (Token) und Angaben zum Benutzerkonto. Das geschieht nur auf den Konto- und Admin-Seiten. Die Sitzung wird beim Abmelden gelöscht und endet, wenn du den Tab schließt. Manche Browser stellen geschlossene Tabs samt SessionStorage wieder her. Deshalb prüft die Website jede Sitzung vor dem Anzeigen persönlicher Daten beim Server.</p>
+      <h3 id="warenkorb">3. Warenkorb im Browser (LocalStorage)</h3>
+      <p>Der Warenkorb wird nur in deinem Browser gespeichert, unter dem Schlüssel <code>werkstatt24-warenkorb</code>. Gespeichert werden Produktkennung, Produktname, Preis und Menge, keine persönlichen Daten. Der Eintrag entsteht erst, wenn du etwas in den Warenkorb legst. Die Demo-Bestellung wird nicht an einen Server gesendet und nirgends als Bestellung gespeichert.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Den Warenkorb zwischen den Seiten erhalten.</dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: § 25 Abs. 2 Nr. 2 TDDDG (für den gewünschten Dienst unbedingt erforderlich).</dd>
+        <dt>Empfänger</dt>
+        <dd>Keine. Die Daten bleiben in deinem Browser.</dd>
+        <dt>Drittland</dt>
+        <dd>Keine Übermittlung.</dd>
+        <dt>Speicherdauer</dt>
+        <dd>Bis der Warenkorb leer ist oder du die Demo-Bestellung absendest. Sonst bleibt der Eintrag, bis du ihn in deinem Browser löschst.</dd>
+      </dl>
 
-      <h2 id="statistik">Statistik (nur mit deiner Einwilligung)</h2>
-      <p><strong>Zweck:</strong> Mit deiner Zustimmung zählt WERKSTATT24, wie der Demo-Shop genutzt wird: wie oft er besucht wird, welche Produkte angesehen werden und in den Warenkorb kommen und an welcher Stelle Demo-Bestellungen abbrechen. Dafür nutzt die Website eine eigene Statistik in Supabase, keine fremden Analysedienste.</p>
-      <p><strong>Einwilligung und Widerruf:</strong> Beim ersten Besuch fragt ein Hinweis unten auf der Seite, ob du zustimmst. „Ablehnen“ und „Annehmen“ sind gleichwertig, nichts ist vorausgewählt. Ohne Zustimmung wird nichts erfasst, und der Shop funktioniert genauso. Deine Wahl gilt 30 Tage. Danach fragt die Website erneut. Ändern oder widerrufen kannst du sie jederzeit über den Knopf „Datenschutz-Einstellungen“ unten auf jeder Seite. Nach einem Widerruf werden keine weiteren Daten gesendet. Ein Ereignis, das der Server schon empfangen hat, bleibt bis zur Löschung gespeichert.</p>
+      <h3 id="konto">4. Kundenkonto, Anmeldung und Registrierung (Supabase Auth)</h3>
+      <p><strong>Bitte gib hier keine echten persönlichen Daten und kein Passwort ein, das du woanders nutzt.</strong> Konten gibt es nur für Tests mit erfundenen Daten. Die freie Registrierung ist ausgeschaltet und wird nur für gezielte Tests geöffnet.</p>
+      <p>Verarbeitet werden: E-Mail-Adresse und Passwort (das Passwort verarbeitet nur Supabase Auth, die Website speichert es nicht), Vorname und Nachname im Kundenprofil sowie eine Rechnungsadresse (Empfänger, Straße, Hausnummer, Postleitzahl, Ort, Land). Bestellungen gibt es noch nicht. Nach der Anmeldung liegt die Sitzung (mit einem Zugangsschlüssel, dem Token) im SessionStorage deines Browsers unter <code>werkstatt24-sitzung</code>, nur auf den Konto- und Admin-Seiten. Sie wird beim Abmelden gelöscht und endet, wenn du den Tab schließt.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Ein Kundenkonto bereitstellen: anmelden, Profil und Rechnungsadresse verwalten.</dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: Art. 6 Abs. 1 lit. b DSGVO (Nutzungsverhältnis für das Konto). Für die Sitzung im Browser: § 25 Abs. 2 Nr. 2 TDDDG.</dd>
+        <dt>Empfänger</dt>
+        <dd>Supabase (als Auftragsverarbeiter). Innerhalb von WERKSTATT24 kann die Administration Kundenprofile und Rechnungsadressen ansehen und ändern. Kundinnen und Kunden sehen nur ihre eigenen Daten.</dd>
+        <dt>Drittland</dt>
+        <dd>Wie bei Nr. 2: Datenbank in der Region Frankfurt, Supabase mit Sitz in Singapur, EU-Standardvertragsklauseln. <span class="offen">[ZU PRÜFEN]</span></dd>
+        <dt>Speicherdauer</dt>
+        <dd><span class="offen">[OFFEN]</span> Testkonten werden spätestens am Ende der Weiterbildung gelöscht. Supabase bewahrt die Anmeldeprotokolle (Auth Audit Logs) im kostenlosen Tarif laut eigener Preisübersicht 24 Stunden auf.</dd>
+      </dl>
+
+      <h3 id="statistik">5. Statistik (nur mit deiner Einwilligung)</h3>
+      <p><strong>Was passiert:</strong> Mit deiner Zustimmung zählt WERKSTATT24, wie der Demo-Shop genutzt wird: wie oft er besucht wird, welche Produkte angesehen werden und in den Warenkorb kommen und an welcher Stelle Demo-Bestellungen abbrechen. Dafür nutzt die Website eine eigene Statistik in Supabase, keine fremden Analysedienste.</p>
+      <p><strong>Einwilligung und Widerruf:</strong> Beim ersten Besuch fragt ein Hinweis unten auf der Seite, ob du zustimmst. „Ablehnen“ und „Annehmen“ sind gleichwertig, nichts ist vorausgewählt. Ohne Zustimmung wird nichts erfasst, und der Shop funktioniert genauso. Deine Wahl gilt 30 Tage, danach fragt die Website erneut. Ändern oder widerrufen kannst du sie jederzeit über den Knopf „Datenschutz-Einstellungen“ unten auf jeder Seite. Nach einem Widerruf werden keine weiteren Daten gesendet. Ein Ereignis, das der Server schon empfangen hat, bleibt bis zur Löschung gespeichert.</p>
       <p><strong>Was erfasst wird:</strong> nur auf Startseite, Produktseiten und Warenkorb und nur diese sechs Ereignisse:</p>
       <ul>
         <li>Seitenaufruf (welche dieser Seiten, ohne Adressparameter),</li>
@@ -89,42 +145,105 @@
         <li>Ansicht des Warenkorbs (Anzahl der Artikel, angezeigter Gesamtbetrag),</li>
         <li>abgeschickte Demo-Bestellung (Produkte, Mengen, angezeigter Betrag und eine zufällige Bestellkennung).</li>
       </ul>
-      <p>Zu jedem Ereignis gehören eine zufällige Ereigniskennung, eine laufende Nummer und eine zufällige Statistik-Sitzungskennung. Den Zeitpunkt und die Beträge der Demo-Bestellung setzt der Server. <strong>Nicht in der Statistik gespeichert werden:</strong> Namen, E-Mail-Adressen, IP-Adressen, Benutzerkennungen, Formulareingaben oder Adressparameter.</p>
-      <p><strong>Statistik-Sitzung:</strong> Die Sitzungskennung ist eine Zufallszahl. Sie entsteht erst nach deiner Zustimmung und liegt im LocalStorage deines Browsers (siehe unten). Nach 30 Minuten ohne Ereignis beginnt eine neue Sitzung mit einer neuen Kennung.</p>
-      <p><strong>Speicherort:</strong> Die Ereignisse werden an Supabase gesendet und in der Datenbank des Projekts gespeichert, eingerichtet für die Region Frankfurt. Wie bei den Produktdaten erhält Supabase dabei technisch bedingt die IP-Adresse und die üblichen Angaben deines Browsers. In der Statistiktabelle stehen sie nicht.</p>
-      <p><strong>Angemeldete Kundinnen und Kunden:</strong> Bist du in diesem Tab angemeldet, wird das Ereignis mit deiner Anmeldung gesendet. Supabase prüft sie kurz, damit Admin-Konten nicht mitgezählt werden. Gespeichert wird von der Anmeldung nichts in der Statistik. Admin-Konten werden nicht erfasst. Ohne Anmeldung wird das Ereignis ohne Anmeldung gesendet.</p>
-      <p><strong>Speicherdauer:</strong> Ein automatischer Löschauftrag läuft stündlich und löscht Ereignisse, die älter als 29 Tage sind. In der Regel sind sie also nach 29 Tagen gelöscht. Ist der Datenbankdienst pausiert (beim kostenlosen Tarif nach längerer Nichtnutzung), wird erst nach dem Fortsetzen gelöscht, also später.</p>
-      <p><strong>Zugriff:</strong> Lesen und auswerten kann die Statistik nur die Administration des Shops. Besucherinnen, Besucher und Kundenkonten können sie nicht lesen.</p>
-      <p><span class="offen">[ZU PRÜFEN]</span> Rechtsgrundlage (Einwilligung), Anforderungen an Einwilligung und Hinweistext, Auftragsverarbeitung mit Supabase und Speicherdauer.</p>
+      <p>Zu jedem Ereignis gehören eine zufällige Ereigniskennung, eine laufende Nummer und eine zufällige Statistik-Sitzungskennung. Den Zeitpunkt und die Beträge der Demo-Bestellung setzt der Server. <strong>Nicht in der Statistik gespeichert werden:</strong> Namen, E-Mail-Adressen, IP-Adressen, Benutzerkennungen, Formulareingaben oder Adressparameter. Beim Senden erhält Supabase technisch bedingt die IP-Adresse und die üblichen Browserangaben, in der Statistiktabelle stehen sie nicht.</p>
+      <p><strong>Im Browser:</strong> Deine Entscheidung liegt im LocalStorage unter <code>werkstatt24-einwilligung</code> (ja oder nein und bis wann sie gilt, ohne Kennung). Nur nach deiner Zustimmung entsteht zusätzlich <code>werkstatt24-statistik-sitzung</code> mit der zufälligen Sitzungskennung, der Zeit des letzten Ereignisses und der laufenden Nummer. Nach 30 Minuten ohne Ereignis beginnt eine neue Sitzung. Bei Ablehnung oder Widerruf wird dieser Eintrag gelöscht.</p>
+      <p><strong>Angemeldete Kundinnen und Kunden:</strong> Bist du in diesem Tab angemeldet, wird das Ereignis mit deiner Anmeldung gesendet. Supabase prüft sie kurz, damit Admin-Konten nicht mitgezählt werden. Gespeichert wird von der Anmeldung nichts in der Statistik.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Die Nutzung des Demo-Shops verstehen und verbessern.</dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: deine Einwilligung, Art. 6 Abs. 1 lit. a DSGVO und § 25 Abs. 1 TDDDG (Speichern im Browser). Das Speichern deiner Entscheidung selbst: § 25 Abs. 2 Nr. 2 TDDDG.</dd>
+        <dt>Empfänger</dt>
+        <dd>Supabase (als Auftragsverarbeiter). Lesen und auswerten kann die Statistik nur die Administration des Shops.</dd>
+        <dt>Drittland</dt>
+        <dd>Wie bei Nr. 2: Datenbank in der Region Frankfurt, Supabase mit Sitz in Singapur, EU-Standardvertragsklauseln. <span class="offen">[ZU PRÜFEN]</span></dd>
+        <dt>Speicherdauer</dt>
+        <dd>Ein automatischer Löschauftrag läuft stündlich und löscht Ereignisse, die älter als 29 Tage sind. In der Regel sind sie also nach 29 Tagen gelöscht. Ist der Datenbankdienst pausiert (beim kostenlosen Tarif nach längerer Nichtnutzung), wird erst nach dem Fortsetzen gelöscht, also später. Die Einträge im Browser: Entscheidung 30 Tage, Sitzung bis zum Widerruf oder bis du sie löschst.</dd>
+      </dl>
 
-      <h2 id="chat">KI-Chat-Assistent</h2>
+      <h3 id="chat">6. KI-Chat-Assistent</h3>
       <p><strong>Bitte gib im Chat keine persönlichen Daten ein</strong>, also keine Namen, Adressen, Passwörter oder Bestellnummern.</p>
-      <p><strong>Was passiert:</strong> Auf Startseite, Produktseiten und Warenkorb gibt es einen Chat-Assistenten. Er ist eine KI (das Sprachmodell Claude von Anthropic) und kann Fehler machen. Bevor du die erste Frage stellst, zeigt das Chatfenster einen Hinweis. Erst wenn du den Chat startest und eine Frage absendest, wird etwas übertragen.</p>
-      <p><strong>Welche Daten übertragen werden:</strong> deine Frage (höchstens 500 Zeichen) und die letzten Nachrichten des Gesprächs (höchstens 10). Sie gehen an eine Funktion in unserem Supabase-Projekt (Region Frankfurt) und von dort an die Programmierschnittstelle von Anthropic, die die Antwort erzeugt. Anthropic ist ein Unternehmen mit Sitz in den USA. Wie bei den Produktdaten erhält Supabase technisch bedingt die IP-Adresse und die üblichen Angaben deines Browsers. An Anthropic sendet die Funktion nur die Nachrichten und die Systemanweisung des Shops, nicht deine IP-Adresse.</p>
-      <p><strong>Speicherung:</strong> WERKSTATT24 speichert den Chat nicht. Er liegt nur im Arbeitsspeicher der geöffneten Seite und ist weg, sobald du die Seite neu lädst oder wechselst. Die Funktion legt keine Inhalte in einer Datenbank ab und schreibt keine Fragen oder Antworten in ihre Protokolle.</p>
-      <p><span class="offen">[ZU PRÜFEN]</span> Wie lange Anthropic die übermittelten Nachrichten aufbewahrt, welche Daten Supabase bei Funktionsaufrufen protokolliert und wie lange, Rechtsgrundlage, Übermittlung in die USA und Verträge zur Auftragsverarbeitung mit Anthropic und Supabase.</p>
+      <p><strong>Was passiert:</strong> Auf Startseite, Produktseiten und Warenkorb gibt es einen Chat-Assistenten. Er ist eine KI (das Sprachmodell Claude von Anthropic) und kann Fehler machen. Bevor du die erste Frage stellst, zeigt das Chatfenster einen Hinweis. Erst wenn du eine Frage absendest, wird etwas übertragen: deine Frage (höchstens 500 Zeichen) und die letzten Nachrichten des Gesprächs (höchstens 10). Sie gehen an eine Funktion in unserem Supabase-Projekt und von dort an die Programmierschnittstelle von Anthropic, die die Antwort erzeugt. Supabase erhält dabei technisch bedingt deine IP-Adresse und die üblichen Browserangaben. An Anthropic sendet die Funktion nur die Nachrichten, die Systemanweisung des Shops und die aktuellen Produktdaten, nicht deine IP-Adresse.</p>
+      <p>WERKSTATT24 speichert die Chat-Inhalte nicht. Der Verlauf liegt nur im Arbeitsspeicher der geöffneten Seite und ist weg, sobald du die Seite neu lädst oder wechselst. Was zur Technik gespeichert wird, steht unter Nr. 7.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Deine Fragen zu Produkten, Versand und Rückgabe beantworten.</dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer schnellen Beratung; du entscheidest selbst, ob du den Chat nutzt).</dd>
+        <dt>Empfänger</dt>
+        <dd>Supabase (Ausführung der Funktion, als Auftragsverarbeiter) und Anthropic (Erzeugung der Antwort, als Auftragsverarbeiter). Laut den Geschäftsbedingungen von Anthropic darf Anthropic die Inhalte nicht zum Training seiner Modelle verwenden.</dd>
+        <dt>Drittland</dt>
+        <dd>USA (Anthropic). Der Auftragsverarbeitungsvertrag von Anthropic ist nach eigenen Angaben Teil der Geschäftsbedingungen und bindet EU-Standardvertragsklauseln ein, soweit das Datenschutzrecht sie verlangt. <span class="offen">[ZU PRÜFEN]</span> In welcher Region die Supabase-Funktion ausgeführt wird.</dd>
+        <dt>Speicherdauer</dt>
+        <dd>WERKSTATT24: keine Speicherung der Inhalte. Anthropic löscht laut eigenen Angaben Ein- und Ausgaben der Programmierschnittstelle innerhalb von 30 Tagen. Ausnahmen nennt Anthropic bei Verstößen gegen seine Nutzungsrichtlinien (bis zu 2 Jahre) und bei gesetzlichen Pflichten. Die Funktion schreibt keine Fragen oder Antworten in ihre Protokolle, nur technische Fehlercodes. <span class="offen">[ZU PRÜFEN]</span> Speicherdauer der Funktionsprotokolle bei Supabase.</dd>
+      </dl>
 
-      <h2>Einstellungen im Browser (LocalStorage)</h2>
-      <p>Für die Statistik speichert die Website zwei weitere Einträge im LocalStorage deines Browsers:</p>
-      <ul>
-        <li><code>werkstatt24-einwilligung</code>: deine Entscheidung (ja oder nein) und bis wann sie gilt. Ohne Kennung. Entsteht erst, wenn du dich entscheidest.</li>
-        <li><code>werkstatt24-statistik-sitzung</code>: die zufällige Statistik-Sitzungskennung, die Zeit des letzten Ereignisses und die laufende Nummer. Entsteht nur nach deiner Zustimmung und wird bei Ablehnung oder Widerruf gelöscht.</li>
-      </ul>
+      <h3 id="chat-protokoll">7. Technisches Chat-Protokoll</h3>
+      <p>Für jede Anfrage an den Chat-Assistenten speichert die Funktion eine Zeile mit: Zeitpunkt, Ergebnis (ok oder Fehler), Fehlerart, Anzahl der verbrauchten Tokens (Texteinheiten des Sprachmodells) und ob das Kontaktformular angeboten wurde. <strong>Nicht gespeichert werden:</strong> Fragen, Antworten, IP-Adressen oder Kennungen. Ein Bezug zu dir ist darüber nicht möglich.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Fehler erkennen und die Kosten des Chat-Assistenten überwachen.</dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem stabilen, kostenkontrollierten Betrieb). Ob es sich überhaupt um personenbezogene Daten handelt, ist ebenfalls zu prüfen.</dd>
+        <dt>Empfänger</dt>
+        <dd>Supabase (als Auftragsverarbeiter). Lesen kann das Protokoll nur die Administration des Shops.</dd>
+        <dt>Drittland</dt>
+        <dd>Wie bei Nr. 2. <span class="offen">[ZU PRÜFEN]</span></dd>
+        <dt>Speicherdauer</dt>
+        <dd>Ein automatischer Löschauftrag läuft stündlich und löscht Zeilen, die älter als 30 Tage sind. In der Regel sind sie nach 30 Tagen gelöscht, bei pausiertem Datenbankdienst später.</dd>
+      </dl>
 
-      <h2>Keine Cookies, keine fremden Analysedienste</h2>
-      <p>Die Website selbst setzt keine Cookies. Sie nutzt keine fremden Analyse- oder Werbedienste und lädt keine Schriften, Skripte oder Bilder von fremden Servern. Die einzige Verbindung deines Browsers zu einem fremden Dienst ist die zu Supabase. Fragen an den Chat-Assistenten leitet Supabase an Anthropic weiter (siehe <a href="#chat">KI-Chat-Assistent</a>).</p>
+      <h3 id="kontaktformular">8. Kontaktformular im Chat</h3>
+      <p>Bei bestimmten Anliegen (Bestellung, Reklamation, Konto oder Wunsch nach einem Menschen) bietet der Chat ein Kontaktformular an. Es speichert <strong>Name, E-Mail-Adresse, Anliegen und Nachricht</strong> in der Datenbank. Alle Felder sind Pflichtfelder. Die Datenbank nimmt nur erfundene Adressen mit <code>@example.com</code> an. WERKSTATT24 ist ein Demo-Shop: Niemand bearbeitet die Anfragen wirklich.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Deine Anfrage aufnehmen und bearbeiten (im Demo-Shop nur beispielhaft).</dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an der Beantwortung von Anfragen), bei Anfragen zu einem Vertrag Art. 6 Abs. 1 lit. b DSGVO.</dd>
+        <dt>Empfänger</dt>
+        <dd>Supabase (als Auftragsverarbeiter). Lesen und als erledigt markieren kann die Anfragen nur die Administration des Shops. Das Formular geht nicht an Anthropic.</dd>
+        <dt>Drittland</dt>
+        <dd>Wie bei Nr. 2. <span class="offen">[ZU PRÜFEN]</span></dd>
+        <dt>Speicherdauer</dt>
+        <dd>Ein automatischer Löschauftrag läuft stündlich und löscht Anfragen, die älter als 30 Tage sind. In der Regel sind sie nach 30 Tagen gelöscht, bei pausiertem Datenbankdienst später.</dd>
+      </dl>
+
+      <h2 id="cookies">Keine Cookies</h2>
+      <p>Die Website selbst setzt keine Cookies. Sie speichert nur die oben genannten Einträge im LocalStorage und SessionStorage deines Browsers.</p>
       <p><span class="offen">[ZU PRÜFEN]</span> Ob GitHub Pages oder Supabase selbst Cookies oder ähnliche Techniken einsetzen.</p>
 
-      <h2>Links auf andere Websites</h2>
+      <h2 id="pflicht">Musst du Daten angeben?</h2>
+      <p>Du bist weder gesetzlich noch vertraglich verpflichtet, Daten anzugeben. Ohne die technischen Angaben deines Browsers (Nr. 1 und 2) kann die Website aber nicht angezeigt werden. Ohne E-Mail-Adresse und Passwort gibt es kein Kundenkonto, ohne die Pflichtfelder wird das Kontaktformular nicht gesendet. Statistik und Chat sind freiwillig.</p>
+
+      <h2 id="automatisiert">Keine automatisierte Entscheidung</h2>
+      <p>Es gibt keine automatisierte Entscheidungsfindung und kein Profiling nach Art. 22 DSGVO. Der Chat-Assistent beantwortet nur Fragen und trifft keine Entscheidungen über dich.</p>
+
+      <h2 id="links">Links auf andere Websites</h2>
       <p>Einige Seiten, zum Beispiel der <a href="bildnachweis.html">Bildnachweis</a>, verlinken auf fremde Websites. Erst wenn du einen solchen Link anklickst, werden Daten an die jeweilige Website übertragen.</p>
 
-      <h2>Deine Rechte</h2>
-      <p><span class="offen">[ZU PRÜFEN]</span> Beschreibung der Rechte betroffener Personen nach der Datenschutz-Grundverordnung (DSGVO), des Beschwerderechts bei einer Aufsichtsbehörde und des Kontaktwegs.</p>
+      <h2 id="rechte">Deine Rechte</h2>
+      <p>Du hast gegenüber dem Verantwortlichen folgende Rechte:</p>
+      <ul>
+        <li><strong>Auskunft</strong> über deine gespeicherten Daten (Art. 15 DSGVO),</li>
+        <li><strong>Berichtigung</strong> falscher Daten (Art. 16 DSGVO),</li>
+        <li><strong>Löschung</strong> deiner Daten (Art. 17 DSGVO),</li>
+        <li><strong>Einschränkung</strong> der Verarbeitung (Art. 18 DSGVO),</li>
+        <li><strong>Datenübertragbarkeit</strong>, also deine Daten in einem gängigen Format zu erhalten (Art. 20 DSGVO),</li>
+        <li><strong>Widerruf</strong> einer Einwilligung jederzeit mit Wirkung für die Zukunft (Art. 7 Abs. 3 DSGVO). Bei der Statistik geht das über „Datenschutz-Einstellungen“ unten auf jeder Seite. Was bis zum Widerruf verarbeitet wurde, bleibt rechtmäßig.</li>
+      </ul>
+      <p>Für deine Anfrage nutze die Kontaktdaten unter <a href="#verantwortlich">Verantwortlich</a>.</p>
 
-      <h2>Speicherdauer</h2>
-      <p>Statistik: in der Regel 29 Tage, siehe Abschnitt Statistik. Chat: wird von WERKSTATT24 nicht gespeichert, siehe Abschnitt KI-Chat-Assistent. <span class="offen">[OFFEN]</span> Speicherfristen für Konten und Profile. <span class="offen">[ZU PRÜFEN]</span> Speicherfristen bei GitHub und Supabase.</p>
+      <div class="ds-kasten" id="widerspruch">
+        <h2>Widerspruchsrecht</h2>
+        <p>Beruht eine Verarbeitung auf einem berechtigten Interesse (Art. 6 Abs. 1 lit. f DSGVO), kannst du ihr aus Gründen, die sich aus deiner besonderen Situation ergeben, jederzeit widersprechen (Art. 21 DSGVO). Dann werden deine Daten dafür nicht mehr verarbeitet, außer es gibt zwingende schutzwürdige Gründe, die überwiegen, oder die Verarbeitung dient der Geltendmachung, Ausübung oder Verteidigung von Rechtsansprüchen.</p>
+      </div>
 
-      <p><small>Stand: Entwurf vom 09.12.2026</small></p>
+      <h2 id="beschwerde">Beschwerde bei einer Aufsichtsbehörde</h2>
+      <p>Du kannst dich bei einer Datenschutz-Aufsichtsbehörde beschweren, wenn du meinst, dass die Verarbeitung deiner Daten gegen die DSGVO verstößt (Art. 77 DSGVO). Das geht insbesondere in dem EU-Staat, in dem du wohnst, arbeitest oder in dem der mutmaßliche Verstoß stattfand.</p>
+      <p>Zuständig für WERKSTATT24: <span class="offen">[OFFEN]</span> Name und Anschrift der zuständigen Aufsichtsbehörde.</p>
+
+      <h2 id="stand">Stand</h2>
+      <p>Entwurf, Stand: 11.12.2026. Die Angaben zu GitHub, Supabase und Anthropic wurden am 11.12.2026 aus deren veröffentlichten Unterlagen übernommen.</p>
       </div>
 
     </div>
@@ -135,7 +254,7 @@
   <div class="inhalt">
     <ul>
       <li><a href="impressum.html">Impressum (Entwurf)</a></li>
-      <li><a href="datenschutz.html" aria-current="page">Datenschutzhinweis (Entwurf)</a></li>
+      <li><a href="datenschutz.html" aria-current="page">Datenschutzerklärung (Entwurf)</a></li>
       <li><a href="bildnachweis.html">Bildnachweis</a></li>
       <li><button type="button" class="fuss-knopf" data-einwilligung-oeffnen hidden>Datenschutz-Einstellungen</button></li>
     </ul>

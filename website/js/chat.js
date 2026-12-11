@@ -35,9 +35,10 @@
   var ADRESSE = konfig.url + "/functions/v1/chat";
   var KONTAKT_ADRESSE = konfig.url + "/rest/v1/kontaktanfragen";
 
-  // Link zum Datenschutzhinweis aus der Fußzeile übernehmen (Startseite: datenschutz.html, Produktseiten: ../datenschutz.html)
+  // Link zur Datenschutzerklärung aus der Fußzeile übernehmen (Startseite: datenschutz.html, Produktseiten: ../datenschutz.html)
   var dsLink = document.querySelector('.fuss a[href$="datenschutz.html"]');
-  var dsZiel = (dsLink ? dsLink.getAttribute("href") : "datenschutz.html") + "#chat";
+  var dsSeite = dsLink ? dsLink.getAttribute("href") : "datenschutz.html";
+  var dsZiel = dsSeite + "#chat";
 
   var verlauf = []; // [{rolle: "user"|"assistant", text}]
   var laeuft = false;
@@ -74,8 +75,8 @@
   var hinweis = el("div", "chat-hinweis");
   hinweis.appendChild(el("p", null, "Du chattest mit einer KI (Claude von Anthropic). Ihre Antworten können Fehler enthalten."));
   hinweis.appendChild(el("p", null, "Gib keine persönlichen Daten ein, also keine Namen, Adressen, Passwörter oder Bestellnummern."));
-  var speicher = el("p", null, "Dein Chat wird nicht gespeichert: Er ist weg, sobald du die Seite neu lädst oder wechselst. Zur Beantwortung werden deine Fragen an Supabase und Anthropic übermittelt, mehr dazu im ");
-  var dsA = el("a", null, "Datenschutzhinweis");
+  var speicher = el("p", null, "Dein Chat wird nicht gespeichert: Er ist weg, sobald du die Seite neu lädst oder wechselst. Zur Beantwortung werden deine Fragen an Supabase und Anthropic übermittelt, mehr dazu in der ");
+  var dsA = el("a", null, "Datenschutzerklärung");
   dsA.href = dsZiel;
   speicher.appendChild(dsA);
   speicher.appendChild(document.createTextNode("."));
@@ -339,9 +340,9 @@
     zBlock.appendChild(zLabel);
     var zMehr = el("p", "feld-hinweis");
     zMehr.id = "chat-kf-zustimmung-hinweis";
-    zMehr.appendChild(document.createTextNode("Mehr dazu im "));
-    var zA = el("a", null, "Datenschutzhinweis");
-    zA.href = dsZiel;
+    zMehr.appendChild(document.createTextNode("Mehr dazu in der "));
+    var zA = el("a", null, "Datenschutzerklärung");
+    zA.href = dsSeite + "#kontaktformular";
     zMehr.appendChild(zA);
     zMehr.appendChild(document.createTextNode("."));
     zBlock.appendChild(zMehr);
