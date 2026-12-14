@@ -10,6 +10,8 @@ Das Modell stammt aus dem Entwurf „WERKSTATT24 – Datenmodell“ (PDF vom 06.
 
 **Chat-Assistent (Erweiterung, Stand 10.12.2026):** Für den KI-Chat kommen zwei Tabellen dazu: `kontaktanfragen` (Kontaktformular im Chat, wenn die KI ein Anliegen für Menschen erkennt) und `chat_protokoll` (je Anfrage an Claude eine Zeile mit Ergebnis, Fehlerart und Tokens, **ohne Inhalte**). Beide werden nach 30 Tagen automatisch gelöscht. Admins sehen sie auf der neuen Seite `admin-chat.html`. Beschrieben in „kontaktanfragen“, „chat_protokoll“ und „Chat-Assistent in Supabase“. **In Supabase angelegt** (10.12.2026): `supabase/chat.sql`, `supabase/chat-loeschjob.sql` und `supabase/tests/chat-test.sql` sind ausgeführt, der Test ist bestanden (`tests/funktionstests.md`, Testlauf 22). Funktion `chat`, Chatfenster und `admin-chat.html` folgen. Die bestehenden Tabellen und Regeln bleiben unverändert.
 
+**CMS (Erweiterung, freigegeben am 14.12.2026, in Supabase angelegt am 14.12.2026):** Der Admin-Bereich wird ein kleines CMS. Neu sind zwei Tabellen (`bilder`, `seitentexte`), eine Spalte `produkte.bild_datei`, ein neuer Standardwert für `produkte.ist_aktiv` (`false`) und eine Prüfung beim Veröffentlichen. Beschrieben im Abschnitt „CMS in Supabase“. Umgesetzt in `supabase/cms.sql`, getestet mit `supabase/tests/cms-test.sql` (Testlauf 24).
+
 ## Festlegungen
 
 **Vom Projektverantwortlichen festgelegt (laut PDF):**
@@ -187,7 +189,8 @@ PK = Primärschlüssel (eindeutige Kennung einer Zeile). FK = Fremdschlüssel (V
 | lieferumfang_anmerkung | text | **Erweiterung.** optional, nicht leer wenn gesetzt | Das sind Beispiele für den Inhalt der 45 Teile. |
 | preis_cent | integer | > 0, inkl. MwSt. | 7990 |
 | lagerbestand | integer | ≥ 0, Standard 0 | 24 (Testwert) |
-| ist_aktiv | boolean | Standard true | true |
+| ist_aktiv | boolean | Standard true; **ab CMS Standard false** (neue Produkte starten als Entwurf). `true` = veröffentlicht, `false` = Entwurf oder zurückgezogen. Beim Wechsel auf `true` prüft die Datenbank die Pflichtangaben (siehe „CMS in Supabase“) | true |
+| bild_datei | text | **Erweiterung CMS.** optional; FK → bilder.datei; Pflicht zum Veröffentlichen | akkuschrauber-w24-compact-18v.webp |
 | erstellt_am | timestamptz | Standard now() | 2026-12-01 10:00:00+01 |
 | geaendert_am | timestamptz | bei jeder Änderung neu | 2026-12-01 10:00:00+01 |
 
@@ -443,6 +446,8 @@ L = lesen, A = anlegen, Ä = ändern, X = löschen, – = kein Zugriff. „Eigen
 | statistik_ereignisse (Statistik, geplant) | A (nur gültige Ereignisse) | A (nur gültige Ereignisse) | L, X; **kein A** (Admins werden nicht erfasst) |
 | kontaktanfragen (Chat) | A (nur gültige Anfragen) | A (das Chatfenster sendet immer als Besucher) | L, Ä (nur `status`); kein X (nur automatische Löschung) |
 | chat_protokoll (Chat) | A (die Funktion `chat` schreibt als Besucher) | A (wie Besucher) | L (für die Auswertung); kein Ä, kein X |
+| bilder (CMS) | L | L | L; kein A, Ä, X über die API (Pflege nur per SQL durch den Projektverantwortlichen) |
+| seitentexte (CMS) | L | L | L, Ä (nur `inhalt`); kein A, X über die API |
 
 Bei `kontaktanfragen` und `chat_protokoll` können Besucher und Kunden ihre eigenen Zeilen nicht lesen. Das Chatfenster sendet ohne Anmeldung (nur Header `apikey`), deshalb kommen alle Zeilen als Rolle `anon` an.
 
@@ -951,15 +956,90 @@ Erfundene Daten (Erweiterung Chat). Alle Zeitpunkte am 10.12.2026. Namen und Adr
 
 Zur Einordnung: Bei diesen Werten kostet eine erfolgreiche Chatantwort rund 0,0003 $. Tausend Antworten kosten also etwa 0,30 $ (Schätzung).
 
+## CMS in Supabase (Erweiterung)
+Freigegeben am 14.12.2026 (Plan „Admin-Bereich als kleines CMS“). **Noch nicht in Supabase angelegt.** Umsetzung in `supabase/cms.sql` (mit Selbstprüfung) und Test in `supabase/tests/cms-test.sql` (endet mit `rollback`). Ausgeführt wird beides nur vom Projektverantwortlichen.
+
+**Ziel:** Admins legen Produkte im Admin-Bereich an. Neue Produkte starten als Entwurf. „Veröffentlichen“ macht sie sichtbar, „Zurückziehen“ wieder unsichtbar. Start- und Service-Texte der Startseite sind bearbeitbar. Bilder werden nur aus einem geprüften Katalog gewählt (kein Upload).
+
+### bilder (Erweiterung CMS)
+Katalog der dokumentierten Produktbilder. Jedes Bild liegt als Datei in `website/bilder/`, hat einen vollständigen Eintrag in `bildliste.md` und einen Abschnitt in `bildnachweis.html`. Erst danach bekommt es eine Zeile hier. Das Startfoto gehört nicht dazu.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| datei | text | PK; nur Kleinbuchstaben, Ziffern, Bindestriche, Endung `.webp` (`^[a-z0-9]+(-[a-z0-9]+)*\.webp$`), höchstens 100 Zeichen | akkuschrauber-w24-compact-18v.webp |
+| alt_text | text | nicht leer, höchstens 200 Zeichen, eine Zeile | Dunkelgrau-oranger Akkuschrauber mit Akku, Ladegerät und Bit-Set |
+| breite | integer | 1 bis 4000, echte Pixelbreite | 1448 |
+| hoehe | integer | 1 bis 4000, echte Pixelhöhe; Produktbilder 4:3 | 1086 |
+| ki_generiert | boolean | `true` = Bildunterschrift „KI-generierte Produktabbildung (beispielhaft)“ | true |
+| nachweis_anker | text | Sprungziel in `bildnachweis.html` ohne `#`, nur Kleinbuchstaben, Ziffern, Bindestriche | bild-akku |
+
+Startwerte (aus dem HTML, Stand 14.12.2026):
+
+| datei | breite × hoehe | ki_generiert | nachweis_anker |
+|---|---|---|---|
+| akkuschrauber-w24-compact-18v.webp | 1448 × 1086 | true | bild-akku |
+| werkzeugkoffer-w24-basic-45-teilig.webp | 1448 × 1086 | true | bild-koffer |
+| schrauben-duebel-set-universal-w24-150-teilig.webp | 1448 × 1086 | true | bild-set |
+
+Die Alternativtexte werden wörtlich aus `index.html` übernommen. Die drei vorhandenen Produkte bekommen ihr Bild per SQL in `produkte.bild_datei`.
+
+### seitentexte (Erweiterung CMS)
+Bearbeitbare Texte der Startseite. Die Schlüssel sind fest, neue Texte entstehen nur per SQL (mit Code für die Anzeige). Das HTML behält die bisherigen Texte als Startwert: Lädt die Datenbank nicht, bleiben sie sichtbar.
+
+| Spalte | Datentyp | Regel | Beispiel |
+|---|---|---|---|
+| schluessel | text | PK; nur die neun Schlüssel unten | start_unterzeile |
+| inhalt | text | nicht leer und nicht nur Leerraum, eine Zeile, höchstens 200 Zeichen (Titel höchstens 120) | Passende Werkzeuge, klare Erklärungen. Das schaffst du! |
+| geaendert_am | timestamptz | bei jeder Änderung neu (Trigger), für „zwischenzeitlich geändert“ | 2026-12-14 12:00:00+01 |
+
+| schluessel | Ort | Startwert |
+|---|---|---|
+| start_titel | Startbereich, Überschrift (`h1`) | Alles, was du für dein Projekt brauchst – easy erklärt, easy gemacht. |
+| start_unterzeile | Startbereich, Unterzeile | Passende Werkzeuge, klare Erklärungen. Das schaffst du! |
+| service_titel | Service, Überschrift (`h2`) | Darauf kannst du dich verlassen |
+| service_1_titel / service_1_text | Service, Block 1 | Einfach erklärt / Jedes Produkt kommt mit klaren Worten und Beispielen, wofür du es nutzen kannst. |
+| service_2_titel / service_2_text | Service, Block 2 | Übersichtlich / Wenige, passende Produkte statt endloser Auswahl. |
+| service_3_titel / service_3_text | Service, Block 3 | Fair / Faire Preise für kleine und große Projekte. |
+
+Änderungen sind **sofort beim Speichern** sichtbar (beim nächsten Seitenaufruf). Es gibt keine Entwurfsfassung.
+
+### Veröffentlichen (Prüfung in der Datenbank)
+- `produkte.ist_aktiv` bekommt den Standardwert `false`. `seed.sql` setzt den Wert ausdrücklich und ist nicht betroffen.
+- Ein Trigger `privat.pruefe_veroeffentlichung` (vor INSERT und UPDATE auf `produkte`) prüft, wenn eine Zeile mit `ist_aktiv = true` entsteht oder dorthin wechselt:
+  - `bild_datei` ist gesetzt,
+  - mindestens 1 Eintrag `lieferumfang`, **2 bis 3** Einträge `einsatz`, mindestens 1 Eintrag `hinweis` in `produkt_infos`,
+  - mindestens 1 Zeile in `produkt_daten`.
+  - Name, Kurzbeschreibung, Beschreibung und Preis prüfen die vorhandenen Regeln.
+  - Fehlt etwas: Abbruch mit verständlicher Meldung, nichts wird gespeichert.
+- Die Prüfung greift nur beim **Veröffentlichen** bzw. beim Speichern einer veröffentlichten Zeile. Das Löschen von Listeneinträgen eines veröffentlichten Produkts prüft die Datenbank nicht. Die Admin-Oberfläche verhindert das Unterschreiten der Mindestzahlen, solange das Produkt veröffentlicht ist (bewusst akzeptierte Grenze: per API direkt wäre es möglich, betrifft aber nur Admins).
+- „Zurückziehen“ = `ist_aktiv = false`. Das Produkt bleibt erhalten (kein Löschen). Warenkorbseiten entfernen es wie bisher mit Hinweis.
+- Der `slug` wird beim Anlegen vergeben (Vorschlag aus dem Namen, Umlaute ausgeschrieben) und ist danach fest.
+
+### Rechte (GRANT) und RLS
+| Tabelle | anon | authenticated (RLS: nur Admins schreiben) |
+|---|---|---|
+| produkte | lesen (nur aktive, unverändert) | zusätzlich `insert (bild_datei)` und `update (bild_datei)` |
+| bilder | lesen | lesen; kein Schreibrecht für API-Rollen |
+| seitentexte | lesen | lesen; `update (inhalt)` nur Admins (`privat.ist_admin()`); kein insert, kein delete |
+
+- Entwürfe sehen nur Admins (unveränderte Regeln `produkte_lesen_besucher` und `produkte_lesen_angemeldet`, gilt auch für Infos und Daten).
+- Regeln für `anon` rufen keine Funktion auf. `service_role` bekommt keine Rechte.
+- Der Produktdaten-Client der Shopseiten läuft ohne Anmeldung. Deshalb zeigt der Shop auch einem angemeldeten Admin keine Entwürfe.
+
+### Folgen
+- Shopseiten lesen zusätzlich `bilder` (eingebettet über `produkte.bild_datei`) und `seitentexte`, beides als `anon`.
+- Neue Produkte nutzen die gemeinsame Seite `produkt.html?slug=…`. Die Statistik meldet dort weiter den Pfad `/produkte/<slug>.html` (keine Änderung an `statistik.sql`).
+- Die Funktion `chat` sieht Entwürfe nicht (sie liest nur `ist_aktiv = true`). Keine Änderung.
+
 ## Offene Punkte
 - **Chat-Assistent:** `kontaktanfragen` und `chat_protokoll` sind in Supabase angelegt (10.12.2026). Offen sind Funktion `chat`, Chatfenster und `admin-chat.html`. Akzeptierte Grenzen: Beide Tabellen nehmen Zeilen vom öffentlichen Schlüssel an, deshalb sind erfundene Anfragen und Protokollzeilen möglich (Prüfregeln und Mengenbremsen begrenzen das). Die Kosten sind eine Schätzung, keine Abrechnung. Keine garantierte Löschung bei pausiertem Projekt.
 - **Statistik (geplant):** Die Tabelle `statistik_ereignisse` ist hier beschrieben, aber noch nicht in Supabase angelegt. Die SQL-Dateien folgen nach eigener Freigabe. Es gelten die akzeptierten Grenzen aus `implementierungsplan.md`: ungefähre Mengenbremsen, keine garantierte Löschung bei pausiertem Projekt, nicht überprüfbare (möglicherweise erfundene) Ereignisse trotz korrekt berechneter Beträge, Einwilligung nicht auf dem Server prüfbar.
 - Das Supabase-Projekt `werkstatt24` ist eingerichtet (kostenloser Tarif, Region Frankfurt). Die Shopseiten lesen nur (Produktdaten, Rolle `anon`). Der Warenkorb bleibt eine Demo ohne persönliche Daten. Konto- und Admin-Seiten (freigegeben am 06.12.2026) schreiben als angemeldeter Nutzer nur, was GRANT und RLS erlauben. Die Regeln dazu stehen in `CLAUDE.md` („Konto und Admin-Bereich“). Die Bestellfunktion braucht eine eigene Freigabe.
-- Bewusst **nicht in der Oberfläche**, obwohl die Datenbank es berechtigten Admins erlaubt: Produkte anlegen und den Status von Bestellungen ändern.
+- Bewusst **nicht in der Oberfläche**, obwohl die Datenbank es berechtigten Admins erlaubt: den Status von Bestellungen ändern. Produkte anlegen kommt mit dem CMS (freigegeben am 14.12.2026, siehe „CMS in Supabase“).
 - `lieferadressen` ist im Modell vorgesehen, wird aber erst mit der Bestellfunktion befüllt (je Bestellung eine Lieferadresse). Bis dahin gibt es kein Eingabeformular dafür.
 - Security Advisor (06.12.2026, nach den Konto-Tests): 0 Fehler, 1 Warnung „Leaked Password Protection Disabled“ (Auth-Einstellung, im kostenlosen Tarif nicht verfügbar, für die Demo bewusst akzeptiert), 0 Hinweise.
 - Der Lagerbestand ist nur ein Testwert. Echte Werte gibt es nicht, die Produkte sind fiktiv.
-- Die Texte der Produktseiten (Beschreibung, technische Daten, Listenpunkte) und die Preise stehen nur noch in der Datenbank. Das HTML enthält Gerüst, Bild, Alternativtext und den Produktnamen als Startwert.
+- Die Texte der Produktseiten (Beschreibung, technische Daten, Listenpunkte) und die Preise stehen nur noch in der Datenbank. Das HTML der drei festen Produktseiten enthält Gerüst, Bild, Alternativtext und den Produktnamen als Startwert. Mit dem CMS kommen Bild und Alternativtext neuer Produkte aus `bilder`.
 - Konten dürfen nur mit erfundenen Daten angelegt werden. Die freie Registrierung ist außerhalb der Übungen ausgeschaltet und wird nur für Übungen kurz eingeschaltet (Entscheidung vom 06.12.2026).
 - Öffentlich und für die Website erlaubt: die **Project URL** (`https://<projekt-ref>.supabase.co`) und der **Publishable Key**, aber nur bei eingeschalteten Zugriffsregeln. **Geheim und nie im Projekt** (auch nicht in einer `.env`-Datei): Secret Key (`service_role`), Datenbankpasswort und die **Datenbank-Verbindungs-URL** (`postgresql://…`, sie enthält das Passwort).
 - Der Demo-Hinweis bleibt sichtbar. Es gibt weiterhin keine Zahlung.

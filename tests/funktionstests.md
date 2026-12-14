@@ -1027,6 +1027,14 @@ Durch den Projektverantwortlichen [MANUELL]:
 | F15 | Lokal zwei Fragen im selben Chat stellen | zwei Antworten | bestanden (14.12.2026, laut Rückmeldung „läuft“) |
 | F16 | `admin-chat.html` als Admin, „Aktualisieren“ | „Gespräche“ um 1 höher, „Mittlere Antwortzeit“ mit Wert in Sekunden | bestanden (14.12.2026, laut Rückmeldung „läuft“) |
 
+## Testlauf 24 (14.12.2026): CMS, Etappe 1 (SQL in Supabase) [MANUELL]
+Grundlage: `datenmodell.md`, „CMS in Supabase“. Ausgeführt von mir im SQL-Editor von Supabase. Die Oberfläche (Etappen 2 bis 5) ist noch nicht gebaut, die weiteren CMS-Tests folgen hier.
+
+| Nr. | Test | Erwartung | Ergebnis |
+|---|---|---|---|
+| C1 | `supabase/cms.sql` ausführen | letzte Zeile „cms.sql vollständig ausgeführt und gespeichert …“ | bestanden (14.12.2026, laut Rückmeldung) |
+| C2 | `supabase/tests/cms-test.sql` ausführen (Besucher, Kunde, Admin; Entwurf, Veröffentlichen mit Pflichtangaben, Bild aus dem Katalog, Zurückziehen, Seitentexte; endet mit `rollback`) | letzte Zeile „Alle CMS-Tests bestanden“ | bestanden (14.12.2026, laut Rückmeldung) |
+
 ## Prüfungen im Dashboard (14.12.2026)
 
 Durch den Projektverantwortlichen, laut Rückmeldung „passt alles“ (Werte wurden Claude nicht genannt):
