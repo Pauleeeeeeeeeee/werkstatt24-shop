@@ -78,6 +78,7 @@ AUSGESCHLOSSEN = [
     "admin-statistik.html",   # Statistik-Dashboard (Aufgabe 4), nur lokal
     "admin-chat.html",        # Chat-Assistent: Kennzahlen und Kontaktanfragen, nur lokal
     "admin-inhalte.html",     # CMS: Start- und Service-Texte bearbeiten, nur lokal
+    "admin-produkt-neu.html", # CMS: Produkt als Entwurf anlegen, nur lokal
     "fonts/README.txt",  # nur Projektnotiz, wird von keiner Seite geladen
 ]
 
@@ -90,7 +91,7 @@ NUR_LOKAL_SKRIPTE = ("konto-basis.js", "statistik-konto.js")
 # Namen der Auswertungsfunktionen (nur Admin) und Anmeldedaten haben im öffentlichen JavaScript nichts zu suchen
 VERBOTEN_IM_JS = r"statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|chat_kennzahlen|chat_fehler|Authorization|access_token"
 # Statistik-Dashboard (nur lokal): weder Seite noch Logik noch Verweise im Paket (HTML, CSS, JavaScript außer vendor)
-VERBOTEN_DASHBOARD = r"admin-statistik|statistik-kacheln|statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|admin-chat|chat-kacheln|chat_kennzahlen|chat_fehler|admin-inhalte|inhalte-formulare|\.rpc\("
+VERBOTEN_DASHBOARD = r"admin-statistik|statistik-kacheln|statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|admin-chat|chat-kacheln|chat_kennzahlen|chat_fehler|admin-inhalte|inhalte-formulare|admin-produkt-neu|neu-formular|\.rpc\("
 
 ENTWURFS_MERKMALE = ["Entwurf, nicht veröffentlichungsreif", "[OFFEN]", "[ZU PRÜFEN]"]
 VERBOTENE_TAGS = {"form", "input", "textarea", "select"}

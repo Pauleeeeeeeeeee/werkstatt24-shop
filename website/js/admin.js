@@ -1,11 +1,11 @@
-/* ===== Admin-Bereich: Produkte, Produkt bearbeiten, Inhalte, Kunden, Bestellungen, Statistik, Chat-Assistent =====
+/* ===== Admin-Bereich: Produkte, Neues Produkt, Produkt bearbeiten, Inhalte, Kunden, Bestellungen, Statistik, Chat-Assistent =====
    Zugang nur nach geprüfter Anmeldung UND Eintrag in der Tabelle admins (W24Konto.schuetzeSeite).
    Die eigentliche Sperre sind GRANT und RLS: Ein Kunde, der diese Seite irgendwie öffnet,
    bekommt von der Datenbank keine fremden Daten und kann nichts ändern.
 
    Bewusst NICHT in der Oberfläche (obwohl die Datenbank es berechtigten Admins erlauben würde):
-   - neue Produkte anlegen (dafür braucht es auch Karte, Detailseite und Bild im HTML),
    - den Status von Bestellungen ändern (kommt mit der Bestellfunktion).
+   Neue Produkte (CMS) werden nur als Entwurf angelegt (ist_aktiv = false, Standardwert und Trigger in cms.sql).
    Ebenfalls nicht möglich: slug ändern, Produkte löschen, Admin-Rechte vergeben (keine Rechte in der Datenbank).
 
    Jede Änderung wird zurückgelesen (.select()). Kommt keine Zeile zurück, gilt sie als nicht gespeichert.
@@ -21,6 +21,7 @@
 
   if ($("produkt-zeilen")) { K.schuetzeSeite({ admin: true, zeige: produktListe }); }
   else if ($("text-formular")) { produktSeite(); }
+  else if ($("neu-formular")) { K.schuetzeSeite({ admin: true, zeige: neuSeite }); }
   else if ($("kunden-liste")) { K.schuetzeSeite({ admin: true, zeige: kundenListe }); }
   else if ($("bestell-liste")) { K.schuetzeSeite({ admin: true, zeige: bestellListe }); }
   else if ($("statistik-kacheln")) { statistikSeite(); }
@@ -216,6 +217,129 @@
       });
     });
     return tr;
+  }
+
+  // ================================================================ Neues Produkt (CMS)
+  // Legt nur einen Entwurf an (ist_aktiv wird nicht mitgeschickt, Standardwert false).
+  // Listen und technische Daten folgen auf der Seite "Produkt bearbeiten".
+
+  var BILD_MUSTER = /^[a-z0-9]+(-[a-z0-9]+)*\.webp$/;
+
+  function pruefeBild(b) {
+    return b && typeof b.datei === "string" && BILD_MUSTER.test(b.datei) && istText(b.alt_text) &&
+      istGanzzahl(b.breite) && b.breite > 0 && istGanzzahl(b.hoehe) && b.hoehe > 0 && typeof b.ki_generiert === "boolean";
+  }
+
+  // slug-Vorschlag: Kleinbuchstaben, Umlaute und ß ausgeschrieben, alles andere wird zu Bindestrichen
+  function slugVorschlag(name) {
+    return name.toLowerCase()
+      .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+      .normalize("NFD").replace(/[̀-ͯ]/g, "")
+      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")
+      .slice(0, 80).replace(/-+$/, "");
+  }
+
+  // Auswahlliste der Katalogbilder (Radioknöpfe), zuerst "noch kein Bild"
+  function bildAuswahl(ziel, name, bilder, gewaehlt) {
+    ziel.replaceChildren();
+    var optionen = [{ datei: "", text: "Noch kein Bild (zum Veröffentlichen nötig)" }].concat(bilder.map(function (b) {
+      return { datei: b.datei, text: b.alt_text + (b.ki_generiert ? " (KI-generiert)" : ""), bild: b };
+    }));
+    optionen.forEach(function (o, i) {
+      var label = neu("label", null, "bild-option");
+      var radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = name;
+      radio.value = o.datei;
+      radio.id = name + "-" + i;
+      radio.checked = o.datei === (gewaehlt || "");
+      label.htmlFor = radio.id;
+      label.appendChild(radio);
+      if (o.bild) {
+        var img = document.createElement("img");
+        img.src = "bilder/" + o.bild.datei;
+        img.alt = "";                       // Beschreibung steht im Text daneben
+        img.width = o.bild.breite;
+        img.height = o.bild.hoehe;
+        img.loading = "lazy";
+        img.className = "bild-vorschau";
+        label.appendChild(img);
+      }
+      label.appendChild(neu("span", o.text));
+      ziel.appendChild(label);
+    });
+  }
+
+  function neuSeite() {
+    var form = $("neu-formular");
+    var f = { name: $("n-name"), slug: $("n-slug"), kurz: $("n-kurz"), beschreibung: $("n-beschreibung"),
+              anmerkung: $("n-anmerkung"), preis: $("n-preis"), bestand: $("n-bestand") };
+    var slugVonHand = false;
+
+    K.anfrage(function (c, s) {
+      return c.from("bilder").select("datei, alt_text, breite, hoehe, ki_generiert").order("datei").abortSignal(s);
+    }).then(function (bilder) {
+      if (!Array.isArray(bilder) || !bilder.every(pruefeBild)) { throw K.fehler("antwort"); }
+      bildAuswahl($("n-bilder"), "n-bild", bilder, "");
+      f.bestand.value = "0";
+      slugVonHand = false;
+      $("admin-bereich").hidden = false;
+    }).catch(ladeFehler);
+
+    if (form.dataset.verbunden) { return; }   // Ereignisse nur einmal anhängen (neue Prüfung nach Sitzungswechsel)
+    form.dataset.verbunden = "1";
+
+    f.name.addEventListener("input", function () {
+      if (!slugVonHand) { f.slug.value = slugVorschlag(f.name.value); }
+    });
+    f.slug.addEventListener("input", function () { slugVonHand = f.slug.value.trim() !== ""; });
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name, slug;
+      speichern(form, function (fehler) {
+        name = K.pruefePflicht(f.name, "Der Produktname", fehler, 200);
+        slug = f.slug.value.trim();
+        if (!slug) { fehler.push({ feld: f.slug, text: "Die Produktkennung (slug) fehlt." }); }
+        else if (!K.SLUG_MUSTER.test(slug) || slug.length > 80) {
+          fehler.push({ feld: f.slug, text: "Die Produktkennung darf nur Kleinbuchstaben, Ziffern und einzelne Bindestriche enthalten (höchstens 80 Zeichen), zum Beispiel test-produkt-w24." });
+        }
+        var kurz = K.pruefePflicht(f.kurz, "Die Kurzbeschreibung", fehler, 300);
+        var beschreibung = K.pruefePflicht(f.beschreibung, "Die Beschreibung", fehler);
+        var anm = f.anmerkung.value.trim();
+        var cent = K.euroZuCent(f.preis.value);
+        if (cent === null || cent <= 0) { fehler.push({ feld: f.preis, text: "Der Preis muss größer als 0 sein, zum Beispiel 19,90." }); }
+        var b = f.bestand.value.trim();
+        if (!/^\d{1,9}$/.test(b)) { fehler.push({ feld: f.bestand, text: "Der Bestand muss eine ganze Zahl ab 0 sein." }); }
+        var bild = form.querySelector('input[name="n-bild"]:checked');
+        return {
+          slug: slug, name: name, kurzbeschreibung: kurz, beschreibung: beschreibung,
+          lieferumfang_anmerkung: anm === "" ? null : anm,
+          preis_cent: cent, lagerbestand: parseInt(b, 10),
+          bild_datei: bild && bild.value ? bild.value : null
+        };
+      }, function (c, s, werte) {
+        // Erst prüfen, ob slug oder Name schon vergeben sind (Admins sehen auch Entwürfe),
+        // damit die Meldung verständlich ist. Die Datenbank prüft das ohnehin (unique).
+        return Promise.all([
+          c.from("produkte").select("id").eq("slug", werte.slug).abortSignal(s),
+          c.from("produkte").select("id").eq("name", werte.name).abortSignal(s)
+        ]).then(function (r) {
+          var fehlerhaft = r.filter(function (x) { return x.error; })[0];
+          if (fehlerhaft) { return fehlerhaft; }
+          if (!Array.isArray(r[0].data) || !Array.isArray(r[1].data)) { return { data: null, error: K.fehler("antwort") }; }
+          if (r[0].data.length) { return { data: null, error: K.fehler("doppelt_slug") }; }
+          if (r[1].data.length) { return { data: null, error: K.fehler("doppelt_name") }; }
+          return c.from("produkte").insert(werte).select("id, slug, ist_aktiv").abortSignal(s);
+        });
+      }, function (z) {
+        if (z.ist_aktiv !== false) { throw K.fehler("antwort"); }
+        K.meldung(form, "Entwurf angelegt. Weiter zu „Produkt bearbeiten“ …");
+        window.location.href = "admin-produkt.html?slug=" + encodeURIComponent(z.slug);
+        return "Entwurf angelegt.";
+      });
+    });
+
   }
 
   // ================================================================ Produkt bearbeiten

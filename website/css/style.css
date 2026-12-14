@@ -579,3 +579,18 @@ code { overflow-wrap: anywhere; }
   .chat { right: 8px; bottom: 8px; left: 8px; max-width: none; }
   .chat-fenster { width: 100%; max-height: calc(100vh - 90px); }
 }
+
+/* ===== CMS: Bildauswahl beim Anlegen eines Produkts =====
+   Selektoren mit .bild-auswahl davor, damit sie die allgemeinen Regeln für .feld label/input übertreffen. */
+.bild-auswahl { border: 0; padding: 0; margin: 0 0 16px; min-width: 0; }
+.bild-auswahl legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+.bild-auswahl .bild-option {
+  display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 10px; margin: 0 0 8px;
+  border: 1px solid var(--text-leise); border-radius: 8px; cursor: pointer; font-weight: 400;
+}
+.bild-auswahl .bild-option input { flex: none; width: 24px; height: 24px; margin: 0; padding: 0; }
+.bild-auswahl .bild-option input:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+.bild-auswahl .bild-option:has(input:checked) { border: 2px solid var(--akzent); padding: 7px 9px; }
+.bild-auswahl .bild-vorschau { flex: none; width: 96px; height: auto; border-radius: 4px; }
+.bild-auswahl .bild-option span { min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+@media (max-width: 400px) { .bild-auswahl .bild-vorschau { width: 64px; } }

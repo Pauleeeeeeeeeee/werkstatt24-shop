@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin: Neues Produkt – WERKSTATT24</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/einwilligung.js" defer></script>
+<script src="js/konto-basis.js" defer></script>
+<script src="js/admin.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#hauptinhalt">Zum Inhalt springen</a>
+
+<div class="demo-streifen" role="note">Demo-Shop: keine echten Bestellungen<span class="demo-zusatz">WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt. Bitte gib keine echten persönlichen Daten ein.</span></div>
+
+<header class="kopf">
+  <div class="inhalt">
+    <a class="logo" href="index.html">WERKSTATT24</a>
+    <button type="button" class="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+    <nav class="nav" id="hauptnavigation" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html#start">Start</a></li>
+        <li><a href="index.html#produkte">Produkte</a></li>
+        <li><a href="index.html#service">Service</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="konto-link" href="konto.html">Konto</a>
+    <a class="warenkorb" href="warenkorb.html">Warenkorb (0)</a>
+  </div>
+</header>
+
+<main id="hauptinhalt">
+  <div class="konto-seite">
+    <div class="inhalt">
+      <h1>Admin: Neues Produkt</h1>
+      <p class="demo-hinweis-klein">Admin-Bereich des Demo-Shops. Bitte nur erfundene Produktdaten eingeben. Ein neues Produkt ist zuerst ein Entwurf und im Shop nicht sichtbar.</p>
+      <noscript>
+        <p class="daten-hinweis">Anmeldung und Kundenkonto brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <div id="konto-status" class="korb-hinweis" role="status" aria-live="polite" hidden></div>
+      <div id="nicht-angemeldet" class="korb-box" hidden>
+        <h2>Bitte melde dich an</h2>
+        <p>Diese Seite ist nur nach der Anmeldung sichtbar.</p>
+        <a class="button" href="anmelden.html" data-anmelde-link>Zur Anmeldung</a>
+      </div>
+      <div id="kein-zugriff" class="korb-box" hidden>
+        <h2>Kein Zugriff</h2>
+        <p>Dieser Bereich ist nur für Admins. Mit deinem Konto kannst du ihn nicht nutzen.</p>
+        <a class="button" href="konto.html">Zu deinem Konto</a>
+      </div>
+      <div id="admin-bereich" data-geschuetzt hidden>
+      <nav class="admin-nav" aria-label="Admin-Bereich">
+        <ul>
+          <li><a href="admin.html">Produkte</a></li>
+          <li><a href="admin-inhalte.html">Inhalte</a></li>
+          <li><a href="admin-kunden.html">Kunden</a></li>
+          <li><a href="admin-bestellungen.html">Bestellungen</a></li>
+          <li><a href="admin-statistik.html">Statistik</a></li>
+          <li><a href="admin-chat.html">Chat-Assistent</a></li>
+          <li><a href="konto.html">Zum Konto</a></li>
+        </ul>
+      </nav>
+        <p class="zurueck"><a href="admin.html">← Zurück zur Produktliste</a></p>
+        <p>Lege hier die Grunddaten an. Danach geht es weiter zur Seite „Produkt bearbeiten“. Dort ergänzt du die Listen („Das ist dabei“, „Dafür eignet es sich“, „Gut zu wissen“) und die technischen Daten. Veröffentlicht wird später mit einem eigenen Knopf.</p>
+
+        <section class="konto-abschnitt" aria-labelledby="neu-titel">
+          <h2 id="neu-titel">Grunddaten</h2>
+          <form id="neu-formular" class="formular" method="post" novalidate>
+            <div class="formular-fehler" role="alert" tabindex="-1"></div>
+        <div class="feld">
+          <label for="n-name">Produktname</label>
+          <p class="feld-hinweis" id="n-name-hinweis">Nach dem Schema „Produkt W24 Modell“, zum Beispiel „Test-Produkt W24“.</p>
+          <input id="n-name" name="n-name" type="text" required maxlength="200" aria-describedby="n-name-hinweis">
+        </div>
+        <div class="feld">
+          <label for="n-slug">Produktkennung (slug)</label>
+          <p class="feld-hinweis" id="n-slug-hinweis">Wird aus dem Namen vorgeschlagen. Nur Kleinbuchstaben, Ziffern und Bindestriche. Nach dem Anlegen nicht mehr änderbar.</p>
+          <input id="n-slug" name="n-slug" type="text" required maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="n-slug-hinweis">
+        </div>
+        <div class="feld">
+          <label for="n-kurz">Kurzbeschreibung (ein Satz: Wofür ist es gut?)</label>
+          <input id="n-kurz" name="n-kurz" type="text" required maxlength="300">
+        </div>
+        <div class="feld">
+          <label for="n-beschreibung">Beschreibung</label>
+          <textarea id="n-beschreibung" name="n-beschreibung" rows="4" required></textarea>
+        </div>
+        <div class="feld">
+          <label for="n-anmerkung">Anmerkung zum Lieferumfang (optional)</label>
+          <p class="feld-hinweis" id="n-anmerkung-hinweis">Leer lassen, wenn es keine Anmerkung gibt.</p>
+          <textarea id="n-anmerkung" name="n-anmerkung" rows="2" aria-describedby="n-anmerkung-hinweis"></textarea>
+        </div>
+        <div class="feld">
+          <label for="n-preis">Preis in Euro (inkl. MwSt.)</label>
+          <p class="feld-hinweis" id="n-preis-hinweis">Fiktiver Preis, zum Beispiel 19,90.</p>
+          <input id="n-preis" name="n-preis" type="text" inputmode="decimal" required class="eingabe-kurz" aria-describedby="n-preis-hinweis">
+        </div>
+        <div class="feld">
+          <label for="n-bestand">Bestand (Stück)</label>
+          <input id="n-bestand" name="n-bestand" type="number" min="0" step="1" inputmode="numeric" required class="eingabe-kurz" value="0">
+        </div>
+        <fieldset class="feld bild-auswahl" id="n-bild-gruppe" aria-describedby="n-bild-hinweis">
+          <legend>Produktbild aus dem Bildkatalog</legend>
+          <p class="feld-hinweis" id="n-bild-hinweis">Zum Veröffentlichen ist ein Bild nötig. Neue Bilder kommen nur über den Bildkatalog in die Auswahl, ein Hochladen gibt es nicht.</p>
+          <div id="n-bilder" data-liste></div>
+        </fieldset>
+            <button type="submit" class="button">Als Entwurf anlegen</button>
+            <p class="formular-meldung" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+        <p class="admin-abmelden"><button type="button" class="button-zweit" data-abmelden>Abmelden</button></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="fuss" id="kontakt">
+  <div class="inhalt">
+    <ul>
+      <li><a href="impressum.html">Impressum (Entwurf)</a></li>
+      <li><a href="datenschutz.html">Datenschutzerklärung (Entwurf)</a></li>
+      <li><a href="bildnachweis.html">Bildnachweis</a></li>
+      <li><button type="button" class="fuss-knopf" data-einwilligung-oeffnen hidden>Datenschutz-Einstellungen</button></li>
+    </ul>
+    <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung. Bitte gib keine echten persönlichen Daten ein, auch nicht in Formularen.</p>
+    <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>
+  </div>
+</footer>
+
+</body>
+</html>

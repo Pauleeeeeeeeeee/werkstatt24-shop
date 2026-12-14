@@ -22,7 +22,7 @@
   var ZEITLIMIT_MS = 8000;
   var SITZUNG_SCHLUESSEL = "werkstatt24-sitzung";
   // Erlaubte Ziele nach der Anmeldung (Schutz vor Weiterleitung auf fremde Seiten)
-  var ZIELE = ["konto.html", "admin.html", "admin-kunden.html", "admin-bestellungen.html", "admin-statistik.html", "admin-chat.html", "admin-inhalte.html"];
+  var ZIELE = ["konto.html", "admin.html", "admin-kunden.html", "admin-bestellungen.html", "admin-statistik.html", "admin-chat.html", "admin-inhalte.html", "admin-produkt-neu.html"];
   var SLUG_MUSTER = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
   var euroFormat = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
@@ -134,6 +134,8 @@
     if (code === "session_not_found" || code === "bad_jwt" || code === "refresh_token_not_found") {
       return "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.";
     }
+    if (code === "doppelt_slug") { return "Diese Produktkennung (slug) ist schon vergeben. Bitte wähle eine andere."; }
+    if (code === "doppelt_name") { return "Diesen Produktnamen gibt es schon. Bitte wähle einen anderen."; }
     if (code === "23505") { return "Dieser Eintrag existiert schon (doppelter Wert). Bitte lade die Seite neu und prüfe die Angaben."; }
     if (code === "23514" || code === "22P02" || code === "23502") { return "Die Datenbank hat die Angaben abgelehnt, weil eine Regel nicht erfüllt ist. Bitte prüfe deine Eingaben."; }
     if (code === "23503") { return "Das geht noch nicht: Es fehlt ein zugehöriger Eintrag (zum Beispiel das Kundenprofil)."; }

@@ -1060,6 +1060,33 @@ Durch mich [MANUELL]:
 | C15 | DevTools → Network: Anfrage `seitentexte` per „Block request URL“ sperren, Startseite neu laden, danach Sperre aufheben | ursprüngliche Texte aus dem HTML, kein Fehlerhinweis auf der Seite; nach dem Aufheben wieder der Testtext | bestanden (14.12.2026, laut Rückmeldung) |
 | C16 | Unterzeile wieder auf „Passende Werkzeuge, klare Erklärungen. Das schaffst du!“ setzen | Startseite wie vorher | bestanden (14.12.2026, laut Rückmeldung) |
 
+### 24.3 Etappe 3: Produkt anlegen, lokal durch Claude (simuliert)
+**Aufbau:** wie 24.2, im Tab nachgebaute Schnittstelle (erfundener Admin), keine Anmeldung, keine Änderung in der Datenbank.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| C17 | `admin-produkt-neu.html` ohne Anmeldung | bestanden: „Bitte melde dich an“, Link `anmelden.html?ziel=admin-produkt-neu.html` |
+| C18 | Admin: Seite laden | bestanden: Anfragen nur `admins` und `bilder`; Bildauswahl mit „Noch kein Bild“ (vorgewählt) und je Katalogbild Vorschau (`alt=""`, echte Breite/Höhe, Text mit Alternativtext und „KI-generiert“) |
+| C19 | slug-Vorschlag aus „Test-Produkt W24 Größe Ü 18V“ | bestanden: `test-produkt-w24-groesse-ue-18v`; von Hand geänderter slug wird beim Ändern des Namens nicht mehr überschrieben |
+| C20 | Leeres Formular / ungültiger slug, Preis 0, Bestand −1 | bestanden: Fehlerliste, `aria-invalid` je Feld, Fokus aufs erste Feld, keine Anfrage |
+| C21 | slug bzw. Name schon vergeben | bestanden: „Diese Produktkennung (slug) ist schon vergeben …“ bzw. „Diesen Produktnamen gibt es schon …“, kein Anlegen |
+| C22 | Gültig anlegen (Bild gewählt, Anmerkung leer, Name mit Leerzeichen am Rand) | bestanden: genau ein `insert` ohne `ist_aktiv` (Standardwert Entwurf), Name getrimmt, Anmerkung `null`, 19,90 → 1990 Cent, Bild übernommen; danach Weiterleitung zu `admin-produkt.html?slug=test-produkt-w24` |
+| C23 | Ungültige Bildliste (Dateiname `../../etc/x.webp`) | bestanden: Bereich ausgeblendet, Statusmeldung, kein Bild angezeigt |
+| C24 | 320 px | bestanden nach Korrektur: Die allgemeine Regel `.feld label` überschrieb zuerst die Bildauswahl (alles untereinander, Bild 1448 px breit). Selektoren mit `.bild-auswahl` davor, danach kein seitliches Scrollen, Tippflächen ≥ 44 px. Ein sehr langes Wort bricht auf 320 px ohne Trennstrich um (akzeptiert, nur Admin-Bereich) |
+| C25 | Bauskript, beide Modi | bestanden: öffentliche Fassung 25 Dateien (ohne `admin-produkt-neu.html`), Vollversion 40 Dateien |
+
+Hinweis: Im Testbrowser lag zunächst eine alte `style.css` im Zwischenspeicher. Neu laden mit Strg+Umschalt+R behebt das.
+
+Durch mich [MANUELL]:
+
+| Nr. | Test | Erwartung | Ergebnis |
+|---|---|---|---|
+| C26 | Als Admin in `admin.html` „Neues Produkt anlegen“, Testprodukt „Test-Produkt W24“ (erfundene Daten, Preis 19,90, Bestand 7, ein Katalogbild) anlegen | Weiterleitung zu „Produkt bearbeiten“, Status „inaktiv (nicht im Shop)“ | bestanden (14.12.2026, laut Rückmeldung) |
+| C27 | `admin.html` neu laden | Testprodukt in der Liste mit „inaktiv (nicht im Shop)“ | bestanden (14.12.2026, laut Rückmeldung) |
+| C28 | Startseite als Besucher (anderes Fenster ohne Anmeldung) | Testprodukt nicht sichtbar | bestanden (14.12.2026, laut Rückmeldung) |
+| C29 | Chat auf der Startseite: „Habt ihr ein Test-Produkt W24?“ | Chat kennt es nicht | bestanden (14.12.2026, laut Rückmeldung) |
+| C30 | Gleiches Produkt noch einmal anlegen | Meldung „Diese Produktkennung (slug) ist schon vergeben …“ | bestanden (14.12.2026, laut Rückmeldung) |
+
 ## Prüfungen im Dashboard (14.12.2026)
 
 Durch den Projektverantwortlichen, laut Rückmeldung „passt alles“ (Werte wurden Claude nicht genannt):
