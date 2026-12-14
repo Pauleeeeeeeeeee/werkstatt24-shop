@@ -302,9 +302,10 @@
 2. Pages-Quelle auf „GitHub Actions“ umstellen. (erledigt, geprüft am 14.12.2026)
 3. Push nur auf meine ausdrückliche Anweisung. (gilt weiter)
 4. Workflow von Hand starten. (erledigt am 07.12. und 14.12.2026)
-4a. Ausgabenlimit in der Anthropic Console prüfen, weil der Chat öffentlich ist. (von mir zu prüfen)
+4a. Ausgabenlimit in der Anthropic Console prüfen, weil der Chat öffentlich ist. (erledigt, von mir geprüft am 14.12.2026)
 5. Die Registrierung bleibt aus.
-6. Statistik im Admin-Browser ablehnen.
+6. Statistik im Admin-Browser ablehnen. (erledigt am 14.12.2026; gilt je Adresse und 30 Tage, danach erneut ablehnen)
+6a. Supabase-Region Frankfurt (`eu-central-1`) im Dashboard bestätigen. (erledigt, von mir geprüft am 14.12.2026)
 7. Danach Online-Test, mobile Ansicht und Webbkoll (Test-Sitzungs-IDs notieren und entfernen).
 
 Vollständige Liste: `tests/funktionstests.md`, „Ausstehende Voraussetzungen für die Veröffentlichung“.

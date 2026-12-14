@@ -1027,12 +1027,22 @@ Durch den Projektverantwortlichen [MANUELL]:
 | F15 | Lokal zwei Fragen im selben Chat stellen | zwei Antworten | bestanden (14.12.2026, laut Rückmeldung „läuft“) |
 | F16 | `admin-chat.html` als Admin, „Aktualisieren“ | „Gespräche“ um 1 höher, „Mittlere Antwortzeit“ mit Wert in Sekunden | bestanden (14.12.2026, laut Rückmeldung „läuft“) |
 
+## Prüfungen im Dashboard (14.12.2026)
+
+Durch den Projektverantwortlichen, laut Rückmeldung „passt alles“ (Werte wurden Claude nicht genannt):
+
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| D1 | Anthropic Console: Ausgabenlimit gesetzt und passend für die Demo | bestanden (14.12.2026) |
+| D2 | Statistik im Admin-Browser abgelehnt (Banner bzw. „Datenschutz-Einstellungen“) | erledigt (14.12.2026). Gilt je Adresse (lokal und GitHub Pages getrennt) und 30 Tage |
+| D3 | Supabase-Dashboard: Region des Projekts ist Frankfurt (`eu-central-1`), wie in Banner und Datenschutzerklärung angegeben | bestätigt (14.12.2026) |
+
 ## Ausstehende Voraussetzungen für die Veröffentlichung
 1. **Rechtstexte fertigstellen:** In `datenschutz.html` und `impressum.html` die Betreiberangaben, Rechtsgrundlagen (auch die Einwilligung zur Statistik), Speicherfristen sowie die Angaben zu GitHub und Supabase ergänzen und rechtlich prüfen lassen. Danach alle Entwurfskennzeichnungen entfernen: Hinweiskasten, [OFFEN]/[ZU PRÜFEN], Fußzeilen-Links „(Entwurf)“ und Seitentitel. Solange Entwürfe da sind, bricht das Bauskript ab.
 2. **Pages-Quelle umstellen, vor dem nächsten Push:** Settings → Pages → Source auf „GitHub Actions“ (nur durch den Projektverantwortlichen). Sonst veröffentlicht ein Push den ganzen Hauptordner samt Konto- und Admin-Seiten.
 3. **Push nur auf ausdrückliche Anweisung.** Zurzeit liegen mehrere lokale Commits vor `origin/main`. Öffentlich ist weiterhin der alte Stand `d47cf41`, ohne Statistik.
 4. **Workflow von Hand starten** (`workflow_dispatch`, nur `main`), mit der Bestätigung, dass die Rechtstexte fertig sind. Der Workflow ist bisher nur lokal geprüft.
 5. **Registrierung in Supabase** bleibt ausgeschaltet (nur lesend prüfen: `disable_signup: true`).
-6. **Im eigenen Admin-Browser die Statistik ablehnen**, damit eigene Besuche nicht als Besucher gezählt werden.
+6. **Im eigenen Admin-Browser die Statistik ablehnen**, damit eigene Besuche nicht als Besucher gezählt werden. (erledigt am 14.12.2026, siehe D2; nach 30 Tagen wiederholen)
 7. **Nach der Veröffentlichung:** Online-Test (Shop, Warenkorb, Banner, Konsole ohne CSP-Fehler, Fußzeilen-Links), mobile Ansicht und Webbkoll. Dabei entstehende Statistik-Sitzungs-IDs notieren und danach gezielt entfernen.
 8. **Vor einem echten Betrieb, nicht für den Demo-Shop:** Leaked Password Protection und MFA für Admins neu bewerten (siehe `TODO.md`).
