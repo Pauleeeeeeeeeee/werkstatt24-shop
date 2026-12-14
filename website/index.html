@@ -11,6 +11,7 @@
 <script src="js/supabase-config.js" defer></script>
 <script src="js/einwilligung.js" defer></script>
 <script src="js/produktdaten.js" defer></script>
+<script src="js/seitentexte.js" defer></script>
 <script src="js/statistik.js" defer></script>
 <script src="js/konto-basis.js" defer data-nur-lokal></script>
 <script src="js/statistik-konto.js" defer data-nur-lokal></script>
@@ -45,8 +46,8 @@
   <section class="start" id="start" aria-labelledby="start-titel">
     <div class="inhalt">
       <div>
-        <h1 id="start-titel">Alles, was du für dein Projekt brauchst – easy erklärt, easy gemacht.</h1>
-        <p class="unter">Passende Werkzeuge, klare Erklärungen. Das schaffst du!</p>
+        <h1 id="start-titel" data-text="start_titel">Alles, was du für dein Projekt brauchst – easy erklärt, easy gemacht.</h1>
+        <p class="unter" data-text="start_unterzeile">Passende Werkzeuge, klare Erklärungen. Das schaffst du!</p>
         <a class="button" href="#produkte">Produkte ansehen</a>
       </div>
       <div class="start-flaeche">
@@ -141,19 +142,19 @@
 
   <section class="service" id="service" aria-labelledby="service-titel">
     <div class="inhalt">
-      <h2 id="service-titel">Darauf kannst du dich verlassen</h2>
+      <h2 id="service-titel" data-text="service_titel">Darauf kannst du dich verlassen</h2>
       <div class="service-liste">
         <div class="service-block">
-          <h3>Einfach erklärt</h3>
-          <p>Jedes Produkt kommt mit klaren Worten und Beispielen, wofür du es nutzen kannst.</p>
+          <h3 data-text="service_1_titel">Einfach erklärt</h3>
+          <p data-text="service_1_text">Jedes Produkt kommt mit klaren Worten und Beispielen, wofür du es nutzen kannst.</p>
         </div>
         <div class="service-block">
-          <h3>Übersichtlich</h3>
-          <p>Wenige, passende Produkte statt endloser Auswahl.</p>
+          <h3 data-text="service_2_titel">Übersichtlich</h3>
+          <p data-text="service_2_text">Wenige, passende Produkte statt endloser Auswahl.</p>
         </div>
         <div class="service-block">
-          <h3>Fair</h3>
-          <p>Faire Preise für kleine und große Projekte.</p>
+          <h3 data-text="service_3_titel">Fair</h3>
+          <p data-text="service_3_text">Faire Preise für kleine und große Projekte.</p>
         </div>
       </div>
     </div>

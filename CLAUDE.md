@@ -63,7 +63,7 @@
 - `scripts/oeffentliche-fassung-bauen.py` = baut und prüft die öffentliche Fassung aus `website/` (Positivliste, ohne Konto- und Admin-Seiten, Hinweisseite statt `konto.html`)
 - `website/bilder/` = optimierte Bilder der Website (WebP)
 - `website/anmelden.html`, `website/registrieren.html`, `website/konto.html` = Anmeldung, Registrierung, Kundenkonto (siehe „Konto und Admin-Bereich“)
-- `website/admin.html`, `website/admin-produkt.html`, `website/admin-kunden.html`, `website/admin-bestellungen.html`, `website/admin-statistik.html`, `website/admin-chat.html` = Admin-Bereich (Produkte, ein Produkt bearbeiten, Kunden, Bestellungen, Statistik-Dashboard, Chat-Assistent mit Kennzahlen und Kontaktanfragen). Geplant mit dem CMS: `website/admin-produkt-neu.html` (Produkt anlegen) und `website/admin-inhalte.html` (Start- und Service-Texte)
+- `website/admin.html`, `website/admin-produkt.html`, `website/admin-kunden.html`, `website/admin-bestellungen.html`, `website/admin-statistik.html`, `website/admin-chat.html` = Admin-Bereich (Produkte, ein Produkt bearbeiten, Kunden, Bestellungen, Statistik-Dashboard, Chat-Assistent mit Kennzahlen und Kontaktanfragen). Mit dem CMS: `website/admin-inhalte.html` (Start- und Service-Texte, Etappe 2), geplant `website/admin-produkt-neu.html` (Produkt anlegen)
 - `website/js/konto-basis.js` = gemeinsame Grundlage für Konto- und Admin-Seiten (Auth-Client, Sitzungsprüfung, Sperre, Formular- und Fehlerhilfen)
 - `website/js/konto.js` = Anmeldung, Registrierung, Kundenkonto
 - `website/js/admin.js` = Admin-Bereich
@@ -73,7 +73,7 @@
 - `website/js/statistik-konto.js` = Rollenprüfung der Statistik (Besucher, Kunde, Admin), nur lokale Vollversion (`data-nur-lokal`)
 - `website/js/produktdaten.js` = lädt die Produktdaten aus Supabase und zeigt sie an (siehe „Supabase-Anbindung der Website“); mit dem CMS auch Bild aus `bilder` und Karten für Produkte ohne feste Karte
 - `website/js/produkt-vorlage.js` = liest den slug aus der Adresse von `produkt.html` und setzt `data-produkt` (geplant, CMS)
-- `website/js/seitentexte.js` = lädt Start- und Service-Texte aus `seitentexte` (nur `index.html`, geplant, CMS)
+- `website/js/seitentexte.js` = lädt Start- und Service-Texte aus `seitentexte` (nur `index.html`, CMS, Etappe 2)
 - `website/js/chat.js` = Chatfenster des KI-Chat-Assistenten, nur Shopseiten (siehe „KI-Chat-Assistent (Regeln)“)
 - `chatbot-regeln.md` = Systemanweisung des Chat-Assistenten (sechs Bausteine), Quelle für die Konstante `SYSTEMANWEISUNG` in `supabase/functions/chat/index.ts`
 - `supabase/functions/chat/` = Supabase Edge Function `chat` (nur `index.ts`, mit eingebauter Systemanweisung), Bereitstellung nur durch mich im Dashboard
@@ -231,7 +231,7 @@
 - Im `onAuthStateChange`-Callback stehen **keine** asynchronen Supabase-Aufrufe (Gefahr eines Deadlocks). Dort wird nur gesperrt und die neue Prüfung per `setTimeout` geplant.
 - `pagehide`: Passwortfelder leeren, `sperre()`. `pageshow` mit `persisted`: erst neu prüfen, dann anzeigen. So bleiben nach der Zurück-Taste keine alten Daten sichtbar.
 - **Abmelden** mit `signOut({ scope: "local" })`: Beendet wird nur die Sitzung dieses Tabs, Anmeldungen desselben Kontos in anderen Browsern bleiben bestehen. Danach werden die lokalen Sitzungsdaten in jedem Fall gelöscht und es geht weiter zu `anmelden.html?abgemeldet=1`.
-- Weiterleitung nach der Anmeldung nur zu festen Zielen: `konto.html`, `admin.html`, `admin-kunden.html`, `admin-bestellungen.html`, `admin-statistik.html`, `admin-chat.html`, `admin-produkt.html?slug=<gültiger slug>`, mit dem CMS auch `admin-produkt-neu.html` und `admin-inhalte.html`. Alles andere führt zu `konto.html`.
+- Weiterleitung nach der Anmeldung nur zu festen Zielen: `konto.html`, `admin.html`, `admin-kunden.html`, `admin-bestellungen.html`, `admin-statistik.html`, `admin-chat.html`, `admin-produkt.html?slug=<gültiger slug>`, `admin-inhalte.html` (CMS), später auch `admin-produkt-neu.html`. Alles andere führt zu `konto.html`.
 
 **Formulare und Schreiben**
 - Formulare haben `method="post" novalidate` und werden nur per JavaScript gesendet (`form-action 'none'` bleibt in der CSP). Labels an jedem Feld, passende `autocomplete`-Angaben, Fehler je Feld mit `aria-invalid` und `aria-describedby`, Fehlerliste mit `role="alert"`, Fokus auf das erste fehlerhafte Feld. Beim Senden `aria-disabled` statt `disabled`, damit der Fokus bleibt.
@@ -294,7 +294,7 @@
 - **Datenschutzerklärung:** Abschnitte „KI-Chat-Assistent“ (`#chat`), „Technisches Chat-Protokoll“ (`#chat-protokoll`) und „Kontaktformular im Chat“ (`#kontaktformular`). Angaben von Anthropic, Supabase und GitHub sind belegt (abgerufen am 11.12.2026). Rechtsgrundlagen sind Vorschläge, Ausführungsregion der Funktion und Speicherdauer der Funktionsprotokolle sind [ZU PRÜFEN].
 
 ## CMS (Regeln)
-**Stand 14.12.2026:** Plan freigegeben (`/home/joern/.claude/plans/sparkling-leaping-zephyr.md`, Inhalt in `datenmodell.md`, „CMS in Supabase“). **Etappe 0 und 1 erledigt** (Regeln, Datenmodell; `cms.sql` ausgeführt und `cms-test.sql` bestanden am 14.12.2026, Testlauf 24). Die Oberfläche ist noch nicht gebaut. Umsetzung in Etappen, jede mit eigener Freigabe und einem Test, den ich selbst durchführe: 0 Regeln und Datenmodell, 1 SQL (`cms.sql`, `cms-test.sql`), 2 Seitentexte, 3 Produkt anlegen und Bild, 4 Veröffentlichen und Zurückziehen, 5 Vorlagenseite und Karten, 6 Bauskript, Statistik, Gesamttest.
+**Stand 14.12.2026:** Plan freigegeben (`/home/joern/.claude/plans/sparkling-leaping-zephyr.md`, Inhalt in `datenmodell.md`, „CMS in Supabase“). **Etappe 0 und 1 erledigt** (Regeln, Datenmodell; `cms.sql` ausgeführt und `cms-test.sql` bestanden am 14.12.2026, Testlauf 24). Etappe 2 (Seitentexte) gebaut und getestet (Testlauf 24.2, simuliert und von mir mit dem echten Admin). Admin-Navigation „Inhalte“ auf allen Admin-Seiten. Umsetzung in Etappen, jede mit eigener Freigabe und einem Test, den ich selbst durchführe: 0 Regeln und Datenmodell, 1 SQL (`cms.sql`, `cms-test.sql`), 2 Seitentexte, 3 Produkt anlegen und Bild, 4 Veröffentlichen und Zurückziehen, 5 Vorlagenseite und Karten, 6 Bauskript, Statistik, Gesamttest.
 - **Umfang:** Produkte im Admin-Bereich anlegen (alle Felder des Produktschemas, technische Daten, Preis, Bestand, Bild), veröffentlichen, zurückziehen. Start- und Service-Texte bearbeiten. Neue Produkte erscheinen ohne Codeänderung. Bilder nur aus dem Katalog `bilder`.
 - **Nicht Teil davon:** Rechtstexte, Demo-Hinweis, Design-Einstellungen, Löschen von Produkten, neue Rollen, Bestellfunktion, Bild-Upload.
 - **Entwurf:** Neue Produkte starten mit `ist_aktiv = false` (auch als Standardwert in der Datenbank). Entwürfe sehen nur Admins (RLS) und nur im Admin-Bereich. Shop, Warenkorb, Statistik und Chat kennen sie nicht.

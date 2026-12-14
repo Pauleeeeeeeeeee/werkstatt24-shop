@@ -1,4 +1,4 @@
-/* ===== Admin-Bereich: Produkte, Produkt bearbeiten, Kunden, Bestellungen, Statistik, Chat-Assistent =====
+/* ===== Admin-Bereich: Produkte, Produkt bearbeiten, Inhalte, Kunden, Bestellungen, Statistik, Chat-Assistent =====
    Zugang nur nach geprüfter Anmeldung UND Eintrag in der Tabelle admins (W24Konto.schuetzeSeite).
    Die eigentliche Sperre sind GRANT und RLS: Ein Kunde, der diese Seite irgendwie öffnet,
    bekommt von der Datenbank keine fremden Daten und kann nichts ändern.
@@ -25,6 +25,7 @@
   else if ($("bestell-liste")) { K.schuetzeSeite({ admin: true, zeige: bestellListe }); }
   else if ($("statistik-kacheln")) { statistikSeite(); }
   else if ($("chat-kacheln")) { chatSeite(); }
+  else if ($("inhalte-formulare")) { K.schuetzeSeite({ admin: true, zeige: inhalteSeite }); }
 
   function istText(t) { return typeof t === "string" && t.trim() !== ""; }
   function istGanzzahl(n) { return typeof n === "number" && Number.isSafeInteger(n); }
@@ -434,6 +435,90 @@
     }
 
     K.schuetzeSeite({ admin: true, zeige: zeige, leeren: function () { produkt = null; } });
+  }
+
+  // ================================================================ Inhalte (Seitentexte, CMS)
+  // Neun feste Texte der Startseite (Tabelle seitentexte). Admins ändern nur "inhalt" (GRANT + RLS).
+  // Gespeichert wird nur nach Rückfrage und nur, wenn geaendert_am noch dem geladenen Stand entspricht.
+
+  var SEITENTEXTE = [
+    { titel: "Startseite: Kopfbereich", texte: [
+      { schluessel: "start_titel", label: "Überschrift", max: 120 },
+      { schluessel: "start_unterzeile", label: "Unterzeile", max: 200, lang: true }
+    ] },
+    { titel: "Startseite: Abschnitt „Service“", texte: [
+      { schluessel: "service_titel", label: "Überschrift des Abschnitts", max: 120 },
+      { schluessel: "service_1_titel", label: "Block 1: Titel", max: 120 },
+      { schluessel: "service_1_text", label: "Block 1: Text", max: 200, lang: true },
+      { schluessel: "service_2_titel", label: "Block 2: Titel", max: 120 },
+      { schluessel: "service_2_text", label: "Block 2: Text", max: 200, lang: true },
+      { schluessel: "service_3_titel", label: "Block 3: Titel", max: 120 },
+      { schluessel: "service_3_text", label: "Block 3: Text", max: 200, lang: true }
+    ] }
+  ];
+
+  function inhalteSeite() {
+    K.anfrage(function (c, s) {
+      return c.from("seitentexte").select("schluessel, inhalt, geaendert_am").abortSignal(s);
+    }).then(function (zeilen) {
+      if (!Array.isArray(zeilen)) { throw K.fehler("antwort"); }
+      var stand = {};
+      zeilen.forEach(function (z) {
+        if (z && typeof z.schluessel === "string" && istText(z.inhalt) && istText(z.geaendert_am)) { stand[z.schluessel] = z; }
+      });
+      var fehlt = SEITENTEXTE.some(function (g) {
+        return g.texte.some(function (t) { return !stand[t.schluessel]; });
+      });
+      if (fehlt) { throw K.fehler("antwort"); }
+      var ziel = $("inhalte-formulare");
+      ziel.replaceChildren();
+      SEITENTEXTE.forEach(function (g) {
+        var abschnitt = neu("section", null, "statistik-abschnitt");
+        var h = neu("h2", g.titel);
+        h.id = "inhalte-" + g.texte[0].schluessel;
+        abschnitt.setAttribute("aria-labelledby", h.id);
+        abschnitt.appendChild(h);
+        g.texte.forEach(function (t) { abschnitt.appendChild(textFormular(t, stand[t.schluessel])); });
+        ziel.appendChild(abschnitt);
+      });
+      $("admin-bereich").hidden = false;
+    }).catch(ladeFehler);
+  }
+
+  function textFormular(t, zeile) {
+    var g = formularGeruest("Speichern");
+    var feldId = "text-" + t.schluessel;
+    g.form.appendChild(feldElement(feldId, t.label + " (höchstens " + t.max + " Zeichen)", zeile.inhalt,
+      { textarea: !!t.lang, zeilen: 2, max: t.max, pflicht: true }));
+    g.form.append(g.knopf, g.meldung);
+
+    g.form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (K.istBeschaeftigt(g.form)) { return; }
+      var feld = $(feldId);
+      var fehler = [];
+      var wert = K.pruefePflicht(feld, t.label, fehler, t.max);
+      if (!fehler.length && /[\r\n\t]/.test(wert)) {
+        fehler.push({ feld: feld, text: t.label + ": bitte ohne Zeilenumbruch schreiben." });
+      }
+      if (fehler.length) { K.zeigeFehler(g.form, fehler); return; }
+      K.leereFehler(g.form);
+      if (wert === zeile.inhalt) { K.meldung(g.form, "Keine Änderung, nichts gespeichert."); return; }
+      if (!window.confirm("„" + t.label + "“ wird geändert. Der neue Text ist sofort für alle Besucher der Startseite sichtbar. Speichern?")) {
+        K.meldung(g.form, "Nicht gespeichert.");
+        return;
+      }
+      speichern(g.form, function () { return { inhalt: wert }; }, function (c, s, w) {
+        return c.from("seitentexte").update(w).eq("schluessel", t.schluessel).eq("geaendert_am", zeile.geaendert_am)
+          .select("schluessel, inhalt, geaendert_am").abortSignal(s);
+      }, function (z) {
+        zeile.inhalt = z.inhalt;
+        zeile.geaendert_am = z.geaendert_am;
+        feld.value = z.inhalt;
+        return "Gespeichert. Der Text ist ab dem nächsten Aufruf der Startseite sichtbar.";
+      });
+    });
+    return g.form;
   }
 
   // ================================================================ Kunden

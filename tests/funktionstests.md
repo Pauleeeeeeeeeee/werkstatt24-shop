@@ -1035,6 +1035,31 @@ Grundlage: `datenmodell.md`, „CMS in Supabase“. Ausgeführt von mir im SQL-E
 | C1 | `supabase/cms.sql` ausführen | letzte Zeile „cms.sql vollständig ausgeführt und gespeichert …“ | bestanden (14.12.2026, laut Rückmeldung) |
 | C2 | `supabase/tests/cms-test.sql` ausführen (Besucher, Kunde, Admin; Entwurf, Veröffentlichen mit Pflichtangaben, Bild aus dem Katalog, Zurückziehen, Seitentexte; endet mit `rollback`) | letzte Zeile „Alle CMS-Tests bestanden“ | bestanden (14.12.2026, laut Rückmeldung) |
 
+### 24.2 Etappe 2: Seitentexte, lokal durch Claude (simuliert)
+**Aufbau:** `http://127.0.0.1:8765`. Startseite einmal echt (nur lesend als `anon`), sonst mit abgefangenem `fetch`. Admin-Seite mit einer im Tab nachgebauten Supabase-Schnittstelle (erfundener Admin `00000000-0000-4000-8000-000000000999`, `@example.com`). Claude hat sich nicht angemeldet und nichts in der Datenbank geändert.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| C3 | Startseite lädt `seitentexte` echt | bestanden: Anfrage `/rest/v1/seitentexte?select=schluessel,inhalt` mit 200, Texte unverändert (gleich dem HTML), keine Konsolenfehler |
+| C4 | Nachgebaute Antwort mit neuem Text, Zeilenumbruch, 121 Zeichen, fremdem Schlüssel, `<b>` | bestanden: nur der gültige Text ersetzt, ungültige Zeilen ignoriert, `<b>` als Text angezeigt (kein HTML), Header nur `apikey` und `Accept` |
+| C5 | Fehler 500, Netzwerkfehler, Antwort ohne Liste | bestanden: vorhandene Texte bleiben, kein Fehlerhinweis (`role="alert"`) |
+| C6 | `admin-inhalte.html` ohne Anmeldung | bestanden: „Bitte melde dich an“, Link `anmelden.html?ziel=admin-inhalte.html` |
+| C7 | Admin (nachgebaut): Seite laden | bestanden: 2 Abschnitte, 9 Felder mit Beschriftung und Höchstlänge (Titel 120, Texte 200), Anfragen nur `admins` und `seitentexte` |
+| C8 | Speichern: Rückfrage abbrechen / bestätigen / unverändert | bestanden: „Nicht gespeichert.“ ohne Anfrage; nach Bestätigung genau eine Änderung mit `geaendert_am`-Bedingung, Leerzeichen am Rand entfernt, „Gespeichert …“; unverändert: „Keine Änderung“, keine Rückfrage, keine Anfrage |
+| C9 | Leer, Zeilenumbruch, 121 Zeichen | bestanden: Fehlerliste, `aria-invalid`, Fokus auf dem Feld, keine Anfrage |
+| C10 | Zwischenzeitlich geändert (anderer `geaendert_am`) | bestanden: „Nicht gespeichert: … zwischenzeitlich geändert …“, Text in der Datenbank unverändert |
+| C11 | Ladefehler (500, unvollständige Antwort) und danach wieder gültig | bestanden: Bereich ausgeblendet, Statusmeldung; danach wieder 9 Formulare |
+| C12 | 320 px Breite | bestanden: kein seitliches Scrollen, keine Konsolenfehler |
+| C13 | Bauskript, beide Modi | bestanden: öffentliche Fassung 25 Dateien (mit `seitentexte.js`, ohne `admin-inhalte.html`), Vollversion 39 Dateien |
+
+Durch mich [MANUELL]:
+
+| Nr. | Test | Erwartung | Ergebnis |
+|---|---|---|---|
+| C14 | Als Admin in `admin-inhalte.html` die Unterzeile ändern, Startseite neu laden | neuer Text sichtbar | bestanden (14.12.2026, laut Rückmeldung) |
+| C15 | DevTools → Network: Anfrage `seitentexte` per „Block request URL“ sperren, Startseite neu laden, danach Sperre aufheben | ursprüngliche Texte aus dem HTML, kein Fehlerhinweis auf der Seite; nach dem Aufheben wieder der Testtext | bestanden (14.12.2026, laut Rückmeldung) |
+| C16 | Unterzeile wieder auf „Passende Werkzeuge, klare Erklärungen. Das schaffst du!“ setzen | Startseite wie vorher | bestanden (14.12.2026, laut Rückmeldung) |
+
 ## Prüfungen im Dashboard (14.12.2026)
 
 Durch den Projektverantwortlichen, laut Rückmeldung „passt alles“ (Werte wurden Claude nicht genannt):

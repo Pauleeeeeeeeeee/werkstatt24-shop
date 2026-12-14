@@ -50,6 +50,7 @@ POSITIVLISTE = [
     "js/statistik.js",
     "js/chat.js",  # KI-Chat-Assistent, nur Shopseiten
     "js/produktdaten.js",
+    "js/seitentexte.js",  # Start- und Service-Texte aus Supabase (CMS), nur index.html
     "js/supabase-config.js",
     "js/vendor/supabase-js-2.120.0.js",
     "js/vendor/supabase-js-LIZENZ.txt",
@@ -76,6 +77,7 @@ AUSGESCHLOSSEN = [
     "js/statistik-konto.js",  # Rollenprüfung der Statistik, nur lokal (braucht die Anmeldung)
     "admin-statistik.html",   # Statistik-Dashboard (Aufgabe 4), nur lokal
     "admin-chat.html",        # Chat-Assistent: Kennzahlen und Kontaktanfragen, nur lokal
+    "admin-inhalte.html",     # CMS: Start- und Service-Texte bearbeiten, nur lokal
     "fonts/README.txt",  # nur Projektnotiz, wird von keiner Seite geladen
 ]
 
@@ -88,7 +90,7 @@ NUR_LOKAL_SKRIPTE = ("konto-basis.js", "statistik-konto.js")
 # Namen der Auswertungsfunktionen (nur Admin) und Anmeldedaten haben im öffentlichen JavaScript nichts zu suchen
 VERBOTEN_IM_JS = r"statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|chat_kennzahlen|chat_fehler|Authorization|access_token"
 # Statistik-Dashboard (nur lokal): weder Seite noch Logik noch Verweise im Paket (HTML, CSS, JavaScript außer vendor)
-VERBOTEN_DASHBOARD = r"admin-statistik|statistik-kacheln|statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|admin-chat|chat-kacheln|chat_kennzahlen|chat_fehler|\.rpc\("
+VERBOTEN_DASHBOARD = r"admin-statistik|statistik-kacheln|statistik_kennzahlen|statistik_trichter|statistik_ereignisse_uebersicht|statistik_produkte|admin-chat|chat-kacheln|chat_kennzahlen|chat_fehler|admin-inhalte|inhalte-formulare|\.rpc\("
 
 ENTWURFS_MERKMALE = ["Entwurf, nicht veröffentlichungsreif", "[OFFEN]", "[ZU PRÜFEN]"]
 VERBOTENE_TAGS = {"form", "input", "textarea", "select"}
@@ -214,6 +216,8 @@ def pruefe_paket(ziel, erwartet=None, voll=False):
             fehler(f"{d}: statistik.js gehört nur auf Startseite, Produktseiten und Warenkorb")
         if skripte.count(praefix + "js/chat.js") != (1 if ist_shopseite(d) else 0):
             fehler(f"{d}: chat.js gehört genau einmal auf Startseite, Produktseiten und Warenkorb, sonst nirgends")
+        if skripte.count(praefix + "js/seitentexte.js") != (1 if d == "index.html" else 0):
+            fehler(f"{d}: seitentexte.js gehört genau einmal auf index.html, sonst nirgends")
         if not voll and ("data-nur-lokal" in text or any(n in text for n in NUR_LOKAL_SKRIPTE)):
             fehler(f"{d}: Verweis auf nur lokale Skripte übrig (data-nur-lokal, konto-basis.js, statistik-konto.js)")
         csp = [m.get("content") for m in leser.meta if m.get("http-equiv") == "Content-Security-Policy"]
