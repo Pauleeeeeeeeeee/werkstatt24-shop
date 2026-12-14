@@ -996,6 +996,37 @@ Mit dem echten Admin-Konto [MANUELL]:
 | F12 | Testanfrage „Als erledigt markieren“, dann wieder auf „neu“ | Status und „erledigt am“ wechseln, Kennzahl „Kontaktanfragen neu“ nach „Aktualisieren“ passend | bestanden (10.12.2026, laut Rückmeldung) |
 | F13 | Seite als Kunde (ohne Admin-Recht) öffnen | „Kein Zugriff“, keine Daten | Rückmeldung „alles gut gelaufen“ (10.12.2026). Ob dieser optionale Test durchgeführt wurde, ist nicht ausdrücklich bestätigt |
 
+## Testlauf 23 (14.12.2026): Chat-Protokoll mit Gesprächs-ID und Antwortzeit
+
+Anlass: Die Checkliste von Tag 56 verlangt im Chat-Protokoll Gesprächs-ID und Antwortzeit. Plan und Freigabe: `datenmodell.md`, „chat_protokoll“.
+
+In Supabase (SQL-Editor, durch den Projektverantwortlichen):
+
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| S1 | `supabase/chat.sql` mit Erweiterung ausführen (Selbstprüfung) | bestanden (14.12.2026) |
+| S2 | `supabase/tests/chat-test.sql` ausführen | 1. Lauf **fehlgeschlagen**: Fall „id setzen“ erwartete 42501, erhielt 428C9 („cannot insert a non-DEFAULT value into column id“). Beides bedeutet: abgelehnt. Am 10.12.2026 kam noch 42501, die Ursache des Wechsels ist nicht geklärt (Vermutung: andere PostgreSQL-Version). Korrektur: Der Fall lässt beide Codes gelten, `chat.sql` prüft das fehlende Recht auf `id` weiterhin selbst. 2. Lauf bestanden (14.12.2026), einschließlich der neuen Fälle (Gesprächs-ID und Antwortzeit fehlen, falsche ID-Version, Antwortzeit außerhalb 0 bis 60000) und der Kennzahlen (2 Gespräche, Mittel 2525 ms, Maximum 5000 ms) |
+
+Lokal durch Claude (Browser, `http://127.0.0.1:8765`, Anfrage an die Funktion `chat` im Browser abgefangen, keine echte Anfrage an Claude):
+
+| Nr. | Prüfung | Ergebnis |
+|---|---|---|
+| L20 | Zwei Fragen im selben Chat | bestanden: beide Anfragen enthalten `gespraech_id`, dieselbe UUID Version 4 |
+| L21 | Neu laden, neuer Chat | bestanden: neue, andere Gesprächs-ID |
+| L22 | Kein Speichern im Browser | bestanden: Gesprächs-ID weder in LocalStorage noch in SessionStorage |
+| L23 | Konsole | bestanden: keine Fehler |
+| L24 | Bauskript in beiden Modi | bestanden |
+
+Nicht lokal prüfbar: Funktion `chat` (kein Deno auf dem Rechner, nur Durchsicht) und Admin-Seite mit echten Zahlen (keine Anmeldung durch Claude).
+
+Durch den Projektverantwortlichen [MANUELL]:
+
+| Nr. | Prüfung | Erwartung | Ergebnis |
+|---|---|---|---|
+| F14 | Funktion `chat` mit neuer `index.ts` im Dashboard bereitstellen | Bereitstellung ohne Fehler | bestanden (14.12.2026, laut Rückmeldung „läuft“) |
+| F15 | Lokal zwei Fragen im selben Chat stellen | zwei Antworten | bestanden (14.12.2026, laut Rückmeldung „läuft“) |
+| F16 | `admin-chat.html` als Admin, „Aktualisieren“ | „Gespräche“ um 1 höher, „Mittlere Antwortzeit“ mit Wert in Sekunden | bestanden (14.12.2026, laut Rückmeldung „läuft“) |
+
 ## Ausstehende Voraussetzungen für die Veröffentlichung
 1. **Rechtstexte fertigstellen:** In `datenschutz.html` und `impressum.html` die Betreiberangaben, Rechtsgrundlagen (auch die Einwilligung zur Statistik), Speicherfristen sowie die Angaben zu GitHub und Supabase ergänzen und rechtlich prüfen lassen. Danach alle Entwurfskennzeichnungen entfernen: Hinweiskasten, [OFFEN]/[ZU PRÜFEN], Fußzeilen-Links „(Entwurf)“ und Seitentitel. Solange Entwürfe da sind, bricht das Bauskript ab.
 2. **Pages-Quelle umstellen, vor dem nächsten Push:** Settings → Pages → Source auf „GitHub Actions“ (nur durch den Projektverantwortlichen). Sonst veröffentlicht ein Push den ganzen Hauptordner samt Konto- und Admin-Seiten.

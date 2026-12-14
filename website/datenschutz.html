@@ -179,10 +179,10 @@
       </dl>
 
       <h3 id="chat-protokoll">7. Technisches Chat-Protokoll</h3>
-      <p>Für jede Anfrage an den Chat-Assistenten speichert die Funktion eine Zeile mit: Zeitpunkt, Ergebnis (ok oder Fehler), Fehlerart, Anzahl der verbrauchten Tokens (Texteinheiten des Sprachmodells) und ob das Kontaktformular angeboten wurde. <strong>Nicht gespeichert werden:</strong> Fragen, Antworten, IP-Adressen oder Kennungen. Ein Bezug zu dir ist darüber nicht möglich.</p>
+      <p>Für jede Anfrage an den Chat-Assistenten speichert die Funktion eine Zeile mit: Zeitpunkt, Ergebnis (ok oder Fehler), Fehlerart, Anzahl der verbrauchten Tokens (Texteinheiten des Sprachmodells) ob das Kontaktformular angeboten wurde, wie lange die Antwort gedauert hat (Antwortzeit) und eine Gesprächs-ID. Die Gesprächs-ID ist eine Zufallszahl, die das Chatfenster beim Start des Chats erzeugt. Sie liegt nur im Arbeitsspeicher der Seite und wird nicht in deinem Browser gespeichert. Nach dem Neuladen oder einem Seitenwechsel gibt es eine neue. Sie zeigt nur, welche Anfragen zum selben Gespräch gehören. <strong>Nicht gespeichert werden:</strong> Fragen, Antworten, IP-Adressen, Konto- oder Statistik-Kennungen. Die Gesprächs-ID wird mit keinen anderen Daten verknüpft.</p>
       <dl class="ds-angaben">
         <dt>Zweck</dt>
-        <dd>Fehler erkennen und die Kosten des Chat-Assistenten überwachen.</dd>
+        <dd>Fehler erkennen, die Kosten und die Antwortzeiten des Chat-Assistenten überwachen und Anfragen zu Gesprächen zusammenfassen.</dd>
         <dt>Rechtsgrundlage</dt>
         <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem stabilen, kostenkontrollierten Betrieb). Ob es sich überhaupt um personenbezogene Daten handelt, ist ebenfalls zu prüfen.</dd>
         <dt>Empfänger</dt>
@@ -243,7 +243,7 @@
       <p>Zuständig für WERKSTATT24: <span class="offen">[OFFEN]</span> Name und Anschrift der zuständigen Aufsichtsbehörde.</p>
 
       <h2 id="stand">Stand</h2>
-      <p>Entwurf, Stand: 11.12.2026. Die Angaben zu GitHub, Supabase und Anthropic wurden am 11.12.2026 aus deren veröffentlichten Unterlagen übernommen.</p>
+      <p>Entwurf, Stand: 14.12.2026 (Chat-Protokoll um Gesprächs-ID und Antwortzeit ergänzt). Die Angaben zu GitHub, Supabase und Anthropic wurden am 11.12.2026 aus deren veröffentlichten Unterlagen übernommen.</p>
       </div>
 
     </div>

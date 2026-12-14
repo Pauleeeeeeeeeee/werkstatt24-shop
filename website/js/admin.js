@@ -826,16 +826,23 @@
       return typeof q === "number" && isFinite(q) && q >= 0 ? q : null;
     }
     function zahl(n) { return zahlFormat.format(n); }
+    var sekundenFormat = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    function sekunden(ms) { return sekundenFormat.format(ms / 1000) + " s"; }
 
     function pruefeKennzahlen(z) {
       if (!Array.isArray(z) || z.length !== 1) { return null; }
       var k = z[0];
       var zahlen = ["anfragen", "erfolgreich", "fehler", "eingabe_tokens", "ausgabe_tokens",
-        "formular_angeboten", "kontakt_neu", "kontakt_erledigt"];
+        "formular_angeboten", "kontakt_neu", "kontakt_erledigt", "gespraeche"];
+      // Antwortzeit: null, solange es keine Zeilen mit Antwortzeit gibt; sonst 0 bis 60000 ms.
+      function istZeit(ms) { return ms === null || (istZahl(ms) && ms <= 60000); }
       var ok = k && zahlen.every(function (f) { return istZahl(k[f]); }) &&
         (k.fehlerquote === null || (alsZahl(k.fehlerquote) !== null && alsZahl(k.fehlerquote) <= 100)) &&
         alsZahl(k.kosten_usd) !== null &&
         k.erfolgreich + k.fehler === k.anfragen &&
+        istZeit(k.antwortzeit_mittel_ms) && istZeit(k.antwortzeit_max_ms) &&
+        (k.antwortzeit_mittel_ms === null) === (k.antwortzeit_max_ms === null) &&
+        (k.antwortzeit_mittel_ms === null || k.antwortzeit_mittel_ms <= k.antwortzeit_max_ms) &&
         typeof k.zeitraum_von === "string" && typeof k.zeitraum_bis === "string";
       return ok ? k : null;
     }
@@ -876,7 +883,11 @@
         kachel("Ausgabe-Tokens", zahl(k.ausgabe_tokens), "Antworten"),
         kachel("Geschätzte Kosten", "≈ " + dollarFormat.format(alsZahl(k.kosten_usd)) + " US-$", "Schätzung, keine Abrechnung"),
         kachel("Formular angeboten", zahl(k.formular_angeboten), "so oft hat Claude das Kontaktformular angefordert"),
-        kachel("Kontaktanfragen neu", zahl(k.kontakt_neu), zahl(k.kontakt_erledigt) + " erledigt")
+        kachel("Kontaktanfragen neu", zahl(k.kontakt_neu), zahl(k.kontakt_erledigt) + " erledigt"),
+        kachel("Gespräche", zahl(k.gespraeche), "verschiedene Gesprächs-IDs (erfasst seit 14.12.2026)"),
+        kachel("Mittlere Antwortzeit",
+          k.antwortzeit_mittel_ms === null ? "–" : sekunden(k.antwortzeit_mittel_ms),
+          k.antwortzeit_max_ms === null ? "noch keine Messwerte" : "längste: " + sekunden(k.antwortzeit_max_ms))
       );
     }
 

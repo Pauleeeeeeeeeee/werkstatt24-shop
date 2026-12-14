@@ -130,7 +130,15 @@ type Protokoll = {
   eingabe_tokens: number;
   ausgabe_tokens: number;
   formular_angeboten: boolean;
+  gespraech_id: string;
+  antwortzeit_ms: number;
 };
+// Gesprächs-ID: zufällige UUID Version 4 aus dem Chatfenster (crypto.randomUUID()),
+// gleiche Form wie die Prüfregel chat_protokoll_gespraech_id_v4.
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const MAX_ANTWORTZEIT_MS = 60_000;
+// Eine Anfrage: zu welchem Gespräch sie gehört und wann die Zeitmessung begann.
+type Lauf = { gespraechId: string; start: number };
 const PROTOKOLL_ZEITLIMIT_MS = 5_000;
 const MAX_EINGABE_TOKENS = 100_000;
 const MAX_AUSGABE_TOKENS = 4_096;
@@ -373,7 +381,9 @@ async function schreibeProtokoll(eintrag: Protokoll): Promise<void> {
 }
 
 // Startet das Schreiben im Hintergrund, damit die Antwort nicht darauf warten muss.
+// Die Antwortzeit misst nur der Server: ab dem Ende der Eingangsprüfung bis hier.
 function protokolliere(
+  lauf: Lauf,
   ergebnis: "ok" | "fehler",
   fehlerart: Fehlerart | null,
   usage?: Anthropic.Usage,
@@ -387,6 +397,8 @@ function protokolliere(
     eingabe_tokens: tokenWert(eingabe, MAX_EINGABE_TOKENS),
     ausgabe_tokens: tokenWert(usage?.output_tokens, MAX_AUSGABE_TOKENS),
     formular_angeboten: formularAngeboten,
+    gespraech_id: lauf.gespraechId,
+    antwortzeit_ms: tokenWert(performance.now() - lauf.start, MAX_ANTWORTZEIT_MS),
   });
   if (typeof EdgeRuntime !== "undefined" && EdgeRuntime) {
     EdgeRuntime.waitUntil(aufgabe);
@@ -413,6 +425,13 @@ function antwort(status: number, inhalt: Record<string, string | boolean>, urspr
   };
   if (ursprung) Object.assign(koepfe, corsKoepfe(ursprung));
   return new Response(JSON.stringify(inhalt), { status, headers: koepfe });
+}
+
+// Prüft die Gesprächs-ID aus dem Browser. Ohne gültige ID: keine Anfrage an Claude, kein Protokoll.
+function pruefeGespraechId(roh: unknown): string | null {
+  if (typeof roh !== "object" || roh === null) return null;
+  const id = (roh as { gespraech_id?: unknown }).gespraech_id;
+  return typeof id === "string" && UUID_V4.test(id) ? id : null;
 }
 
 // Prüft den Verlauf aus dem Browser und gibt ihn im Format der Claude API zurück.
@@ -492,18 +511,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (typeof nachrichten === "string") {
     return antwort(400, { fehler: nachrichten }, ursprung);
   }
+  const gespraechId = pruefeGespraechId(roh);
+  if (!gespraechId) {
+    return antwort(400, { fehler: "Die Anfrage ist ungültig. Bitte lade die Seite neu." }, ursprung);
+  }
+  // Ab hier läuft die Zeitmessung (Sortiment laden und Claude fragen).
+  const lauf: Lauf = { gespraechId, start: performance.now() };
 
   // 4. Claude fragen
   const apiSchluessel = Deno.env.get("ANTHROPIC_API_KEY");
   if (!apiSchluessel) {
     console.error("chat: Secret ANTHROPIC_API_KEY fehlt");
-    protokolliere("fehler", "schluessel");
+    protokolliere(lauf, "fehler", "schluessel");
     return antwort(503, { fehler: "Der Chat ist zurzeit nicht verfügbar." }, ursprung);
   }
   // Ohne gültige Produktdaten wird Claude gar nicht gefragt (sonst könnte es Preise erfinden).
   const sortiment = await ladeSortiment();
   if (!sortiment) {
-    protokolliere("fehler", "sortiment");
+    protokolliere(lauf, "fehler", "sortiment");
     return antwort(503, { fehler: "Der Chat ist zurzeit nicht verfügbar." }, ursprung);
   }
   const client = new Anthropic({ apiKey: apiSchluessel, timeout: 15_000, maxRetries: 1 });
@@ -520,7 +545,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     });
 
     if (ergebnis.stop_reason === "refusal") {
-      protokolliere("fehler", "abgelehnt", ergebnis.usage);
+      protokolliere(lauf, "fehler", "abgelehnt", ergebnis.usage);
       return antwort(200, {
         antwort: "Dazu kann ich leider nichts sagen. Frag mich gern etwas zu unseren Produkten, zum Versand oder zur Rückgabe.",
       }, ursprung);
@@ -539,40 +564,40 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (werkzeug) {
       const roh = (werkzeug.input as { anliegen?: unknown } | null)?.anliegen;
       const anliegen: Anliegen = ANLIEGEN.includes(roh as Anliegen) ? roh as Anliegen : "sonstiges";
-      protokolliere("ok", null, ergebnis.usage, true);
+      protokolliere(lauf, "ok", null, ergebnis.usage, true);
       return antwort(200, { antwort: text || TEXT_KONTAKT, kontaktformular: true, anliegen }, ursprung);
     }
 
     if (!text) {
-      protokolliere("fehler", "leer", ergebnis.usage);
+      protokolliere(lauf, "fehler", "leer", ergebnis.usage);
       return antwort(502, { fehler: "Es kam keine Antwort. Bitte versuch es noch einmal." }, ursprung);
     }
-    protokolliere("ok", null, ergebnis.usage);
+    protokolliere(lauf, "ok", null, ergebnis.usage);
     return antwort(200, { antwort: text }, ursprung);
   } catch (fehler) {
     // Nur Fehlerart und Status protokollieren, nie Inhalte
     if (fehler instanceof Anthropic.RateLimitError) {
       console.error("chat: RateLimitError", fehler.status);
-      protokolliere("fehler", "anfragelimit");
+      protokolliere(lauf, "fehler", "anfragelimit");
       return antwort(429, { fehler: "Gerade gibt es viele Anfragen. Bitte versuch es gleich noch einmal." }, ursprung);
     }
     if (fehler instanceof Anthropic.AuthenticationError) {
       console.error("chat: AuthenticationError", fehler.status);
-      protokolliere("fehler", "schluessel");
+      protokolliere(lauf, "fehler", "schluessel");
       return antwort(503, { fehler: "Der Chat ist zurzeit nicht verfügbar." }, ursprung);
     }
     if (fehler instanceof Anthropic.APIConnectionError) {
       console.error("chat: APIConnectionError");
-      protokolliere("fehler", "zeitlimit");
+      protokolliere(lauf, "fehler", "zeitlimit");
       return antwort(504, { fehler: "Die Antwort hat zu lange gedauert. Bitte versuch es noch einmal." }, ursprung);
     }
     if (fehler instanceof Anthropic.APIError) {
       console.error("chat: APIError", fehler.status);
-      protokolliere("fehler", "api");
+      protokolliere(lauf, "fehler", "api");
       return antwort(502, { fehler: "Der Chat ist zurzeit nicht verfügbar." }, ursprung);
     }
     console.error("chat: unbekannter Fehler");
-    protokolliere("fehler", "unbekannt");
+    protokolliere(lauf, "fehler", "unbekannt");
     return antwort(500, { fehler: "Der Chat ist zurzeit nicht verfügbar." }, ursprung);
   }
 });

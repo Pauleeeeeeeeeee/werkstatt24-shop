@@ -4,6 +4,9 @@
    - Fragt die Supabase-Funktion "chat" (nur Header apikey mit dem Publishable Key).
    - Der Verlauf liegt nur im Arbeitsspeicher dieser Seite: kein LocalStorage, kein SessionStorage.
    - Höchstens 500 Zeichen pro Frage, mitgeschickt werden die letzten 10 Nachrichten.
+   - Gesprächs-ID: beim Start des Chats eine zufällige UUID (Version 4), nur im Arbeitsspeicher.
+     Sie wird bei jeder Frage mitgeschickt, damit das Chat-Protokoll Anfragen eines Gesprächs
+     zusammenzählen kann. Kein Bezug zu Konto, Statistik oder IP-Adresse. Neu laden = neues Gespräch.
    - Ausgabe nur mit textContent. Keine Statistikereignisse.
    - Meldet die Funktion kontaktformular: true, erscheint unter dem Verlauf ein Kontaktformular.
      Es sendet direkt an die Tabelle kontaktanfragen (nur anlegen, nur Header apikey,
@@ -41,6 +44,23 @@
   var dsZiel = dsSeite + "#chat";
 
   var verlauf = []; // [{rolle: "user"|"assistant", text}]
+  var gespraechId = null; // zufällige UUID v4, nur im Arbeitsspeicher
+
+  // Zufällige UUID Version 4. crypto.randomUUID gibt es nur in sicheren Kontexten
+  // (https, 127.0.0.1); sonst dieselbe Form aus crypto.getRandomValues.
+  function neueGespraechId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    var b = new Uint8Array(16);
+    window.crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; // Version 4
+    b[8] = (b[8] & 0x3f) | 0x80; // Variante 10xx
+    var h = [];
+    for (var i = 0; i < 16; i++) { h.push((b[i] + 0x100).toString(16).slice(1)); }
+    return h.slice(0, 4).join("") + "-" + h.slice(4, 6).join("") + "-" + h.slice(6, 8).join("") +
+      "-" + h.slice(8, 10).join("") + "-" + h.slice(10, 16).join("");
+  }
   var laeuft = false;
   var abbruch = null;
 
@@ -156,6 +176,7 @@
   });
 
   starten.addEventListener("click", function () {
+    if (!gespraechId) { gespraechId = neueGespraechId(); }
     hinweis.hidden = true;
     chat.hidden = false;
     feld.focus();
@@ -215,7 +236,7 @@
     fetch(ADRESSE, {
       method: "POST",
       headers: { "Content-Type": "application/json", "apikey": konfig.publishableKey },
-      body: JSON.stringify({ nachrichten: verlauf.slice(-MAX_NACHRICHTEN) }),
+      body: JSON.stringify({ nachrichten: verlauf.slice(-MAX_NACHRICHTEN), gespraech_id: gespraechId }),
       signal: abbruch.signal,
       credentials: "omit",
       cache: "no-store"

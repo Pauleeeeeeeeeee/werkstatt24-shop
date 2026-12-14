@@ -11,13 +11,16 @@
 --     1. anon legt eine gültige Kontaktanfrage an; Zeitpunkt, Status,
 --        Leerzeichen und Kleinschreibung setzt der Server,
 --     2. ungültige Kontaktanfragen und verbotene Zugriffe von anon,
---     3. anon legt gültige Protokollzeilen an; ungültige werden abgelehnt,
+--     3. anon legt gültige Protokollzeilen an; ungültige werden abgelehnt
+--        (seit 14.12.2026 auch: Gesprächs-ID und Antwortzeit sind Pflicht,
+--        nur UUID Version 4, Antwortzeit 0 bis 60000 ms),
 --     4. ein Kunde sieht und ändert nichts und darf nichts auswerten,
 --     5. ein Admin liest, ändert nur den Status (erledigt_am folgt) und
 --        darf sonst nichts ändern, anlegen oder löschen,
 --     6. Kennzahlen und Fehler nach Art mit den Beispieldaten aus
 --        datenmodell.md (Sollwerte: 5 Anfragen, 3 ok, 2 Fehler, 40,0 %,
---        7500/360 Tokens, 0,000930 $, 2 Formulare, 1 neu, 1 erledigt),
+--        7500/360 Tokens, 0,000930 $, 2 Formulare, 1 neu, 1 erledigt,
+--        2 Gespräche, Antwortzeit Mittel 2525 ms und Maximum 5000 ms),
 --        Fenstergrenzen und leeres Fenster,
 --     7. die Löschfunktion (älter als 30 Tage weg, jüngere bleiben),
 --     8. die Mengenbremse für Kontaktanfragen (etwa 20 pro Stunde),
@@ -64,6 +67,7 @@
 --                E-Mails chat-test-…@example.com
 --   * Kontaktanfragen mit E-Mails chat-test-…@example.com bzw. den
 --     erfundenen Beispielnamen aus datenmodell.md
+--   * Gesprächs-IDs 00000000-0000-4000-8000-0000000007a1 bis …7a9
 --   * Zeitpunkte der Kennzahlen-Testdaten im Jahr 2099 (echte Daten liegen
 --     nie dort). Die Auswertung läuft mit p_bis im Jahr 2099.
 --
@@ -248,9 +252,10 @@ end $$;
 set local role anon;
 select set_config('request.jwt.claims', '{"role": "anon"}', true);
 
-insert into public.chat_protokoll (ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten)
-values ('ok', null, 4321, 123, true),
-       ('fehler', 'zeitlimit', 0, 0, false);
+insert into public.chat_protokoll (ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten,
+                                   gespraech_id, antwortzeit_ms)
+values ('ok', null, 4321, 123, true, '00000000-0000-4000-8000-0000000007a1', 1234),
+       ('fehler', 'zeitlimit', 0, 0, false, '00000000-0000-4000-8000-0000000007a1', 15000);
 
 do $$
 declare
@@ -258,16 +263,24 @@ declare
 begin
   for f in
     select * from (values
-      ('ok mit Fehlerart',           $q$insert into public.chat_protokoll (ergebnis, fehlerart) values ('ok', 'api')$q$, '23514'),
-      ('fehler ohne Fehlerart',      $q$insert into public.chat_protokoll (ergebnis, fehlerart) values ('fehler', null)$q$, '23514'),
-      ('unbekannte Fehlerart',       $q$insert into public.chat_protokoll (ergebnis, fehlerart) values ('fehler', 'hacker')$q$, '23514'),
-      ('Eingabe negativ',            $q$insert into public.chat_protokoll (ergebnis, eingabe_tokens) values ('ok', -1)$q$, '23514'),
-      ('Eingabe über 100000',        $q$insert into public.chat_protokoll (ergebnis, eingabe_tokens) values ('ok', 100001)$q$, '23514'),
-      ('Ausgabe über 4096',          $q$insert into public.chat_protokoll (ergebnis, ausgabe_tokens) values ('ok', 4097)$q$, '23514'),
+      ('ok mit Fehlerart',           $q$insert into public.chat_protokoll (ergebnis, fehlerart, gespraech_id, antwortzeit_ms) values ('ok', 'api', '00000000-0000-4000-8000-0000000007a1', 100)$q$, '23514'),
+      ('fehler ohne Fehlerart',      $q$insert into public.chat_protokoll (ergebnis, fehlerart, gespraech_id, antwortzeit_ms) values ('fehler', null, '00000000-0000-4000-8000-0000000007a1', 100)$q$, '23514'),
+      ('unbekannte Fehlerart',       $q$insert into public.chat_protokoll (ergebnis, fehlerart, gespraech_id, antwortzeit_ms) values ('fehler', 'hacker', '00000000-0000-4000-8000-0000000007a1', 100)$q$, '23514'),
+      ('Eingabe negativ',            $q$insert into public.chat_protokoll (ergebnis, eingabe_tokens, gespraech_id, antwortzeit_ms) values ('ok', -1, '00000000-0000-4000-8000-0000000007a1', 100)$q$, '23514'),
+      ('Eingabe über 100000',        $q$insert into public.chat_protokoll (ergebnis, eingabe_tokens, gespraech_id, antwortzeit_ms) values ('ok', 100001, '00000000-0000-4000-8000-0000000007a1', 100)$q$, '23514'),
+      ('Ausgabe über 4096',          $q$insert into public.chat_protokoll (ergebnis, ausgabe_tokens, gespraech_id, antwortzeit_ms) values ('ok', 4097, '00000000-0000-4000-8000-0000000007a1', 100)$q$, '23514'),
+      ('Gesprächs-ID nicht V4',      $q$insert into public.chat_protokoll (ergebnis, gespraech_id, antwortzeit_ms) values ('ok', '00000000-0000-1000-8000-0000000007a1', 100)$q$, '23514'),
+      ('Antwortzeit negativ',        $q$insert into public.chat_protokoll (ergebnis, gespraech_id, antwortzeit_ms) values ('ok', '00000000-0000-4000-8000-0000000007a1', -1)$q$, '23514'),
+      ('Antwortzeit über 60000',     $q$insert into public.chat_protokoll (ergebnis, gespraech_id, antwortzeit_ms) values ('ok', '00000000-0000-4000-8000-0000000007a1', 60001)$q$, '23514'),
+      ('Gesprächs-ID fehlt (RLS)',   $q$insert into public.chat_protokoll (ergebnis, antwortzeit_ms) values ('ok', 100)$q$, '42501'),
+      ('Antwortzeit fehlt (RLS)',    $q$insert into public.chat_protokoll (ergebnis, gespraech_id) values ('ok', '00000000-0000-4000-8000-0000000007a1')$q$, '42501'),
       ('unbekanntes Ergebnis (RLS)', $q$insert into public.chat_protokoll (ergebnis) values ('super')$q$, '42501'),
       ('Ergebnis leer (RLS)',        $q$insert into public.chat_protokoll (ergebnis) values (null)$q$, '42501'),
       ('erfasst_am setzen',          $q$insert into public.chat_protokoll (ergebnis, erfasst_am) values ('ok', now())$q$, '42501'),
-      ('id setzen',                  $q$insert into public.chat_protokoll (id, ergebnis) values (1, 'ok')$q$, '42501'),
+      -- id: Je nach PostgreSQL-Version greift zuerst das fehlende Recht (42501)
+      -- oder die Identity-Spalte "generated always" (428C9). Beides heißt:
+      -- abgelehnt. Dass anon kein Recht auf id hat, prüft chat.sql selbst.
+      ('id setzen',                  $q$insert into public.chat_protokoll (id, ergebnis) values (1, 'ok')$q$, '42501|428C9'),
       ('Anlegen mit returning',      $q$insert into public.chat_protokoll (ergebnis) values ('ok') returning id$q$, '42501'),
       ('Lesen',                      $q$select count(*) from public.chat_protokoll$q$, '42501'),
       ('Ändern',                     $q$update public.chat_protokoll set eingabe_tokens = 0$q$, '42501'),
@@ -280,7 +293,7 @@ begin
       raise exception 'TEST FEHLGESCHLAGEN: anon: "%" war erlaubt.', f.name;
     exception when others then
       if sqlerrm like 'TEST FEHLGESCHLAGEN%' then raise; end if;
-      if sqlstate <> f.erwartet then
+      if sqlstate <> all (string_to_array(f.erwartet, '|')) then
         raise exception 'TEST FEHLGESCHLAGEN: anon: "%" – erwartet %, erhalten % (%).', f.name, f.erwartet, sqlstate, sqlerrm;
       end if;
       raise notice 'OK: anon: % abgelehnt (%)', f.name, sqlstate;
@@ -295,10 +308,12 @@ begin
   if (select count(*) from public.chat_protokoll where erfasst_am = now()) <> 2
      or not exists (select 1 from public.chat_protokoll
                      where erfasst_am = now() and ergebnis = 'ok' and fehlerart is null
-                       and eingabe_tokens = 4321 and ausgabe_tokens = 123 and formular_angeboten)
+                       and eingabe_tokens = 4321 and ausgabe_tokens = 123 and formular_angeboten
+                       and gespraech_id = '00000000-0000-4000-8000-0000000007a1' and antwortzeit_ms = 1234)
      or not exists (select 1 from public.chat_protokoll
                      where erfasst_am = now() and ergebnis = 'fehler' and fehlerart = 'zeitlimit'
-                       and eingabe_tokens = 0 and ausgabe_tokens = 0 and not formular_angeboten) then
+                       and eingabe_tokens = 0 and ausgabe_tokens = 0 and not formular_angeboten
+                       and gespraech_id = '00000000-0000-4000-8000-0000000007a1' and antwortzeit_ms = 15000) then
     raise exception 'TEST FEHLGESCHLAGEN: Protokollzeilen fehlen, eine ungültige wurde gespeichert oder erfasst_am stammt nicht vom Server.';
   end if;
   raise notice 'OK: anon legt gültige Protokollzeilen an; ungültige werden abgelehnt.';
@@ -459,18 +474,23 @@ declare
 begin
   for r in
     select * from (values
-      (timestamptz '2099-12-10 10:00+00', 'ok',     null::text,     2400, 120,  false),
-      (timestamptz '2099-12-10 10:04+00', 'ok',     null,           2500, 150,  true),
-      (timestamptz '2099-12-10 10:10+00', 'fehler', 'anfragelimit', 0,    0,    false),
-      (timestamptz '2099-12-10 10:18+00', 'ok',     null,           2600, 90,   true),
-      (timestamptz '2099-12-10 10:30+00', 'fehler', 'sortiment',    0,    0,    false),
-      -- Grenzzeilen, nicht im Fenster:
-      (timestamptz '2099-11-10 10:30+00', 'ok',     null,           9000, 1000, true),
-      (timestamptz '2099-12-10 10:30:00.000001+00', 'fehler', 'api', 9000, 1000, true)
-    ) as v (zeit, ergebnis, fehlerart, ein, aus, formular)
+      -- Gespräch …7a2: zwei Fragen; Zeile 3 ist eine alte Zeile ohne Gesprächs-ID
+      -- und Antwortzeit (vor der Erweiterung), sie zählt dort nicht mit;
+      -- Gespräch …7a3: zwei Anfragen. Sollwerte: 2 Gespräche,
+      -- Antwortzeit Mittel (1200 + 1800 + 2100 + 5000) / 4 = 2525 ms, Maximum 5000 ms.
+      (timestamptz '2099-12-10 10:00+00', 'ok',     null::text,     2400, 120,  false, '00000000-0000-4000-8000-0000000007a2'::uuid, 1200),
+      (timestamptz '2099-12-10 10:04+00', 'ok',     null,           2500, 150,  true,  '00000000-0000-4000-8000-0000000007a2', 1800),
+      (timestamptz '2099-12-10 10:10+00', 'fehler', 'anfragelimit', 0,    0,    false, null, null),
+      (timestamptz '2099-12-10 10:18+00', 'ok',     null,           2600, 90,   true,  '00000000-0000-4000-8000-0000000007a3', 2100),
+      (timestamptz '2099-12-10 10:30+00', 'fehler', 'sortiment',    0,    0,    false, '00000000-0000-4000-8000-0000000007a3', 5000),
+      -- Grenzzeilen, nicht im Fenster (eigene Gespräche, Antwortzeit 60000):
+      (timestamptz '2099-11-10 10:30+00', 'ok',     null,           9000, 1000, true,  '00000000-0000-4000-8000-0000000007a8', 60000),
+      (timestamptz '2099-12-10 10:30:00.000001+00', 'fehler', 'api', 9000, 1000, true, '00000000-0000-4000-8000-0000000007a9', 60000)
+    ) as v (zeit, ergebnis, fehlerart, ein, aus, formular, gespraech, zeit_ms)
   loop
-    insert into public.chat_protokoll (ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten)
-    values (r.ergebnis, r.fehlerart, r.ein, r.aus, r.formular)
+    insert into public.chat_protokoll (ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten,
+                                       gespraech_id, antwortzeit_ms)
+    values (r.ergebnis, r.fehlerart, r.ein, r.aus, r.formular, r.gespraech, r.zeit_ms)
     returning id into v_id;
     update public.chat_protokoll set erfasst_am = r.zeit where id = v_id;
   end loop;
@@ -521,7 +541,10 @@ begin
   if k.formular_angeboten <> 2 or k.kontakt_neu <> 1 or k.kontakt_erledigt <> 1 then
     raise exception 'TEST FEHLGESCHLAGEN: Kennzahlen: Formulare/neu/erledigt = %/%/%, erwartet 2/1/1.', k.formular_angeboten, k.kontakt_neu, k.kontakt_erledigt;
   end if;
-  raise notice 'OK: Kennzahlen stimmen mit der Handrechnung aus datenmodell.md überein (inkl. Fenstergrenzen)';
+  if k.gespraeche <> 2 or k.antwortzeit_mittel_ms <> 2525 or k.antwortzeit_max_ms <> 5000 then
+    raise exception 'TEST FEHLGESCHLAGEN: Kennzahlen: Gespräche/Mittel/Maximum = %/%/%, erwartet 2/2525/5000.', k.gespraeche, k.antwortzeit_mittel_ms, k.antwortzeit_max_ms;
+  end if;
+  raise notice 'OK: Kennzahlen stimmen mit der Handrechnung aus datenmodell.md überein (inkl. Fenstergrenzen, Gespräche und Antwortzeit)';
 
   select array_agg(f.fehlerart order by f.nr), array_agg(f.anzahl order by f.nr)
     into v_arten, v_anzahl
@@ -536,8 +559,9 @@ begin
   select * into k from public.chat_kennzahlen('2098-06-01 00:00+00');
   if k.anfragen <> 0 or k.erfolgreich <> 0 or k.fehler <> 0 or k.fehlerquote is not null
      or k.eingabe_tokens <> 0 or k.ausgabe_tokens <> 0 or k.kosten_usd <> 0
-     or k.formular_angeboten <> 0 or k.kontakt_neu <> 0 or k.kontakt_erledigt <> 0 then
-    raise exception 'TEST FEHLGESCHLAGEN: Leeres Fenster liefert keine Nullen bzw. keine leere Quote.';
+     or k.formular_angeboten <> 0 or k.kontakt_neu <> 0 or k.kontakt_erledigt <> 0
+     or k.gespraeche <> 0 or k.antwortzeit_mittel_ms is not null or k.antwortzeit_max_ms is not null then
+    raise exception 'TEST FEHLGESCHLAGEN: Leeres Fenster liefert keine Nullen bzw. keine leeren Werte.';
   end if;
   raise notice 'OK: leeres Fenster (Nullen, Fehlerquote leer)';
 end $$;
@@ -656,7 +680,7 @@ select set_config('request.jwt.claims', '{"role": "anon"}', true);
 
 do $$
 begin
-  insert into public.chat_protokoll (ergebnis) values ('ok');
+  insert into public.chat_protokoll (ergebnis, gespraech_id, antwortzeit_ms) values ('ok', '00000000-0000-4000-8000-0000000007a1', 100);
   raise exception 'TEST FEHLGESCHLAGEN: Protokollzeile 1001 der Stunde wurde angenommen.';
 exception when raise_exception then
   if sqlerrm not like '%je Stunde%' then raise; end if;

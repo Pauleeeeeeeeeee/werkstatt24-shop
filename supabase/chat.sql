@@ -33,8 +33,16 @@
 --   * kontaktanfragen: Name, E-Mail (nur @example.com), Anliegen,
 --     Nachricht und Status aus dem Kontaktformular im Chat.
 --   * chat_protokoll: je Anfrage an Claude eine Zeile mit Ergebnis,
---     Fehlerart und Tokens. KEINE Inhalte: keine Fragen, keine Antworten,
---     keine IP-Adresse, keine Kennung.
+--     Fehlerart, Tokens, zufälliger Gesprächs-ID und Antwortzeit.
+--     KEINE Inhalte: keine Fragen, keine Antworten, keine IP-Adresse,
+--     keine Benutzerkennung.
+--
+-- Erweiterung 14.12.2026 (datenmodell.md, "chat_protokoll"): Spalten
+--   gespraech_id und antwortzeit_ms. Vorhandene Zeilen bleiben unverändert
+--   (die neuen Felder sind dort leer). Neue Zeilen von anon brauchen beide
+--   Werte (RLS). chat_kennzahlen wird dafür einmal entfernt und neu
+--   angelegt, weil sich ihre Rückgabe ändert. Daten gehen dabei nicht
+--   verloren.
 --
 -- Wie weit man den Daten trauen kann:
 --   Beide Tabellen nehmen neue Zeilen vom öffentlichen Schlüssel (anon)
@@ -95,6 +103,12 @@ create table if not exists public.chat_protokoll (
   formular_angeboten boolean     not null default false
 );
 
+-- Erweiterung 14.12.2026: Gesprächs-ID und Antwortzeit. "if not exists":
+-- Bei einem erneuten Lauf passiert nichts. Ohne Standardwert, damit die
+-- vorhandenen Zeilen nicht verändert werden (sie bleiben leer).
+alter table public.chat_protokoll add column if not exists gespraech_id   uuid;
+alter table public.chat_protokoll add column if not exists antwortzeit_ms integer;
+
 -- Gab es die Tabellen schon, müssen sie genau so aussehen. Sonst Abbruch,
 -- damit eine abweichende Struktur nicht unbemerkt bleibt.
 -- Form je Spalte: name:typ:not null (t/f):identity (a oder leer):standardwert
@@ -122,7 +136,9 @@ begin
        || '|fehlerart:text:f::'
        || '|eingabe_tokens:integer:t::0'
        || '|ausgabe_tokens:integer:t::0'
-       || '|formular_angeboten:boolean:t::false')
+       || '|formular_angeboten:boolean:t::false'
+       || '|gespraech_id:uuid:f::'
+       || '|antwortzeit_ms:integer:f::')
     ) as v (t, s)
   loop
     select string_agg(a.attname || ':' || format_type(a.atttypid, a.atttypmod) || ':'
@@ -197,6 +213,18 @@ alter table public.chat_protokoll add constraint chat_protokoll_fehlerart_passen
 alter table public.chat_protokoll drop constraint if exists chat_protokoll_tokens_bereich;
 alter table public.chat_protokoll add constraint chat_protokoll_tokens_bereich
   check (eingabe_tokens between 0 and 100000 and ausgabe_tokens between 0 and 4096);
+
+-- Gesprächs-ID: nur zufällige UUID Version 4 (wie crypto.randomUUID()).
+-- Leer nur bei Zeilen vor der Erweiterung (neue Zeilen erzwingt RLS).
+alter table public.chat_protokoll drop constraint if exists chat_protokoll_gespraech_id_v4;
+alter table public.chat_protokoll add constraint chat_protokoll_gespraech_id_v4
+  check (gespraech_id is null
+         or gespraech_id::text ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$');
+
+-- Antwortzeit in ganzen Millisekunden, 0 bis 60 Sekunden.
+alter table public.chat_protokoll drop constraint if exists chat_protokoll_antwortzeit_bereich;
+alter table public.chat_protokoll add constraint chat_protokoll_antwortzeit_bereich
+  check (antwortzeit_ms is null or antwortzeit_ms between 0 and 60000);
 
 create index if not exists kontaktanfragen_erstellt_am_idx on public.kontaktanfragen (erstellt_am);
 create index if not exists chat_protokoll_erfasst_am_idx  on public.chat_protokoll (erfasst_am);
@@ -355,6 +383,10 @@ create or replace trigger chat_protokoll_vor_eintrag
 -- ---------------------------------------------------------------------
 
 -- 5.1 Kennzahlen. Einzige Stelle mit den Preisen (siehe datenmodell.md).
+-- Seit der Erweiterung vom 14.12.2026 mit drei weiteren Spalten. Eine
+-- geänderte Rückgabe erlaubt "create or replace" nicht, deshalb wird die
+-- Funktion vorher entfernt. Die Ausführrechte vergibt Abschnitt 5 unten neu.
+drop function if exists public.chat_kennzahlen(timestamptz);
 create or replace function public.chat_kennzahlen(p_bis timestamptz default now())
 returns table (
   zeitraum_von       timestamptz,
@@ -368,7 +400,10 @@ returns table (
   kosten_usd         numeric,
   formular_angeboten bigint,
   kontakt_neu        bigint,
-  kontakt_erledigt   bigint
+  kontakt_erledigt   bigint,
+  gespraeche            bigint,
+  antwortzeit_mittel_ms integer,
+  antwortzeit_max_ms    integer
 )
 language plpgsql
 stable
@@ -405,7 +440,10 @@ begin
            count(*) filter (where ergebnis = 'fehler') as n_fehler,
            coalesce(sum(eingabe_tokens), 0)::bigint    as s_eingabe,
            coalesce(sum(ausgabe_tokens), 0)::bigint    as s_ausgabe,
-           count(*) filter (where formular_angeboten)  as n_formular
+           count(*) filter (where formular_angeboten)  as n_formular,
+           count(distinct gespraech_id)                as n_gespraeche,
+           round(avg(antwortzeit_ms))::integer         as zeit_mittel,
+           max(antwortzeit_ms)                         as zeit_max
       from p
   )
   select p_bis - interval '30 days',
@@ -419,7 +457,10 @@ begin
          round((z.s_eingabe * c_preis_eingabe + z.s_ausgabe * c_preis_ausgabe) / 1000000.0, 6),
          z.n_formular,
          (select count(*) from k where status = 'neu'),
-         (select count(*) from k where status = 'erledigt')
+         (select count(*) from k where status = 'erledigt'),
+         z.n_gespraeche,
+         z.zeit_mittel,
+         z.zeit_max
     from z;
 end;
 $$;
@@ -474,7 +515,8 @@ grant insert (name, email, anliegen, nachricht) on public.kontaktanfragen to ano
 grant select, update (status) on public.kontaktanfragen to authenticated;
 
 -- Funktion chat (schreibt als anon): nur anlegen.
-grant insert (ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten)
+grant insert (ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten,
+              gespraech_id, antwortzeit_ms)
   on public.chat_protokoll to anon;
 -- Auswertung (RLS: nur Admins).
 grant select on public.chat_protokoll to authenticated;
@@ -517,7 +559,9 @@ create policy kontaktanfragen_aendern_admin on public.kontaktanfragen
 drop policy if exists chat_protokoll_anlegen_besucher on public.chat_protokoll;
 create policy chat_protokoll_anlegen_besucher on public.chat_protokoll
   for insert to anon
-  with check (ergebnis in ('ok', 'fehler'));
+  with check (ergebnis in ('ok', 'fehler')
+              and gespraech_id is not null
+              and antwortzeit_ms is not null);
 
 drop policy if exists chat_protokoll_lesen_admin on public.chat_protokoll;
 create policy chat_protokoll_lesen_admin on public.chat_protokoll
@@ -597,7 +641,8 @@ begin
   if (select array_agg(conname::text collate "C" order by conname::text collate "C") from pg_constraint
        where conrelid = c::regclass and contype in ('p', 'u', 'f', 'c'))
      is distinct from array[
-       'chat_protokoll_ergebnis_gueltig', 'chat_protokoll_fehlerart_passend',
+       'chat_protokoll_antwortzeit_bereich', 'chat_protokoll_ergebnis_gueltig',
+       'chat_protokoll_fehlerart_passend', 'chat_protokoll_gespraech_id_v4',
        'chat_protokoll_pkey', 'chat_protokoll_tokens_bereich'] then
     raise exception 'ABBRUCH: Unerwartete Schlüssel oder Prüfregeln auf chat_protokoll.';
   end if;
@@ -675,6 +720,21 @@ begin
   end loop;
   if has_any_column_privilege('authenticated', c, 'UPDATE') then
     raise exception 'ABBRUCH: authenticated darf chat_protokoll ändern.';
+  end if;
+  -- anon darf genau die sieben vorgesehenen Spalten anlegen (seit 14.12.2026).
+  foreach v_spalte in array array['ergebnis', 'fehlerart', 'eingabe_tokens', 'ausgabe_tokens',
+                                  'formular_angeboten', 'gespraech_id', 'antwortzeit_ms'] loop
+    if not has_column_privilege('anon', c, v_spalte, 'INSERT') then
+      raise exception 'ABBRUCH: anon darf chat_protokoll.% nicht anlegen.', v_spalte;
+    end if;
+  end loop;
+  -- Die anon-Regel verlangt Gesprächs-ID und Antwortzeit.
+  if not exists (select 1 from pg_policies
+                  where schemaname = 'public' and tablename = 'chat_protokoll'
+                    and policyname = 'chat_protokoll_anlegen_besucher'
+                    and with_check like '%gespraech_id IS NOT NULL%'
+                    and with_check like '%antwortzeit_ms IS NOT NULL%') then
+    raise exception 'ABBRUCH: Die anon-Regel auf chat_protokoll verlangt keine Gesprächs-ID oder Antwortzeit.';
   end if;
 
   -- Auswertungsfunktionen: anon nein, authenticated ja (Prüfung innen).

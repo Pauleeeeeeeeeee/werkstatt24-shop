@@ -359,7 +359,7 @@ Eine Zeile je Kontaktanfrage aus dem Chatfenster. Das Formular erscheint nur, we
 **Indizes:** `(erstellt_am)` für Liste, Mengenbremse und Löschung.
 
 ### chat_protokoll (Erweiterung Chat)
-Eine Zeile je Anfrage, die die Funktion `chat` an Claude stellt (und je Fehler beim Laden des Sortiments). **Keine Inhalte:** keine Fragen, keine Antworten, keine Produkttexte, keine IP-Adresse, keine Sitzungs- oder Benutzerkennung, kein Zeitstempel aus dem Browser. Anfragen, die schon an der Eingangsprüfung scheitern (fremde Herkunft, falscher Schlüssel, ungültige oder zu lange Frage), werden nicht protokolliert: Sie kosten nichts, und so lässt sich das Protokoll damit nicht füllen.
+Eine Zeile je Anfrage, die die Funktion `chat` an Claude stellt (und je Fehler beim Laden des Sortiments). **Keine Inhalte:** keine Fragen, keine Antworten, keine Produkttexte, keine IP-Adresse, keine Benutzerkennung, kein Zeitstempel aus dem Browser. Seit der Erweiterung vom 14.12.2026 (siehe unten) gibt es eine zufällige **Gesprächs-ID** und die **Antwortzeit**. Anfragen, die schon an der Eingangsprüfung scheitern (fremde Herkunft, falscher Schlüssel, ungültige oder zu lange Frage), werden nicht protokolliert: Sie kosten nichts, und so lässt sich das Protokoll damit nicht füllen.
 
 | Spalte | Datentyp | Pflicht | Regel | Beispiel |
 |---|---|---|---|---|
@@ -370,6 +370,8 @@ Eine Zeile je Anfrage, die die Funktion `chat` an Claude stellt (und je Fehler b
 | eingabe_tokens | integer | ja | 0 bis 100000 (aus `usage.input_tokens`; 0, wenn Claude nicht geantwortet hat) | 2400 |
 | ausgabe_tokens | integer | ja | 0 bis 4096 (aus `usage.output_tokens`, Denken eingeschlossen; heute begrenzt `max_tokens` auf 1024) | 120 |
 | formular_angeboten | boolean | ja | Standard `false`; `true`, wenn Claude das Werkzeug `kontaktformular_anzeigen` aufgerufen hat | false |
+| gespraech_id | uuid | für neue Zeilen | zufällige Kennung eines Gesprächs (siehe Erweiterung); bei Zeilen vor der Erweiterung leer | 3f2b8c1e-7a4d-4e9b-9c21-5d6e7f809a1b |
+| antwortzeit_ms | integer | für neue Zeilen | 0 bis 60000; ganze Millisekunden, misst nur der Server; bei Zeilen vor der Erweiterung leer | 1840 |
 
 **Bedeutung der Fehlerarten** (aus der Funktion `chat`):
 
@@ -386,7 +388,16 @@ Eine Zeile je Anfrage, die die Funktion `chat` an Claude stellt (und je Fehler b
 
 **Was der Server selbst setzt (Trigger `privat.chat_protokoll_vor_eintrag`):** `erfasst_am = now()`. **Mengenbremse:** etwa 1000 Zeilen pro Stunde insgesamt (ungefähr, ohne Sperren).
 
-**Wie weit man den Daten trauen kann:** Die Funktion schreibt als `anon` mit dem öffentlichen Schlüssel (Entscheidung vom 10.12.2026, kein Secret Key). Deshalb kann auch jemand anderes gültig aussehende, aber erfundene Zeilen anlegen. Prüfregeln und Mengenbremse begrenzen das. Die echten Kosten stehen nur in der Anthropic Console.
+**Erweiterung Gesprächs-ID und Antwortzeit (freigegeben und in Supabase ausgeführt am 14.12.2026, `chat.sql` und `chat-test.sql` bestanden):**
+- **Anlass:** Die Checkliste verlangt im Protokoll je Antwort Gesprächs-ID, Tokens, Kosten, Status und Antwortzeit. Tokens, Status (`ergebnis`, `fehlerart`) und Kosten (berechnet in `chat_kennzahlen`) gibt es schon. Es fehlen Gesprächs-ID und Antwortzeit.
+- **Gesprächs-ID:** Das Chatfenster erzeugt sie beim Klick auf „Verstanden, Chat starten“ mit `crypto.randomUUID()` (Version 4). Sie liegt nur im Arbeitsspeicher der Seite, **nicht** im LocalStorage oder SessionStorage. Nach dem Neuladen oder einem Seitenwechsel beginnt ein neues Gespräch mit neuer ID. Sie wird bei jeder Frage im Anfragekörper mitgeschickt (`gespraech_id`). Sie hängt nicht an Konto, Statistik-Sitzung oder IP-Adresse. Die Datenbank kann damit nur Anfragen desselben Gesprächs zusammenzählen.
+- **Prüfung in der Funktion:** Fehlt die Gesprächs-ID oder ist sie keine UUID Version 4, lehnt die Funktion die Anfrage an der Eingangsprüfung ab (400). Dann wird wie bisher nichts protokolliert und Claude nicht gefragt.
+- **Antwortzeit:** Die Funktion misst die Zeit ab dem Ende der Eingangsprüfung bis die Antwort (oder der Fehler) feststeht, also Sortiment laden plus Anfrage an Claude. Ganze Millisekunden, begrenzt auf 0 bis 60000. Der Browser liefert keine Zeit.
+- **Pflicht für neue Zeilen:** Die vorhandenen Zeilen behalten leere Werte (keine nachträglichen Änderungen). Für neue Zeilen verlangt die RLS-Regel für `anon` beide Werte (`gespraech_id is not null and antwortzeit_ms is not null`), ohne Funktionsaufruf.
+- **Weiterhin keine Texte:** Fragen und Antworten werden bewusst nicht gespeichert. Deshalb entfällt das Ersetzen von E-Mail-Adressen und Telefonnummern im Protokoll. Das ist eine begründete Abweichung von der Checkliste (datensparsamer).
+- **Löschung:** unverändert nach 30 Tagen durch `chat-aufraeumen`.
+
+**Wie weit man den Daten trauen kann:** Die Funktion schreibt als `anon` mit dem öffentlichen Schlüssel (Entscheidung vom 10.12.2026, kein Secret Key). Auch Gesprächs-ID und Antwortzeit lassen sich deshalb von außen erfinden. Deshalb kann auch jemand anderes gültig aussehende, aber erfundene Zeilen anlegen. Prüfregeln und Mengenbremse begrenzen das. Die echten Kosten stehen nur in der Anthropic Console.
 
 **Keine Änderung:** Gespeicherte Zeilen kann über die API niemand ändern oder löschen. Gelöscht wird nur automatisch nach 30 Tagen.
 
@@ -620,7 +631,7 @@ Stand 10.12.2026. Die SQL-Dateien folgen nach eigener Freigabe: `supabase/chat.s
 
 | Rolle | kontaktanfragen | chat_protokoll |
 |---|---|---|
-| anon | anlegen: name, email, anliegen, nachricht | anlegen: ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten |
+| anon | anlegen: name, email, anliegen, nachricht | anlegen: ergebnis, fehlerart, eingabe_tokens, ausgabe_tokens, formular_angeboten, gespraech_id, antwortzeit_ms (die letzten zwei ab der Erweiterung vom 14.12.2026) |
 | authenticated (Kunde und Admin) | lesen; ändern: nur status | lesen |
 | service_role | keine | keine |
 
@@ -633,7 +644,7 @@ Niemand darf `id`, `status` (beim Anlegen), `erstellt_am`, `erledigt_am` oder `e
 | kontaktanfragen_anlegen_besucher | anon | insert | `with check (anliegen in (<die 4 Werte>))`: ruft keine Funktion auf (Regel für anon), kein `with check (true)` |
 | kontaktanfragen_lesen_admin | authenticated | select | `using ((select privat.ist_admin()))` |
 | kontaktanfragen_aendern_admin | authenticated | update | `using` und `with check` `((select privat.ist_admin()))` |
-| chat_protokoll_anlegen_besucher | anon | insert | `with check (ergebnis in ('ok', 'fehler'))`: keine Funktion, kein `true` |
+| chat_protokoll_anlegen_besucher | anon | insert | `with check (ergebnis in ('ok', 'fehler'))`, ab der Erweiterung zusätzlich `and gespraech_id is not null and antwortzeit_ms is not null`: keine Funktion, kein `true` |
 | chat_protokoll_lesen_admin | authenticated | select | `using ((select privat.ist_admin()))` |
 
 **Funktionen**
@@ -661,9 +672,13 @@ Für alle Funktionen gilt erst `revoke execute … from public, anon, authentica
 | Ausgabe-Tokens | Summe `ausgabe_tokens` |
 | Geschätzte Kosten | (Summe Eingabe × 0,10 + Summe Ausgabe × 0,50) ÷ 1.000.000, in US-Dollar, auf 6 Nachkommastellen gerundet |
 | Formular angeboten | Anzahl mit `formular_angeboten = true` |
+| Gespräche (neu ab Erweiterung) | Anzahl verschiedener `gespraech_id` (leere nicht gezählt) |
+| Mittlere Antwortzeit (neu ab Erweiterung) | Durchschnitt `antwortzeit_ms` der Zeilen mit Wert, auf ganze ms gerundet (`null`, wenn keine) |
+| Längste Antwortzeit (neu ab Erweiterung) | Maximum `antwortzeit_ms` (`null`, wenn keine) |
 | Kontaktanfragen neu | Anzahl in `kontaktanfragen` mit `status = 'neu'` |
 | Kontaktanfragen erledigt | Anzahl in `kontaktanfragen` mit `status = 'erledigt'` |
 
+- **Erweiterung:** Weil `chat_kennzahlen` neue Spalten zurückgibt, muss `chat.sql` die Funktion einmal mit `drop function if exists public.chat_kennzahlen(timestamptz)` entfernen und neu anlegen (PostgreSQL erlaubt mit `create or replace` keine geänderte Rückgabe). Danach werden die Ausführrechte neu vergeben. Daten gehen dabei nicht verloren.
 - Die Kosten sind eine **Schätzung**: Sie gehen von den Preisen in `chat_kennzahlen` aus und zählen nur protokollierte Zeilen. Prompt-Caching nutzt die Funktion nicht. Maßgeblich ist die Abrechnung in der Anthropic Console.
 - Die Admin-Seite zeigt nur, was die Funktionen liefern, und rechnet nichts nach. Die Liste der Kontaktanfragen liest sie direkt aus `kontaktanfragen` (neueste zuerst).
 
