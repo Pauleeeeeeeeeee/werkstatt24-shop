@@ -38,6 +38,7 @@ from pathlib import Path, PurePosixPath
 POSITIVLISTE = [
     "index.html",
     "warenkorb.html",
+    "produkt.html",  # Vorlagenseite für Produkte aus dem CMS (produkt.html?slug=…)
     "bildnachweis.html",
     "datenschutz.html",
     "impressum.html",
@@ -51,6 +52,7 @@ POSITIVLISTE = [
     "js/chat.js",  # KI-Chat-Assistent, nur Shopseiten
     "js/produktdaten.js",
     "js/seitentexte.js",  # Start- und Service-Texte aus Supabase (CMS), nur index.html
+    "js/produkt-vorlage.js",  # liest den slug auf produkt.html (CMS)
     "js/supabase-config.js",
     "js/vendor/supabase-js-2.120.0.js",
     "js/vendor/supabase-js-LIZENZ.txt",
@@ -84,7 +86,7 @@ AUSGESCHLOSSEN = [
 
 # Shopseiten: laden statistik.js, lokal zusätzlich zwei Skriptzeilen mit data-nur-lokal
 def ist_shopseite(d):
-    return d in ("index.html", "warenkorb.html") or d.startswith("produkte/")
+    return d in ("index.html", "warenkorb.html", "produkt.html") or d.startswith("produkte/")
 
 
 NUR_LOKAL_SKRIPTE = ("konto-basis.js", "statistik-konto.js")
@@ -219,6 +221,8 @@ def pruefe_paket(ziel, erwartet=None, voll=False):
             fehler(f"{d}: chat.js gehört genau einmal auf Startseite, Produktseiten und Warenkorb, sonst nirgends")
         if skripte.count(praefix + "js/seitentexte.js") != (1 if d == "index.html" else 0):
             fehler(f"{d}: seitentexte.js gehört genau einmal auf index.html, sonst nirgends")
+        if skripte.count(praefix + "js/produkt-vorlage.js") != (1 if d == "produkt.html" else 0):
+            fehler(f"{d}: produkt-vorlage.js gehört genau einmal auf produkt.html, sonst nirgends")
         if not voll and ("data-nur-lokal" in text or any(n in text for n in NUR_LOKAL_SKRIPTE)):
             fehler(f"{d}: Verweis auf nur lokale Skripte übrig (data-nur-lokal, konto-basis.js, statistik-konto.js)")
         csp = [m.get("content") for m in leser.meta if m.get("http-equiv") == "Content-Security-Policy"]

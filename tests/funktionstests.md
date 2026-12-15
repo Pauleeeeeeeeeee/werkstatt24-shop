@@ -1120,6 +1120,35 @@ Durch mich [MANUELL]:
 
 Hinweise: Ein erster Versuch lief über die Online-Fassung (alter Stand ohne Etappe 3 und 4): Der Link „Im Shop ansehen“ führte dort zu `produkte/test-produkt-w24.html` (404). Lokal war der Server zunächst nicht gestartet. Danach alle Schritte lokal. Dass das veröffentlichte Produkt nicht auf der Startseite erscheint, ist erwartet (Etappe 5). „Test-Produkt W24“ ist am Ende wieder Entwurf.
 
+### 24.5 Etappe 5: Vorlagenseite und Karten, lokal durch Claude
+**Aufbau:** echte Datenbank nur lesend (ohne Anmeldung) sowie nachgebaute Antworten für ein veröffentlichtes neues Produkt. Keine Änderung in der Datenbank.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| C49 | Startseite mit echter Datenbank (Abfrage jetzt mit Bild aus `bilder`) | bestanden: drei Karten mit Preisen, kein Fehlerhinweis, der Entwurf „Test-Produkt W24“ erscheint nicht |
+| C50 | `produkt.html?slug=test-produkt-w24` (Entwurf, echte Datenbank) | bestanden: „Dieses Produkt ist zurzeit nicht erhältlich.“, kein Bild, keine Angaben |
+| C51 | `produkt.html?slug=akkuschrauber-w24-compact-18v` | bestanden: Weiterleitung auf `produkte/akkuschrauber-w24-compact-18v.html`, Preis 79,90 € |
+| C52 | Ungültiger oder fehlender slug (`?slug=Ungültig<b>`) | bestanden: Hinweis „nicht erhältlich“, kein `data-produkt`, keine Datenbankanfrage |
+| C53 | Veröffentlichtes neues Produkt auf `produkt.html` (simuliert) | bestanden: Titel, Brotkrumen und h1 mit Namen; Bild mit `src`, `alt`, 1448×1086, `fetchpriority="high"`, ohne Lazy Loading; KI-Hinweis; Listen in Reihenfolge, `<b>` nur als Text; Überschrift „Dafür eignet es sich“; Bestand „Nur noch 3 Stück“ |
+| C54 | „In den Warenkorb“ auf `produkt.html` | bestanden: Bestätigung, Warenkorb (1), Eintrag mit Name und Preis aus der Datenbank (Testeintrag danach entfernt) |
+| C55 | Ungültiges oder fehlendes Bild | bestanden: Produkt gilt als fehlerhaft, Hinweis „Die Angaben zu einzelnen Produkten sind gerade fehlerhaft …“, Knopf gesperrt |
+| C56 | Produkt zurückgezogen (nicht mehr geliefert) | bestanden: Hinweis „nicht erhältlich“, Bild und Angaben ausgeblendet |
+| C57 | Startseite mit zwei neuen Produkten (simuliert) | bestanden: Karten nach den drei festen in Anlagereihenfolge, „Zum Produkt“ → `produkt.html?slug=…`, Bild lazy mit Breite und Höhe, KI-Hinweis nur bei `ki_generiert`, Bestand 0 = Knopf gesperrt |
+| C58 | Neu laden nach Zurückziehen / ohne Produkte | bestanden: Karte entfernt; ohne Produkte „Zurzeit sind keine Produkte verfügbar.“ |
+| C59 | 320 px Breite mit langen Namen | bestanden: kein seitliches Scrollen |
+| C60 | Bauskript, beide Modi | bestanden: 27 bzw. 42 Dateien; `produkt.html` gilt als Shopseite, `produkt-vorlage.js` genau einmal auf `produkt.html` |
+
+Durch mich [MANUELL]:
+
+| Nr. | Test | Erwartung | Ergebnis |
+|---|---|---|---|
+| C61 | „Test-Produkt W24“ im Admin-Bereich veröffentlichen, Startseite neu laden | vierte Karte mit Bild, KI-Hinweis, Preis und Bestand | bestanden (15.12.2026, laut Rückmeldung) |
+| C62 | „Zum Produkt“ | `produkt.html?slug=test-produkt-w24` mit Bild, Texten, Listen und technischen Daten | bestanden (15.12.2026, laut Rückmeldung) |
+| C63 | In den Warenkorb legen, Warenkorbseite öffnen | Produkt mit Name und Preis im Warenkorb | bestanden (15.12.2026, laut Rückmeldung) |
+| C64 | Im Admin-Bereich zurückziehen, Startseite und Warenkorbseite neu laden | Karte weg; Warenkorb entfernt das Produkt mit Hinweis | bestanden (15.12.2026, laut Rückmeldung) |
+| C65 | Adresse `produkt.html?slug=akkuschrauber-w24-compact-18v` | Weiterleitung zur festen Seite | bestanden (15.12.2026, laut Rückmeldung) |
+| C66 | Startseite schmal (Handy oder Entwicklertools 320 px) | kein seitliches Scrollen | bestanden (15.12.2026, laut Rückmeldung) |
+
 ## Prüfungen im Dashboard (14.12.2026)
 
 Durch den Projektverantwortlichen, laut Rückmeldung „passt alles“ (Werte wurden Claude nicht genannt):

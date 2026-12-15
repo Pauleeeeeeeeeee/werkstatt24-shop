@@ -1,6 +1,9 @@
 /* ===== Produktdaten aus Supabase =====
    Supabase ist die führende Quelle für Name, Preis, Texte, technische Daten, Bestand und Aktiv-Status.
-   Das HTML enthält nur das Gerüst, das Bild mit Alternativtext und feste Überschriften.
+   Das HTML enthält nur das Gerüst, feste Überschriften und (bei den drei Startprodukten) das Bild.
+   CMS: Bild und Alternativtext der übrigen Produkte kommen aus der Tabelle bilder. Auf der Startseite
+   entstehen Karten für Produkte ohne feste Karte aus <template id="karte-vorlage">, auf produkt.html
+   wird das Bild gesetzt.
    Die Website liest nur (Rolle anon mit dem Publishable Key). Ausgabe nur mit textContent.
 
    Für app.js (Warenkorb) stellt diese Datei bereit:
@@ -17,7 +20,8 @@
   var ARTEN = ["lieferumfang", "einsatz", "hinweis"];
   var SPALTEN = "slug, name, kurzbeschreibung, beschreibung, lieferumfang_anmerkung, preis_cent, " +
                 "lagerbestand, ist_aktiv, produkt_infos(art, position, inhalt), " +
-                "produkt_daten(position, bezeichnung, wert)";
+                "produkt_daten(position, bezeichnung, wert), bilder(datei, alt_text, breite, hoehe, ki_generiert)";
+  var BILD_MUSTER = /^[a-z0-9]+(-[a-z0-9]+)*\.webp$/;
 
   var euroFormat = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
   function formatEuro(cent) { return euroFormat.format(cent / 100); }
@@ -55,6 +59,15 @@
 
   function nachPosition(a, b) { return a.position - b.position; }
 
+  // Bild aus dem Katalog (bilder). Ein veröffentlichtes Produkt hat immer eines (Prüfung in cms.sql).
+  function pruefeBild(b) {
+    if (!b || typeof b.datei !== "string" || !BILD_MUSTER.test(b.datei)) { return null; }
+    if (!istText(b.alt_text) || typeof b.ki_generiert !== "boolean") { return null; }
+    if (!istGanzzahl(b.breite) || !istGanzzahl(b.hoehe) || b.breite < 1 || b.hoehe < 1 ||
+        b.breite > 4000 || b.hoehe > 4000) { return null; }
+    return { datei: b.datei, alt: b.alt_text, breite: b.breite, hoehe: b.hoehe, ki: b.ki_generiert };
+  }
+
   // Gibt das geprüfte Produkt zurück oder null, wenn etwas fehlt oder nicht passt
   function pruefeProdukt(z) {
     if (!z || typeof z.slug !== "string" || !/^[a-z0-9-]+$/.test(z.slug)) { return null; }
@@ -64,6 +77,8 @@
     if (!istGanzzahl(z.lagerbestand) || z.lagerbestand < 0) { return null; }
     if (z.ist_aktiv !== true) { return null; }
     if (!Array.isArray(z.produkt_infos) || !Array.isArray(z.produkt_daten)) { return null; }
+    var bild = pruefeBild(z.bilder);
+    if (!bild) { return null; }
 
     var infos = { lieferumfang: [], einsatz: [], hinweis: [] };
     for (var i = 0; i < z.produkt_infos.length; i++) {
@@ -90,7 +105,8 @@
       preisCent: z.preis_cent,
       bestand: z.lagerbestand,
       infos: infos,
-      daten: daten
+      daten: daten,
+      bild: bild
     };
   }
 
@@ -126,7 +142,8 @@
 
       // ist_aktiv wird zusätzlich gefiltert: RLS zeigt Besuchern nur aktive Produkte,
       // ein später angemeldeter Admin sähe aber auch inaktive.
-      var abfrage = c.from("produkte").select(SPALTEN).eq("ist_aktiv", true);
+      // Reihenfolge nach Anlagedatum (id): neue Produkte stehen hinten
+      var abfrage = c.from("produkte").select(SPALTEN).eq("ist_aktiv", true).order("id");
       if (slugs) { abfrage = abfrage.in("slug", slugs); }
 
       abfrage.abortSignal(abbruch.signal).then(function (antwort) {
@@ -211,6 +228,29 @@
     if (block) { block.hidden = daten.length === 0; }
   }
 
+  // Bild aus dem Katalog in einen Rahmen [data-feld='bild'] setzen (Vorlagenseite und neue Karten).
+  // sofort = Hauptbild einer Produktseite (kein Lazy Loading), sonst lazy.
+  function setzeBild(box, p, sofort) {
+    var rahmen = feld(box, "bild");
+    if (!rahmen) { return; }
+    var img = rahmen.querySelector("img");
+    if (!img) {
+      img = document.createElement("img");
+      if (sofort) { img.setAttribute("fetchpriority", "high"); }
+      else { img.loading = "lazy"; img.decoding = "async"; }
+      rahmen.appendChild(img);
+    }
+    img.alt = p.bild.alt;
+    img.width = p.bild.breite;
+    img.height = p.bild.hoehe;
+    var pfad = "bilder/" + p.bild.datei;   // Startseite und produkt.html liegen im Hauptordner
+    if (img.getAttribute("src") !== pfad) { img.setAttribute("src", pfad); }
+    var ki = feld(box, "ki-hinweis");
+    if (ki) { ki.hidden = !p.bild.ki; }
+    var figur = feld(box, "bild-figur");
+    if (figur) { figur.hidden = false; }
+  }
+
   var statusFeld = document.getElementById("daten-status");
   var fehlerFeld = document.getElementById("daten-fehler");
 
@@ -244,9 +284,48 @@
   var FEHLER_TEIL = "Die Angaben zu einzelnen Produkten sind gerade fehlerhaft und werden nicht angezeigt. " +
                     "Diese Produkte kannst du zurzeit nicht in den Warenkorb legen.";
 
+  // Startseite, CMS: Karten für veröffentlichte Produkte ohne feste Karte (aus <template id="karte-vorlage">).
+  // Vorhandene neue Karten werden wiederverwendet, nicht mehr gelieferte entfernt.
+  var vorlage = document.getElementById("karte-vorlage");
+  var kartenListe = document.querySelector(".karten");
+  var neueKarten = new Map();   // slug -> Karte
+
+  function zeigeNeueKarten(feste, ergebnis) {
+    if (!vorlage || !kartenListe || !vorlage.content) { return 0; }
+    var festeSlugs = feste.map(function (k) { return k.getAttribute("data-produkt"); });
+    var gesehen = [];
+    ergebnis.produkte.forEach(function (p, slug) {
+      if (festeSlugs.indexOf(slug) >= 0) { return; }
+      gesehen.push(slug);
+      var karte = neueKarten.get(slug);
+      if (!karte) {
+        karte = vorlage.content.querySelector(".karte").cloneNode(true);
+        karte.setAttribute("data-produkt", slug);
+        karte.setAttribute("data-neu", "");
+        var link = karte.querySelector("[data-feld='link']");
+        if (link) { link.setAttribute("href", "produkt.html?slug=" + encodeURIComponent(slug)); }
+        var knopf = karte.querySelector("[data-produkt-id]");
+        if (knopf) { knopf.setAttribute("data-produkt-id", slug); }
+        neueKarten.set(slug, karte);
+      }
+      kartenListe.appendChild(karte);   // auch bei vorhandener Karte: Reihenfolge wie geliefert
+      setzeBild(karte, p, false);
+      setzeText(karte, "name", p.name);
+      setzeText(karte, "kurzbeschreibung", p.kurzbeschreibung);
+      setzeText(karte, "preis", formatEuro(p.preisCent));
+      setzeBestand(karte, p);
+      setzeKnopf(karte, p);
+      karte.hidden = false;
+    });
+    neueKarten.forEach(function (karte, slug) {
+      if (gesehen.indexOf(slug) < 0) { karte.remove(); neueKarten.delete(slug); }
+    });
+    return gesehen.length;
+  }
+
   // Startseite: Karten mit data-produkt="<slug>"
   function zeigeKarten(karten, ergebnis) {
-    var sichtbar = 0;
+    var sichtbar = zeigeNeueKarten(karten, ergebnis);
     karten.forEach(function (karte) {
       var slug = karte.getAttribute("data-produkt");
       var p = ergebnis.produkte.get(slug);
@@ -287,6 +366,8 @@
       if (nicht && ergebnis.ungueltig.indexOf(slug) < 0) { nicht.hidden = false; }
       setzeKnopf(seite, null);
       for (i = 0; i < verfuegbar.length; i++) { verfuegbar[i].hidden = true; }
+      var figur = feld(seite, "bild-figur");   // nur produkt.html: kein Bild ohne Produkt
+      if (figur) { figur.hidden = true; }
       return;
     }
 
@@ -295,6 +376,7 @@
     for (i = 0; i < verfuegbar.length; i++) { verfuegbar[i].hidden = false; }
 
     setzeText(seite, "name", p.name);
+    setzeBild(seite, p, true);   // nur auf produkt.html vorhanden (feste Seiten haben das Bild im HTML)
     setzeText(seite, "preis", formatEuro(p.preisCent));
     setzeText(seite, "kurzbeschreibung", p.kurzbeschreibung);
     setzeText(seite, "beschreibung", p.beschreibung);
@@ -318,7 +400,8 @@
 
   // ---- Start ----
 
-  var karten = Array.prototype.slice.call(document.querySelectorAll(".karte[data-produkt]"));
+  // Feste Karten aus dem HTML (neue Karten aus der Vorlage tragen data-neu und zählen nicht dazu)
+  var karten = Array.prototype.slice.call(document.querySelectorAll(".karte[data-produkt]:not([data-neu])"));
   var detail = document.querySelector(".produkt-seite[data-produkt]");
   var seite = null;
   var ladeNr = 0;

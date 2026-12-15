@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src https://maqneymolmynclbamlbn.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Produkt – WERKSTATT24</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="js/vendor/supabase-js-2.120.0.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/einwilligung.js" defer></script>
+<script src="js/produkt-vorlage.js" defer></script>
+<script src="js/produktdaten.js" defer></script>
+<script src="js/statistik.js" defer></script>
+<script src="js/konto-basis.js" defer data-nur-lokal></script>
+<script src="js/statistik-konto.js" defer data-nur-lokal></script>
+<script src="js/chat.js" defer></script>
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<a class="skip" href="#hauptinhalt">Zum Inhalt springen</a>
+
+<div class="demo-streifen" role="note">Demo-Shop: keine echten Bestellungen<span class="demo-zusatz">WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt. Bitte gib keine echten persönlichen Daten ein.</span></div>
+
+<header class="kopf">
+  <div class="inhalt">
+    <a class="logo" href="index.html">WERKSTATT24</a>
+    <button type="button" class="menue-knopf" aria-expanded="false" aria-controls="hauptnavigation">Menü</button>
+    <nav class="nav" id="hauptnavigation" aria-label="Hauptnavigation">
+      <ul>
+        <li><a href="index.html#start">Start</a></li>
+        <li><a href="index.html#produkte">Produkte</a></li>
+        <li><a href="index.html#service">Service</a></li>
+        <li><a href="index.html#kontakt">Kontakt</a></li>
+      </ul>
+    </nav>
+    <a class="konto-link" href="konto.html">Konto</a>
+    <a class="warenkorb" href="warenkorb.html">Warenkorb (0)</a>
+  </div>
+</header>
+
+<main id="hauptinhalt">
+  <!-- Vorlage für alle Produkte ohne eigene Seite: produkt.html?slug=<slug>.
+       js/produkt-vorlage.js setzt data-produkt, js/produktdaten.js füllt Texte und Bild aus Supabase. -->
+  <div class="produkt-seite">
+    <div class="inhalt">
+
+      <nav class="brotkrumen" aria-label="Brotkrumen">
+        <ol>
+          <li><a href="index.html">Startseite</a></li>
+          <li><a href="index.html#produkte">Produkte</a></li>
+          <li aria-current="page">Produkt</li>
+        </ol>
+      </nav>
+
+      <p class="zurueck"><a href="index.html#produkte">← Zurück zur Produktübersicht</a></p>
+
+      <!-- Produktdaten kommen aus Supabase (../js/produktdaten.js). Hier: Lade- und Fehlerhinweis. -->
+      <div id="daten-status" class="daten-status" role="status" aria-live="polite"></div>
+      <div id="daten-fehler" class="daten-fehler" role="alert" hidden></div>
+      <noscript>
+        <p class="daten-fehler">Preis, Beschreibung und technische Daten werden aus unserer Datenbank geladen und brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
+      </noscript>
+      <div id="nicht-erhaeltlich" class="korb-box" hidden>
+        <h2>Dieses Produkt ist zurzeit nicht erhältlich.</h2>
+        <p>Schau dir gern unsere anderen Produkte an.</p>
+        <a class="button" href="index.html#produkte">Zur Produktübersicht</a>
+      </div>
+
+      <div class="detail">
+        <!-- Bild aus dem Bildkatalog (Tabelle bilder): Datei, Alternativtext, Breite und Höhe setzt produktdaten.js -->
+        <figure class="bild-figur" data-feld="bild-figur" hidden>
+          <div class="bild" data-feld="bild"></div>
+          <figcaption class="ki-hinweis" data-feld="ki-hinweis" hidden>KI-generierte Produktabbildung (beispielhaft)</figcaption>
+        </figure>
+
+        <div>
+          <h1 data-feld="name">Produkt</h1>
+          <div data-nur-verfuegbar>
+            <p class="preis" data-feld="preis"></p>
+            <p class="preis-hinweis">inkl. MwSt., zzgl. Versand</p>
+            <p data-feld="kurzbeschreibung"></p>
+            <p class="bestand" data-feld="bestand"></p>
+            <button type="button" class="button" data-produkt-id="" disabled>In den Warenkorb</button>
+            <div class="korb-meldung" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+
+      <section class="detail-abschnitt" aria-labelledby="beschreibung" data-nur-verfuegbar>
+        <h2 id="beschreibung">Beschreibung</h2>
+        <p data-feld="beschreibung"></p>
+
+        <div data-block="lieferumfang">
+          <h3>Das ist dabei</h3>
+          <ul data-liste="lieferumfang"></ul>
+          <p data-feld="anmerkung" hidden></p>
+        </div>
+
+        <div data-block="einsatz">
+          <h3>Dafür eignet es sich</h3>
+          <ul data-liste="einsatz"></ul>
+        </div>
+
+        <div data-block="hinweis">
+          <h3>Gut zu wissen</h3>
+          <ul data-liste="hinweis"></ul>
+        </div>
+      </section>
+
+      <section class="detail-abschnitt" aria-labelledby="technik" data-nur-verfuegbar>
+        <div data-block="technik">
+          <h2 id="technik">Technische Daten</h2>
+          <table class="technik">
+            <caption>Technische Daten (fiktiv)</caption>
+            <tbody data-liste="daten"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="detail-abschnitt" aria-labelledby="versand" data-nur-verfuegbar>
+        <div class="versand-box">
+          <h2 id="versand">Versand, Lieferzeit und Rückgabe</h2>
+          <ul>
+            <li><strong>Versandkosten:</strong> pauschal 4,90 €. Ab 50,00 € Warenwert ist der Versand kostenlos.</li>
+            <li><strong>Lieferzeit:</strong> 2–4 Werktage.</li>
+            <li><strong>Rückgabe:</strong> innerhalb von 14 Tagen ab Erhalt. Die Rücksendekosten trägst du.</li>
+          </ul>
+          <p class="demo-hinweis-klein">Alle Angaben sind fiktiv. Es gibt keine echten Bestellungen.</p>
+        </div>
+      </section>
+
+      <p class="zurueck detail-abschnitt"><a href="index.html#produkte">← Zurück zur Produktübersicht</a></p>
+
+    </div>
+  </div>
+</main>
+
+<footer class="fuss" id="kontakt">
+  <div class="inhalt">
+    <ul>
+      <li><a href="impressum.html">Impressum (Entwurf)</a></li>
+      <li><a href="datenschutz.html">Datenschutzerklärung (Entwurf)</a></li>
+      <li><a href="bildnachweis.html">Bildnachweis</a></li>
+      <li><button type="button" class="fuss-knopf" data-einwilligung-oeffnen hidden>Datenschutz-Einstellungen</button></li>
+    </ul>
+    <p><strong>WERKSTATT24 ist ein fiktiver Demo-Shop im Rahmen einer KI-Weiterbildung. Es finden keine echten Verkäufe statt.</strong> Alle Unternehmens- und Produktdaten sind erfunden. Es gibt keine echten Bestellungen und keine Zahlungsabwicklung. Bitte gib keine echten persönlichen Daten ein, auch nicht in Formularen.</p>
+    <p>Alle Preise sind fiktiv und gelten nur im Demo-Kontext. Preise inkl. MwSt., zzgl. Versand.</p>
+  </div>
+</footer>
+
+</body>
+</html>

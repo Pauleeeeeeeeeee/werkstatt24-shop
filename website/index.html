@@ -136,7 +136,27 @@
           <div class="korb-meldung" role="status" aria-live="polite"></div>
         </article>
 
+        <!-- Weitere veröffentlichte Produkte (CMS) hängt js/produktdaten.js hier an, aus der Vorlage unten -->
       </div>
+
+      <template id="karte-vorlage">
+        <article class="karte">
+          <figure class="bild-figur">
+            <div class="bild" data-feld="bild"></div>
+            <figcaption class="ki-hinweis" data-feld="ki-hinweis" hidden>KI-generierte Produktabbildung (beispielhaft)</figcaption>
+          </figure>
+          <h3 data-feld="name"></h3>
+          <p data-feld="kurzbeschreibung"></p>
+          <p class="preis" data-feld="preis"></p>
+          <p class="preis-hinweis">inkl. MwSt., zzgl. Versand</p>
+          <p class="bestand" data-feld="bestand"></p>
+          <div class="karte-knoepfe">
+            <a class="button" data-feld="link" href="produkt.html">Zum Produkt</a>
+            <button type="button" class="button-zweit" data-produkt-id="" disabled>In den Warenkorb</button>
+          </div>
+          <div class="korb-meldung" role="status" aria-live="polite"></div>
+        </article>
+      </template>
     </div>
   </section>
 
