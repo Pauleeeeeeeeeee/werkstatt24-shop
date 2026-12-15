@@ -1203,7 +1203,7 @@ Technische Doku: `docs/sprachfunktion.md`. Betroffen sind nur `website/js/chat.j
 | S18 | Chrome lokal: Mikrofon blockieren | Meldung „Kein Zugriff auf das Mikrofon …“ | bestanden (15.12.2026, laut Rückmeldung) |
 | S19 | Hinweis im Chat und Link zu `#spracheingabe`, Abschnitt verständlich | öffnet „7. Spracheingabe im Chat“ | bestanden (15.12.2026, laut Rückmeldung) |
 | S20 | Firefox: kein Knopf | kein Knopf, Tippen funktioniert | offen bzw. nicht gemeldet |
-| S21 | Online nach der Veröffentlichung: Frage einsprechen | wie S17 | offen |
+| S21 | Online nach der Veröffentlichung: Frage einsprechen | wie S17 | bestanden (15.12.2026, durch den Projektverantwortlichen; vorher von Claude lesend geprüft: `chat.js`, `style.css`, `datenschutz.html`, `index.html` online byte-genau wie lokal, `#spracheingabe` vorhanden) |
 
 ## Prüfungen im Dashboard (14.12.2026)
 
