@@ -1149,6 +1149,27 @@ Durch mich [MANUELL]:
 | C65 | Adresse `produkt.html?slug=akkuschrauber-w24-compact-18v` | Weiterleitung zur festen Seite | bestanden (15.12.2026, laut Rückmeldung) |
 | C66 | Startseite schmal (Handy oder Entwicklertools 320 px) | kein seitliches Scrollen | bestanden (15.12.2026, laut Rückmeldung) |
 
+### 24.6 Etappe 6: Bauskript, Statistik, Gesamttest, lokal durch Claude (15.12.2026)
+**Aufbau:** Bauskript lokal in einen Ordner außerhalb von `website/`. Statistik mit nachgebauter Antwort: Alle Anfragen an `statistik_ereignisse` wurden im Browser abgefangen, an Supabase ging nichts. Gesamttest mit der echten Datenbank, nur lesend, ohne Anmeldung und ohne Einwilligung. Keine Änderung in der Datenbank.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| C67 | Bauskript, öffentliche Fassung (`--entwuerfe-erlauben`) | bestanden: 27 Dateien, davon 10 Seiten, 16 ausgeschlossen; `produkt.html`, `produkt-vorlage.js`, `seitentexte.js` enthalten; `admin-inhalte.html`, `admin-produkt-neu.html` nicht |
+| C68 | Bauskript, Vollversion (`--vollversion`) | bestanden: 42 Dateien, davon 20 Seiten |
+| C69 | Gegenprobe mit absichtlich fehlerhaften Kopien von `website/` | bestanden: `produkt-vorlage.js` fehlt auf `produkt.html` → Abbruch; `seitentexte.js` auf `produkt.html` → Abbruch; jeweils Exitcode 1 (der Workflow würde nichts veröffentlichen) |
+| C70 | Statistik auf `produkt.html?slug=…` mit Einwilligung als Besucher (simuliert) | bestanden: `page_view` mit Seitenpfad `/produkte/<slug>.html`, `view_item` mit `produkt_slug`, nur Header `apikey`, `Content-Type`, `Prefer` (kein `Authorization`), keine Personendaten. Der Pfad passt zur Prüfregel in `statistik.sql`, deshalb war keine SQL-Änderung nötig. `view_item` kam doppelt an, weil das Skript für den Test zusätzlich ein zweites Mal geladen wurde (Testartefakt). Der Speicher des Testbrowsers wurde danach zurückgesetzt |
+| C71 | Gesamttest der Shopseiten (echte Datenbank) | bestanden: Startseite mit drei Karten und Preisen, Seitentext aus der Datenbank, keine Fehlerhinweise; feste Produktseiten mit Preis und freigegebenem Knopf; `produkt.html?slug=<festes Produkt>` leitet weiter; `produkt.html` ohne slug zeigt „nicht erhältlich“; Warenkorb leer, ohne Fehler |
+| C72 | Admin-Seiten ohne Anmeldung (`admin.html`, `admin-inhalte.html`, `admin-produkt-neu.html`) | bestanden: kein geschützter Inhalt sichtbar |
+
+Durch mich [MANUELL], optional mit echten Daten. **Übersprungen (15.12.2026, meine Entscheidung):** Der Weg ist simuliert geprüft (C70), und die Prüfregel in `statistik.sql` lässt nur veröffentlichte Produkte zu. So entstehen keine Testdaten, die wieder gelöscht werden müssten.
+
+| Nr. | Test | Erwartung | Ergebnis |
+|---|---|---|---|
+| C73 | „Test-Produkt W24“ veröffentlichen. In einem **privaten Fenster** (der Admin-Browser hat die Statistik abgelehnt) die Statistik annehmen und `produkt.html?slug=test-produkt-w24` öffnen. Sitzungs-ID notieren | Seite mit Produkt | übersprungen |
+| C74 | Im Admin-Browser `admin-statistik.html` → „Aktualisieren“ | „Test-Produkt W24“ erscheint bei den Produkten mit 1 Aufruf | übersprungen |
+| C75 | Testprodukt zurückziehen | bleibt als Entwurf, im Shop nicht sichtbar | übersprungen |
+| C76 | Ereignisse der notierten Sitzung mit `supabase/pruefung/statistik-testdaten-entfernen.sql` entfernen (Vorschau, Freigabe, Löschen, Kontrolle) | Kontrolle ohne Abweichung, Löschsperre wieder gesetzt | übersprungen |
+
 ## Prüfungen im Dashboard (14.12.2026)
 
 Durch den Projektverantwortlichen, laut Rückmeldung „passt alles“ (Werte wurden Claude nicht genannt):
