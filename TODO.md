@@ -107,6 +107,12 @@ Plan: `implementierungsplan.md`. Datenmodell: `datenmodell.md`, Abschnitt „Sta
 - [ ] **Lieferadresse:** im Datenmodell vorgesehen, kommt mit der Bestellfunktion (eigene Freigabe).
 - [ ] **Produkte anlegen und Bestellstatus ändern in der Oberfläche:** Die Datenbank erlaubt das berechtigten Admins schon. Die Website bietet es bewusst nicht an (Entscheidung vom 06.12.2026). Neue Produkte weiter nach der Regel in `CLAUDE.md`, Statuswechsel erst mit der Bestellfunktion.
 
+## Chat-Assistent: Spracheingabe (seit 15.12.2026, siehe `docs/sprachfunktion.md`)
+- [ ] **Erkennung auf dem Gerät:** `processLocally = true` (laut MDN experimentell, Chrome und Edge ab Version 139). Dann gehen weder Audio noch Text an einen Dienst des Herstellers. Vorher prüfen: Browser-Unterstützung, einmaliger Download des Sprachpakets, Verhalten ohne Paket. Danach Hinweis und Datenschutzerklärung anpassen.
+- [ ] **Antwort vorlesen** (Text-to-Speech über `speechSynthesis`). Auch dabei können bei Online-Stimmen Texte an den Hersteller gehen, also Hinweis und Datenschutzerklärung ergänzen.
+- [ ] **Herstellerangaben klären:** Was Google (Chrome), Microsoft (Edge) und Apple (Safari) mit Aufnahmen der Web Speech API tun und wie lange sie gespeichert werden. Am 15.12.2026 waren keine eigenen Angaben von Google auffindbar. Dann die Stellen mit [ZU PRÜFEN] in `datenschutz.html#spracheingabe` ergänzen.
+- [ ] Edge, Safari und Firefox mit echtem Mikrofon testen (bisher nur Chrome).
+
 ## Bilder und Rechte (siehe auch `bildliste.md`, Abschnitt „Noch offen“)
 Hinweis: `bildliste.md` liegt ausschließlich lokal und wird nicht im öffentlichen Repository veröffentlicht. Die öffentliche Dokumentation ist `website/bildnachweis.html`.
 

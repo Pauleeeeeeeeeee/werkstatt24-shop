@@ -47,7 +47,7 @@
       <div class="rechtstext">
       <h1>Datenschutzerklärung</h1>
       <div class="entwurf-hinweis" role="note">
-        <p><strong>Entwurf, nicht veröffentlichungsreif.</strong> Der Text beschreibt nur die Technik, die diese Website tatsächlich nutzt. Die Rechtsgrundlagen sind Vorschläge und noch nicht rechtlich geprüft. Die Angaben zu GitHub, Supabase und Anthropic stammen aus deren eigenen Unterlagen (abgerufen am 11.12.2026).</p>
+        <p><strong>Entwurf, nicht veröffentlichungsreif.</strong> Der Text beschreibt nur die Technik, die diese Website tatsächlich nutzt. Die Rechtsgrundlagen sind Vorschläge und noch nicht rechtlich geprüft. Die Angaben zu GitHub, Supabase und Anthropic stammen aus deren eigenen Unterlagen (abgerufen am 11.12.2026). Die Angaben zur Spracherkennung im Browser stützen sich auf die Dokumentation der Web Speech API bei MDN (abgerufen am 15.12.2026). Eigene Angaben von Google zur Spracherkennung in Chrome waren dort nicht auffindbar.</p>
         <p>Markierte Stellen sind noch nicht geklärt: <span class="offen">[OFFEN]</span> = Angabe fehlt, <span class="offen">[ZU PRÜFEN]</span> = rechtlich zu prüfen. Dieser Entwurf ist keine Rechtsberatung.</p>
       </div>
 
@@ -68,6 +68,7 @@
         <li><strong>Anthropic</strong> erzeugt die Antworten des Chat-Assistenten (Sprachmodell Claude). Vertragspartner für Kundinnen und Kunden im Europäischen Wirtschaftsraum ist laut den Geschäftsbedingungen von Anthropic die Anthropic Ireland, Limited. Die Muttergesellschaft Anthropic, PBC sitzt in den USA.</li>
       </ul>
       <p>Die Website lädt keine Schriften, Skripte oder Bilder von fremden Servern und nutzt keine fremden Analyse- oder Werbedienste.</p>
+      <p>Nur wenn du im Chat die freiwillige Spracheingabe nutzt, kann zusätzlich der Hersteller deines Browsers beteiligt sein. Diesen Dienst setzt nicht WERKSTATT24 ein, sondern dein Browser (siehe Nr. 7).</p>
       <p><span class="offen">[ZU PRÜFEN]</span> Ob mit jedem Dienst ein Vertrag zur Auftragsverarbeitung (Art. 28 DSGVO) besteht und ausreicht. Supabase und Anthropic binden ihren Auftragsverarbeitungsvertrag nach eigenen Angaben in ihre Nutzungsbedingungen ein. Bei GitHub Pages ist zu prüfen, ob GitHub Auftragsverarbeiter oder selbst Verantwortlicher ist.</p>
 
       <h2 id="verarbeitungen">Die Verarbeitungen im Einzelnen</h2>
@@ -164,7 +165,7 @@
       <h3 id="chat">6. KI-Chat-Assistent</h3>
       <p><strong>Bitte gib im Chat keine persönlichen Daten ein</strong>, also keine Namen, Adressen, Passwörter oder Bestellnummern.</p>
       <p><strong>Was passiert:</strong> Auf Startseite, Produktseiten und Warenkorb gibt es einen Chat-Assistenten. Er ist eine KI (das Sprachmodell Claude von Anthropic) und kann Fehler machen. Bevor du die erste Frage stellst, zeigt das Chatfenster einen Hinweis. Erst wenn du eine Frage absendest, wird etwas übertragen: deine Frage (höchstens 500 Zeichen) und die letzten Nachrichten des Gesprächs (höchstens 10). Sie gehen an eine Funktion in unserem Supabase-Projekt und von dort an die Programmierschnittstelle von Anthropic, die die Antwort erzeugt. Supabase erhält dabei technisch bedingt deine IP-Adresse und die üblichen Browserangaben. An Anthropic sendet die Funktion nur die Nachrichten, die Systemanweisung des Shops und die aktuellen Produktdaten, nicht deine IP-Adresse.</p>
-      <p>WERKSTATT24 speichert die Chat-Inhalte nicht. Der Verlauf liegt nur im Arbeitsspeicher der geöffneten Seite und ist weg, sobald du die Seite neu lädst oder wechselst. Was zur Technik gespeichert wird, steht unter Nr. 7.</p>
+      <p>WERKSTATT24 speichert die Chat-Inhalte nicht. Der Verlauf liegt nur im Arbeitsspeicher der geöffneten Seite und ist weg, sobald du die Seite neu lädst oder wechselst. Was zur Technik gespeichert wird, steht unter Nr. 8. Wenn du deine Frage einsprichst statt sie zu tippen, gilt zusätzlich Nr. 7.</p>
       <dl class="ds-angaben">
         <dt>Zweck</dt>
         <dd>Deine Fragen zu Produkten, Versand und Rückgabe beantworten.</dd>
@@ -178,7 +179,28 @@
         <dd>WERKSTATT24: keine Speicherung der Inhalte. Anthropic löscht laut eigenen Angaben Ein- und Ausgaben der Programmierschnittstelle innerhalb von 30 Tagen. Ausnahmen nennt Anthropic bei Verstößen gegen seine Nutzungsrichtlinien (bis zu 2 Jahre) und bei gesetzlichen Pflichten. Die Funktion schreibt keine Fragen oder Antworten in ihre Protokolle, nur technische Fehlercodes. <span class="offen">[ZU PRÜFEN]</span> Speicherdauer der Funktionsprotokolle bei Supabase.</dd>
       </dl>
 
-      <h3 id="chat-protokoll">7. Technisches Chat-Protokoll</h3>
+      <h3 id="spracheingabe">7. Spracheingabe im Chat</h3>
+      <p><strong>Bitte sprich keine persönlichen Daten ein</strong>, also keine Namen, Adressen, Passwörter oder Bestellnummern. Die Spracheingabe ist freiwillig, du kannst deine Frage jederzeit auch tippen.</p>
+      <p><strong>Was passiert:</strong> Bietet dein Browser eine Spracherkennung an, zeigt das Chatfenster den Knopf „Frage einsprechen“. Nur wenn du ihn drückst, startet dein Browser die Aufnahme. Beim ersten Mal fragt er dich, ob die Website das Mikrofon nutzen darf. Die Erkennung übernimmt die eingebaute Spracherkennung deines Browsers (Web Speech API). Wo sie stattfindet, entscheidet der Browser: Je nach Browser wird die Aufnahme an einen Erkennungsdienst auf einem Server gesendet oder auf deinem Gerät verarbeitet. Der erkannte Text erscheint im Eingabefeld. Du kannst ihn prüfen und ändern. Er wird erst übertragen, wenn du auf „Senden“ drückst, und dann genauso verarbeitet wie eine getippte Frage (siehe Nr. 6).</p>
+      <p><strong>WERKSTATT24 erhält keine Aufnahme.</strong> Die Website bekommt vom Browser nur den erkannten Text. Sie speichert weder Aufnahme noch Text und vermerkt im technischen Chat-Protokoll (Nr. 8) nicht, ob du gesprochen oder getippt hast.</p>
+      <dl class="ds-angaben">
+        <dt>Zweck</dt>
+        <dd>Dir ermöglichen, deine Frage einzusprechen statt sie zu tippen.</dd>
+        <dt>Daten</dt>
+        <dd>Beim Browser-Hersteller, falls dein Browser einen Erkennungsdienst auf einem Server nutzt: deine Sprachaufnahme, der daraus erkannte Text und technische Angaben des Browsers. Welche Daten das genau sind, legt der Hersteller fest. <span class="offen">[ZU PRÜFEN]</span></dd>
+        <dt>Rechtsgrundlage</dt>
+        <dd><span class="offen">[ZU PRÜFEN]</span> Vorschlag: Art. 6 Abs. 1 lit. a DSGVO (du startest die Aufnahme selbst und erlaubst den Zugriff auf das Mikrofon in deinem Browser) bzw. Art. 6 Abs. 1 lit. f DSGVO.</dd>
+        <dt>Empfänger</dt>
+        <dd>Der Hersteller deines Browsers, zum Beispiel Google (Chrome), Microsoft (Edge) oder Apple (Safari), falls dein Browser einen Erkennungsdienst auf einem Server nutzt. WERKSTATT24 beauftragt diese Dienste nicht und hat keinen Vertrag mit ihnen. Es gelten die Datenschutzbestimmungen des jeweiligen Herstellers. <span class="offen">[ZU PRÜFEN]</span> Welcher Browser die Aufnahme tatsächlich an einen Server sendet und ob WERKSTATT24 für diese Übermittlung (mit-)verantwortlich ist.</dd>
+        <dt>Drittland</dt>
+        <dd>Je nach Hersteller möglicherweise die USA. <span class="offen">[ZU PRÜFEN]</span></dd>
+        <dt>Speicherdauer</dt>
+        <dd>WERKSTATT24: keine Speicherung. Beim Browser-Hersteller nach dessen Bestimmungen. <span class="offen">[ZU PRÜFEN]</span></dd>
+        <dt>Abschalten</dt>
+        <dd>Nutze den Knopf einfach nicht. Den Zugriff auf das Mikrofon kannst du in den Website-Einstellungen deines Browsers jederzeit wieder sperren. Eine laufende Aufnahme endet, wenn du „Aufnahme beenden“ drückst, den Chat schließt, sendest oder die Seite verlässt.</dd>
+      </dl>
+
+      <h3 id="chat-protokoll">8. Technisches Chat-Protokoll</h3>
       <p>Für jede Anfrage an den Chat-Assistenten speichert die Funktion eine Zeile mit: Zeitpunkt, Ergebnis (ok oder Fehler), Fehlerart, Anzahl der verbrauchten Tokens (Texteinheiten des Sprachmodells) ob das Kontaktformular angeboten wurde, wie lange die Antwort gedauert hat (Antwortzeit) und eine Gesprächs-ID. Die Gesprächs-ID ist eine Zufallszahl, die das Chatfenster beim Start des Chats erzeugt. Sie liegt nur im Arbeitsspeicher der Seite und wird nicht in deinem Browser gespeichert. Nach dem Neuladen oder einem Seitenwechsel gibt es eine neue. Sie zeigt nur, welche Anfragen zum selben Gespräch gehören. <strong>Nicht gespeichert werden:</strong> Fragen, Antworten, IP-Adressen, Konto- oder Statistik-Kennungen. Die Gesprächs-ID wird mit keinen anderen Daten verknüpft.</p>
       <dl class="ds-angaben">
         <dt>Zweck</dt>
@@ -193,7 +215,7 @@
         <dd>Ein automatischer Löschauftrag läuft stündlich und löscht Zeilen, die älter als 30 Tage sind. In der Regel sind sie nach 30 Tagen gelöscht, bei pausiertem Datenbankdienst später.</dd>
       </dl>
 
-      <h3 id="kontaktformular">8. Kontaktformular im Chat</h3>
+      <h3 id="kontaktformular">9. Kontaktformular im Chat</h3>
       <p>Bei bestimmten Anliegen (Bestellung, Reklamation, Konto oder Wunsch nach einem Menschen) bietet der Chat ein Kontaktformular an. Es speichert <strong>Name, E-Mail-Adresse, Anliegen und Nachricht</strong> in der Datenbank. Alle Felder sind Pflichtfelder. Die Datenbank nimmt nur erfundene Adressen mit <code>@example.com</code> an. WERKSTATT24 ist ein Demo-Shop: Niemand bearbeitet die Anfragen wirklich.</p>
       <dl class="ds-angaben">
         <dt>Zweck</dt>
@@ -243,7 +265,7 @@
       <p>Zuständig für WERKSTATT24: <span class="offen">[OFFEN]</span> Name und Anschrift der zuständigen Aufsichtsbehörde.</p>
 
       <h2 id="stand">Stand</h2>
-      <p>Entwurf, Stand: 14.12.2026 (Chat-Protokoll um Gesprächs-ID und Antwortzeit ergänzt). Die Angaben zu GitHub, Supabase und Anthropic wurden am 11.12.2026 aus deren veröffentlichten Unterlagen übernommen.</p>
+      <p>Entwurf, Stand: 15.12.2026 (Spracheingabe im Chat ergänzt, Nr. 7). Die Angaben zu GitHub, Supabase und Anthropic wurden am 11.12.2026 aus deren veröffentlichten Unterlagen übernommen.</p>
       </div>
 
     </div>

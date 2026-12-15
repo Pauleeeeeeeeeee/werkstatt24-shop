@@ -1170,6 +1170,41 @@ Durch mich [MANUELL], optional mit echten Daten. **Übersprungen (15.12.2026, me
 | C75 | Testprodukt zurückziehen | bleibt als Entwurf, im Shop nicht sichtbar | übersprungen |
 | C76 | Ereignisse der notierten Sitzung mit `supabase/pruefung/statistik-testdaten-entfernen.sql` entfernen (Vorschau, Freigabe, Löschen, Kontrolle) | Kontrolle ohne Abweichung, Löschsperre wieder gesetzt | übersprungen |
 
+## Testlauf 25 (15.12.2026): Spracheingabe im Chat
+Technische Doku: `docs/sprachfunktion.md`. Betroffen sind nur `website/js/chat.js`, `website/css/style.css` und `website/datenschutz.html`. Supabase, die Funktion `chat` und die CSP sind unverändert.
+
+### 25.1 Lokal durch Claude (simuliert)
+**Aufbau:** Browser-Pane auf `127.0.0.1:8765`. `SpeechRecognition` wurde durch eine Nachbildung ersetzt, `chat.js` neu geladen. Kein Mikrofon, keine Verbindung zu einem Erkennungsdienst. Anfragen an die Funktion `chat` wurden abgefangen.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| S1 | Browser mit Spracherkennung | bestanden: Knopf „Frage einsprechen“ vor „Senden“, vierter Hinweisabsatz mit Link `datenschutz.html#spracheingabe` |
+| S2 | Browser ohne Spracherkennung (wie Firefox) | bestanden: kein Knopf, kein Zusatzabsatz, Senden unverändert |
+| S3 | Aufnahme starten | bestanden: `lang=de-DE`, `interimResults=true`, `continuous=false`; Knopf rot „● Aufnahme beenden“, Status „Ich höre zu …“ |
+| S4 | Zwischen- und Endergebnis | bestanden: Text live im Feld, an vorhandenen Text angehängt, Zähler aktualisiert, danach „Fertig. Prüf den Text …“, Fokus im Feld, Cursor am Ende |
+| S5 | Kein automatisches Senden | bestanden: keine Anfrage an die Funktion `chat` nach Ende der Aufnahme |
+| S6 | Beenden per Knopf | bestanden: `stop()`, das Gesprochene bleibt im Feld |
+| S7 | Fehlercodes `not-allowed`, `service-not-allowed`, `audio-capture`, `no-speech`, `network`, `language-not-supported`, unbekannt, Fehler beim Start, nichts erkannt | bestanden: jeweils deutsche Meldung |
+| S8 | 500-Zeichen-Grenze | bestanden: auf 500 gekürzt, Hinweis „abgeschnitten“ |
+| S9 | HTML im erkannten Text | bestanden: nur als Text im Feld, kein Element erzeugt |
+| S10 | Abbruch bei Schließen, Escape, Tab im Hintergrund | bestanden: `abort()`, Knopf zurückgesetzt, verspätetes Ergebnis wird verworfen |
+| S11 | Enter während der Aufnahme | bestanden: gesendet wird genau der sichtbare Text, Aufnahme abgebrochen, Sprachknopf gesperrt, solange der Assistent schreibt |
+| S12 | Kontaktformular nach der Antwort | bestanden: Eingabezeile ausgeblendet, Sprachknopf danach wieder frei |
+| S13 | Speicher | bestanden: kein LocalStorage- oder SessionStorage-Eintrag |
+| S14 | 320 px Breite | bestanden: Knöpfe brechen um, kein seitliches Scrollen, Knopfhöhe 45 px |
+| S15 | Datenschutzerklärung | bestanden: Abschnitte 6 bis 9 richtig nummeriert, Link aus dem Chat springt zu „7. Spracheingabe im Chat“, HTML sauber verschachtelt |
+| S16 | Konsole, Bauskript | bestanden: keine Fehler; öffentliche Fassung 27 Dateien, Vollversion 42 |
+
+### 25.2 Durch mich [MANUELL]
+
+| Nr. | Test | Erwartung | Ergebnis |
+|---|---|---|---|
+| S17 | Chrome lokal: Frage mit echtem Mikrofon einsprechen | Text im Feld, nicht automatisch gesendet, nach „Senden“ Antwort | bestanden (15.12.2026, laut Rückmeldung) |
+| S18 | Chrome lokal: Mikrofon blockieren | Meldung „Kein Zugriff auf das Mikrofon …“ | bestanden (15.12.2026, laut Rückmeldung) |
+| S19 | Hinweis im Chat und Link zu `#spracheingabe`, Abschnitt verständlich | öffnet „7. Spracheingabe im Chat“ | bestanden (15.12.2026, laut Rückmeldung) |
+| S20 | Firefox: kein Knopf | kein Knopf, Tippen funktioniert | offen bzw. nicht gemeldet |
+| S21 | Online nach der Veröffentlichung: Frage einsprechen | wie S17 | offen |
+
 ## Prüfungen im Dashboard (14.12.2026)
 
 Durch den Projektverantwortlichen, laut Rückmeldung „passt alles“ (Werte wurden Claude nicht genannt):

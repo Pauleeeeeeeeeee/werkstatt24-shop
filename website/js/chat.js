@@ -11,7 +11,11 @@
    - Meldet die Funktion kontaktformular: true, erscheint unter dem Verlauf ein Kontaktformular.
      Es sendet direkt an die Tabelle kontaktanfragen (nur anlegen, nur Header apikey,
      Prefer: return=minimal). Die Eingaben liegen nur im Formular, nicht im Chatverlauf,
-     werden nicht an Claude geschickt und beim Verlassen der Seite gelöscht. */
+     werden nicht an Claude geschickt und beim Verlassen der Seite gelöscht.
+   - Spracheingabe (seit 15.12.2026): Knopf „Frage einsprechen“, nur wenn der Browser die
+     Web Speech API anbietet. Der erkannte Text kommt nur ins Eingabefeld, gesendet wird nie
+     automatisch. Die Aufnahme verarbeitet der Browser-Hersteller, die Seite erhält nur Text
+     und speichert nichts. Ausführlich: docs/sprachfunktion.md */
 (function () {
   "use strict";
 
@@ -101,6 +105,21 @@
   speicher.appendChild(dsA);
   speicher.appendChild(document.createTextNode("."));
   hinweis.appendChild(speicher);
+
+  // Spracheingabe nur, wenn der Browser eine Spracherkennung anbietet (Web Speech API).
+  // Die Aufnahme verarbeitet der Browser bzw. dessen Hersteller, die Seite bekommt nur Text.
+  // Ausführlich: docs/sprachfunktion.md
+  var Erkennung = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  if (typeof Erkennung !== "function") { Erkennung = null; }
+  if (Erkennung) {
+    var sprachHinweis = el("p", null, "Du kannst deine Frage auch einsprechen (freiwillig). Die Erkennung übernimmt dann dein Browser. Je nach Browser kann die Aufnahme dafür an einen Dienst des Herstellers gesendet werden (zum Beispiel Google bei Chrome), möglicherweise außerhalb der EU. WERKSTATT24 erhält und speichert keine Aufnahme. Bitte sprich keine persönlichen Daten ein. Mehr dazu in der ");
+    var dsSprache = el("a", null, "Datenschutzerklärung");
+    dsSprache.href = dsSeite + "#spracheingabe";
+    sprachHinweis.appendChild(dsSprache);
+    sprachHinweis.appendChild(document.createTextNode("."));
+    hinweis.appendChild(sprachHinweis);
+  }
+
   var starten = el("button", "button", "Verstanden, Chat starten");
   starten.type = "button";
   hinweis.appendChild(starten);
@@ -132,7 +151,15 @@
   eingabeZeile.appendChild(label);
   eingabeZeile.appendChild(feld);
   eingabeZeile.appendChild(zaehler);
-  eingabeZeile.appendChild(senden);
+  var knoepfe = el("div", "chat-knoepfe");
+  var sprechen = null; // Knopf „Frage einsprechen“, nur mit Spracherkennung
+  if (Erkennung) {
+    sprechen = el("button", "button-zweit chat-sprechen", "Frage einsprechen");
+    sprechen.type = "button";
+    knoepfe.appendChild(sprechen);
+  }
+  knoepfe.appendChild(senden);
+  eingabeZeile.appendChild(knoepfe);
 
   // Platz für das Kontaktformular (wird erst bei Bedarf gefüllt)
   var kontaktPlatz = el("div", "chat-kontakt");
@@ -162,6 +189,7 @@
   }
 
   function schliessenFenster() {
+    spracheBeenden(true);
     fenster.hidden = true;
     knopf.setAttribute("aria-expanded", "false");
     knopf.focus();
@@ -205,9 +233,130 @@
   }
 
   function sperre(an) {
+    if (an) { spracheBeenden(true); } // gesendet wird nur, was im Feld stand
     laeuft = an;
     senden.setAttribute("aria-disabled", an ? "true" : "false");
+    if (sprechen) { sprechen.setAttribute("aria-disabled", an ? "true" : "false"); }
     status.textContent = an ? "Der Assistent schreibt …" : "";
+  }
+
+  // ----- Spracheingabe -----
+  // Der erkannte Text kommt nur ins Eingabefeld. Gesendet wird nie automatisch, erst mit „Senden“.
+  var erkennung = null; // laufende Spracherkennung oder null
+
+  function sprachFehlertext(code) {
+    switch (code) {
+      case "not-allowed":
+        return "Kein Zugriff auf das Mikrofon. Du kannst ihn in den Einstellungen deines Browsers erlauben oder deine Frage tippen.";
+      case "service-not-allowed":
+        return "Die Spracheingabe ist in diesem Browser nicht erlaubt. Bitte tippe deine Frage.";
+      case "audio-capture":
+        return "Kein Mikrofon gefunden. Bitte prüf dein Mikrofon oder tippe deine Frage.";
+      case "no-speech":
+        return "Ich habe nichts gehört. Versuch es noch einmal oder tippe deine Frage.";
+      case "network":
+        return "Die Spracheingabe ist zurzeit nicht verfügbar (keine Verbindung zum Erkennungsdienst deines Browsers). Bitte tippe deine Frage.";
+      case "language-not-supported":
+        return "Dein Browser kann hier kein Deutsch erkennen. Bitte tippe deine Frage.";
+      default:
+        return "Die Spracheingabe hat nicht geklappt. Versuch es noch einmal oder tippe deine Frage.";
+    }
+  }
+
+  function sprechKnopf(aktiv) {
+    if (!sprechen) { return; }
+    sprechen.textContent = aktiv ? "Aufnahme beenden" : "Frage einsprechen";
+    sprechen.classList.toggle("chat-aufnahme", aktiv);
+  }
+
+  function spracheStarten() {
+    if (!Erkennung || erkennung || laeuft) { return; }
+    var e;
+    try { e = new Erkennung(); } catch (x) { status.textContent = sprachFehlertext(""); return; }
+    e.lang = "de-DE";
+    e.interimResults = true;   // Zwischenergebnisse live im Feld zeigen
+    e.continuous = false;      // nach einer Sprechpause endet die Aufnahme von selbst
+    e.maxAlternatives = 1;
+
+    var basis = feld.value.replace(/\s+$/, ""); // vorhandener Text bleibt, Gesprochenes wird angehängt
+    var fehlerCode = null;
+    var erkannt = false;
+
+    e.onresult = function (ev) {
+      if (erkennung !== e) { return; }
+      var text = "";
+      for (var i = 0; i < ev.results.length; i++) {
+        var t = ev.results[i] && ev.results[i][0] ? ev.results[i][0].transcript : "";
+        if (typeof t === "string") { text += t; }
+      }
+      text = text.replace(/\s+/g, " ").trim();
+      if (!text) { return; }
+      erkannt = true;
+      var neu = basis ? basis + " " + text : text;
+      if (neu.length > MAX_ZEICHEN) {
+        neu = neu.slice(0, MAX_ZEICHEN);
+        status.textContent = "Deine Frage ist zu lang, sie wurde bei " + MAX_ZEICHEN + " Zeichen abgeschnitten.";
+      }
+      feld.value = neu; // nur als Wert, nie als HTML
+      zaehlerAktualisieren();
+    };
+    e.onerror = function (ev) {
+      if (erkennung !== e) { return; }
+      fehlerCode = ev && typeof ev.error === "string" ? ev.error : "";
+    };
+    e.onend = function () {
+      if (erkennung !== e) { return; }
+      erkennung = null;
+      sprechKnopf(false);
+      if (fehlerCode && fehlerCode !== "aborted") {
+        status.textContent = sprachFehlertext(fehlerCode);
+      } else if (erkannt) {
+        if (status.textContent.indexOf("abgeschnitten") < 0) {
+          status.textContent = "Fertig. Prüf den Text und drück auf „Senden“.";
+        }
+      } else {
+        status.textContent = sprachFehlertext("no-speech");
+      }
+      if (!fenster.hidden && !eingabeZeile.hidden) {
+        feld.focus();
+        feld.setSelectionRange(feld.value.length, feld.value.length);
+      }
+    };
+
+    try {
+      e.start();
+    } catch (x) {
+      status.textContent = sprachFehlertext("");
+      return;
+    }
+    erkennung = e;
+    sprechKnopf(true);
+    status.textContent = "Ich höre zu … Sprich jetzt deine Frage.";
+  }
+
+  // abbrechen = true: sofort beenden, Ergebnis verwerfen (Senden, Schließen, Seitenwechsel)
+  // abbrechen = false: Aufnahme beenden, das bisher Gesprochene bleibt im Feld
+  function spracheBeenden(abbrechen) {
+    if (!erkennung) { return; }
+    var e = erkennung;
+    if (abbrechen) {
+      erkennung = null;
+      sprechKnopf(false);
+      if (status.textContent.indexOf("Ich höre zu") === 0) { status.textContent = ""; }
+      try { e.abort(); } catch (x) { /* schon beendet */ }
+    } else {
+      try { e.stop(); } catch (x) { /* schon beendet */ }
+    }
+  }
+
+  if (sprechen) {
+    sprechen.addEventListener("click", function () {
+      if (laeuft) { return; }
+      if (erkennung) { spracheBeenden(false); } else { spracheStarten(); }
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) { spracheBeenden(true); }
+    });
   }
 
   function absenden() {
@@ -402,6 +551,7 @@
       feld.focus();
     });
 
+    spracheBeenden(true);
     kontaktPlatz.replaceChildren(form);
     kontaktPlatz.hidden = false;
     eingabeZeile.hidden = true;
@@ -539,6 +689,7 @@
   // Beim Verlassen der Seite laufende Anfragen abbrechen und Formulareingaben löschen,
   // damit sie nach der Zurück-Taste nicht wieder sichtbar sind.
   window.addEventListener("pagehide", function () {
+    spracheBeenden(true);
     if (abbruch) { abbruch.abort(); }
     if (kontakt) { schliesseKontakt(); }
   });
