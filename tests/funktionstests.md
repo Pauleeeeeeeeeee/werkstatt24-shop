@@ -1087,6 +1087,39 @@ Durch mich [MANUELL]:
 | C29 | Chat auf der Startseite: „Habt ihr ein Test-Produkt W24?“ | Chat kennt es nicht | bestanden (14.12.2026, laut Rückmeldung) |
 | C30 | Gleiches Produkt noch einmal anlegen | Meldung „Diese Produktkennung (slug) ist schon vergeben …“ | bestanden (14.12.2026, laut Rückmeldung) |
 
+### 24.4 Etappe 4: Veröffentlichen und Zurückziehen, lokal durch Claude (simuliert)
+**Aufbau:** wie 24.2, nachgebaute Schnittstelle mit Zustand (Produkt, Listen, `geaendert_am`), erfundener Admin, keine Änderung in der Datenbank.
+
+| Nr. | Test | Ergebnis |
+|---|---|---|
+| C31 | Entwurf öffnen | bestanden: Status „Entwurf (nicht im Shop)“, nur „Veröffentlichen“ sichtbar, kein Shop-Link, Bildauswahl mit „Noch kein Bild“ gewählt |
+| C32 | „Veröffentlichen“ ohne Bild und Listen | bestanden: Liste „Es fehlt: …“ (Bild, 1× Das ist dabei, 2–3× Dafür eignet es sich, 1× Gut zu wissen, 1 technische Angabe, je mit aktueller Zahl), Fokus auf der Liste, keine Rückfrage, keine Anfrage |
+| C33 | Bild wählen und speichern | bestanden: „Bild gespeichert.“, Änderung mit `geaendert_am`-Bedingung |
+| C34 | 4. Eintrag „Dafür eignet es sich“ | bestanden: „Nicht hinzugefügt: … höchstens 3 …“, keine Anfrage |
+| C35 | „Veröffentlichen“ vollständig, Rückfrage abbrechen / bestätigen | bestanden: Abbruch „Nicht veröffentlicht.“ ohne Anfrage; bestätigt genau ein `update {ist_aktiv: true}`, Status „Veröffentlicht“, Shop-Link `produkt.html?slug=test-produkt-w24`, Fokus auf „Zurückziehen“ |
+| C36 | Veröffentlicht: Listen unter die Mindestzahl löschen | bestanden: letzter Eintrag „Das ist dabei“ und 2 → 1 „Dafür eignet es sich“ werden ohne Rückfrage und ohne Anfrage abgelehnt (mit Hinweis); 3 → 2 ist erlaubt |
+| C37 | Veröffentlicht: Bild entfernen | bestanden: abgelehnt mit Hinweis, keine Anfrage |
+| C38 | Zurückziehen bei zwischenzeitlicher Änderung | bestanden: „Nicht zurückgezogen. Nicht gespeichert: … zwischenzeitlich geändert …“ |
+| C39 | Zurückziehen | bestanden: eine Rückfrage, genau ein `update {ist_aktiv: false}`, Status „Entwurf“, Shop-Link ausgeblendet, Fokus auf „Veröffentlichen“; als Entwurf ist Löschen unter die Mindestzahl wieder erlaubt |
+| C40 | Datenbank lehnt Veröffentlichen ab | bestanden: Meldung der Veröffentlichungsprüfung wird gezeigt („Veröffentlichen nicht möglich. Es fehlt: …“), andere Datenbankmeldungen nur als allgemeiner Text |
+| C41 | Produktliste `admin.html` | bestanden: Spalte „Status“ (Veröffentlicht/Entwurf) statt Häkchen, „Speichern“ sendet nur Preis und Bestand, Knopf „Neues Produkt anlegen“ |
+| C42 | Bauskript, beide Modi | bestanden: 25 bzw. 40 Dateien |
+
+Hinweis: Lädt man im Test die Skripte ein zweites Mal in dieselbe Seite, reagieren zwei Kopien auf denselben Knopf (doppelte Rückfrage). Das ist ein Effekt des Testaufbaus. Mit frisch geladener Seite wurde genau einmal gefragt und gesendet (C39).
+
+Durch mich [MANUELL]:
+
+| Nr. | Test | Erwartung | Ergebnis |
+|---|---|---|---|
+| C43 | „Test-Produkt W24“ öffnen, „Veröffentlichen“ ohne Listen | Liste „Es fehlt: …“, nichts geändert | bestanden (15.12.2026, laut Rückmeldung) |
+| C44 | Bild speichern, Listen (1× dabei, 2× eignet sich, 1× gut zu wissen) und 1 technische Angabe anlegen, „Veröffentlichen“ bestätigen | Status „Veröffentlicht“, in `admin.html` „Veröffentlicht“ | bestanden (15.12.2026, laut Rückmeldung) |
+| C45 | Startseite im privaten Fenster; Chat: „Habt ihr ein Test-Produkt W24?“ | Chat kennt es (nach höchstens 60 s). Eine Karte auf der Startseite gibt es erst mit Etappe 5 | bestanden (15.12.2026, laut Rückmeldung) |
+| C46 | Veröffentlicht: letzten Eintrag „Das ist dabei“ löschen | abgelehnt mit Hinweis | bestanden (15.12.2026, laut Rückmeldung) |
+| C47 | Preis auf 21,90 ändern | gespeichert | bestanden (15.12.2026, laut Rückmeldung) |
+| C48 | „Zurückziehen“ bestätigen | Status „Entwurf“; Chat kennt es nach höchstens 60 s nicht mehr | bestanden (15.12.2026, laut Rückmeldung) |
+
+Hinweise: Ein erster Versuch lief über die Online-Fassung (alter Stand ohne Etappe 3 und 4): Der Link „Im Shop ansehen“ führte dort zu `produkte/test-produkt-w24.html` (404). Lokal war der Server zunächst nicht gestartet. Danach alle Schritte lokal. Dass das veröffentlichte Produkt nicht auf der Startseite erscheint, ist erwartet (Etappe 5). „Test-Produkt W24“ ist am Ende wieder Entwurf.
+
 ## Prüfungen im Dashboard (14.12.2026)
 
 Durch den Projektverantwortlichen, laut Rückmeldung „passt alles“ (Werte wurden Claude nicht genannt):

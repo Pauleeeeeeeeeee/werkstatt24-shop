@@ -78,7 +78,7 @@
     if (K.istBeschaeftigt(form)) { return; }
     var fehler = [];
     var werte = pruefen(fehler);
-    if (fehler.length) { K.zeigeFehler(form, fehler); return; }
+    if (fehler.length) { K.meldung(form, ""); K.zeigeFehler(form, fehler); return; }
     K.leereFehler(form);
     K.beschaeftigt(form, true);
     K.meldung(form, "Wird gespeichert …");
@@ -138,12 +138,8 @@
     bestand.setAttribute("aria-label", "Lagerbestand von " + p.name);
     bestandTd.appendChild(bestand);
 
-    var aktivTd = neu("td"); aktivTd.dataset.label = "Aktiv";
-    var aktivLabel = neu("label", null, "kontrollfeld");
-    var aktiv = document.createElement("input");
-    aktiv.type = "checkbox"; aktiv.id = idBasis + "-aktiv";
-    aktivLabel.append(aktiv, document.createTextNode(" im Shop"), neu("span", " (" + p.name + ")", "nur-leser"));
-    aktivTd.appendChild(aktivLabel);
+    // Status nur anzeigen. Veröffentlichen und Zurückziehen gibt es auf "Bearbeiten" (mit Prüfung der Pflichtangaben).
+    var aktivTd = neu("td"); aktivTd.dataset.label = "Status";
 
     var aktionTd = neu("td", null, "aktionen");
     var knopf = neu("button", "Speichern", "button");
@@ -151,17 +147,17 @@
     knopf.setAttribute("aria-label", "Änderungen an " + p.name + " speichern");
     var bearbeiten = neu("a", "Bearbeiten", "button-zweit");
     bearbeiten.href = "admin-produkt.html?slug=" + encodeURIComponent(p.slug);
-    bearbeiten.setAttribute("aria-label", "Texte und Listen von " + p.name + " bearbeiten");
+    bearbeiten.setAttribute("aria-label", p.name + " bearbeiten, veröffentlichen oder zurückziehen");
     aktionTd.append(knopf, bearbeiten);
     tr.append(preisTd, bestandTd, aktivTd, aktionTd);
 
     var stand = p;
     function zeigeStand() {
       name.textContent = stand.name;
-      info.textContent = stand.slug + (stand.ist_aktiv ? "" : " · inaktiv (nicht im Shop)");
+      info.textContent = stand.slug;
+      aktivTd.textContent = stand.ist_aktiv ? "Veröffentlicht" : "Entwurf";
       preis.value = K.centZuEingabe(stand.preis_cent);
       bestand.value = String(stand.lagerbestand);
-      aktiv.checked = stand.ist_aktiv;
       [preis, bestand].forEach(function (f) { f.removeAttribute("aria-invalid"); });
     }
     zeigeStand();
@@ -185,15 +181,9 @@
         bestand.focus();
         return;
       }
-      var werte = { preis_cent: cent, lagerbestand: parseInt(b, 10), ist_aktiv: aktiv.checked };
-      if (werte.preis_cent === stand.preis_cent && werte.lagerbestand === stand.lagerbestand && werte.ist_aktiv === stand.ist_aktiv) {
+      var werte = { preis_cent: cent, lagerbestand: parseInt(b, 10) };
+      if (werte.preis_cent === stand.preis_cent && werte.lagerbestand === stand.lagerbestand) {
         meldung.textContent = stand.name + ": Keine Änderung.";
-        return;
-      }
-      if (stand.ist_aktiv && !werte.ist_aktiv &&
-          !window.confirm(stand.name + " wird deaktiviert. Es verschwindet aus dem Shop und aus den Warenkörben. Fortfahren?")) {
-        aktiv.checked = stand.ist_aktiv;
-        meldung.textContent = stand.name + ": Deaktivieren abgebrochen, nichts gespeichert.";
         return;
       }
       beschaeftigt = true;
@@ -207,7 +197,7 @@
         stand = zeilen[0];
         zeigeStand();
         meldung.textContent = stand.name + ": gespeichert (Preis " + K.formatEuro(stand.preis_cent) + ", Bestand " +
-          stand.lagerbestand + ", " + (stand.ist_aktiv ? "aktiv" : "inaktiv") + ").";
+          stand.lagerbestand + (stand.ist_aktiv ? ", im Shop sichtbar" : ", Entwurf") + ").";
       }).catch(function (err) {
         if (err && err.code === "verworfen") { return; }
         meldung.textContent = stand.name + ": " + K.fehlertext(err);
@@ -224,6 +214,9 @@
   // Listen und technische Daten folgen auf der Seite "Produkt bearbeiten".
 
   var BILD_MUSTER = /^[a-z0-9]+(-[a-z0-9]+)*\.webp$/;
+  // Startprodukte mit eigener Seite in produkte/ (alle weiteren nutzen produkt.html?slug=…)
+  var FESTE_SEITEN = ["akkuschrauber-w24-compact-18v", "werkzeugkoffer-w24-basic-45-teilig",
+                      "schrauben-duebel-set-universal-w24-150-teilig"];
 
   function pruefeBild(b) {
     return b && typeof b.datei === "string" && BILD_MUSTER.test(b.datei) && istText(b.alt_text) &&
@@ -349,7 +342,7 @@
     { art: "einsatz", titel: "Dafür eignet es sich" },
     { art: "hinweis", titel: "Gut zu wissen" }
   ];
-  var PRODUKT_VOLL = "id, slug, name, kurzbeschreibung, beschreibung, lieferumfang_anmerkung, ist_aktiv, geaendert_am, " +
+  var PRODUKT_VOLL = "id, slug, name, kurzbeschreibung, beschreibung, lieferumfang_anmerkung, preis_cent, bild_datei, ist_aktiv, geaendert_am, " +
     "produkt_infos(id, art, position, inhalt), produkt_daten(id, position, bezeichnung, wert)";
 
   function produktSeite() {
@@ -362,18 +355,61 @@
     var form = $("text-formular");
     var f = { name: $("p-name"), kurz: $("p-kurz"), beschreibung: $("p-beschreibung"), anmerkung: $("p-anmerkung") };
 
+    // Mindest- und Höchstzahlen nach dem Produktschema (wie privat.produkt_fehlende_angaben in cms.sql)
+    var GRENZEN = {
+      "info-lieferumfang": { min: 1, text: "mindestens 1 Eintrag „Das ist dabei“" },
+      "info-einsatz": { min: 2, max: 3, text: "2 bis 3 Einträge „Dafür eignet es sich“" },
+      "info-hinweis": { min: 1, text: "mindestens 1 Eintrag „Gut zu wissen“" },
+      "daten": { min: 1, text: "mindestens 1 technische Angabe" }
+    };
+    var anzahl = {};   // je Liste: Funktion, die die aktuelle Zahl der Einträge liefert
+
     function zeigeKopf() {
       $("produkt-slug").textContent = produkt.slug;
-      $("produkt-aktiv").textContent = produkt.ist_aktiv ? "aktiv (im Shop sichtbar)" : "inaktiv (nicht im Shop)";
-      $("shop-link").href = "produkte/" + produkt.slug + ".html";
+      $("produkt-aktiv").textContent = produkt.ist_aktiv ? "Veröffentlicht (im Shop sichtbar)" : "Entwurf (nicht im Shop)";
+      $("shop-link").href = FESTE_SEITEN.indexOf(produkt.slug) >= 0 ? "produkte/" + produkt.slug + ".html"
+        : "produkt.html?slug=" + encodeURIComponent(produkt.slug);
+      $("shop-link-zeile").hidden = !produkt.ist_aktiv;
+      $("veroeffentlichen").hidden = produkt.ist_aktiv;
+      $("zurueckziehen").hidden = !produkt.ist_aktiv;
       document.title = "Admin: " + produkt.name + " – WERKSTATT24";
     }
 
+    // Was fehlt noch zum Veröffentlichen? (Die Datenbank prüft dasselbe noch einmal.)
+    function fehlendeAngaben() {
+      var fehlt = [];
+      if (!produkt.bild_datei) { fehlt.push("ein gespeichertes Bild aus dem Bildkatalog"); }
+      Object.keys(GRENZEN).forEach(function (id) {
+        var g = GRENZEN[id], n = anzahl[id] ? anzahl[id]() : 0;
+        if (n < g.min || (g.max && n > g.max)) { fehlt.push(g.text + " (zurzeit " + n + ")"); }
+      });
+      return fehlt;
+    }
+
+    function zeigeStatusFehler(titel, punkte) {
+      var box = $("status-fehler");
+      box.replaceChildren();
+      if (!titel) { return; }
+      box.appendChild(neu("p", titel));
+      if (punkte && punkte.length) {
+        var ul = neu("ul");
+        punkte.forEach(function (p) { ul.appendChild(neu("li", p)); });
+        box.appendChild(ul);
+      }
+      box.focus();
+    }
+
     function zeige() {
-      K.anfrage(function (c, s) {
-        return c.from("produkte").select(PRODUKT_VOLL).eq("slug", slug).abortSignal(s);
-      }).then(function (zeilen) {
-        if (!Array.isArray(zeilen)) { throw K.fehler("antwort"); }
+      Promise.all([
+        K.anfrage(function (c, s) {
+          return c.from("produkte").select(PRODUKT_VOLL).eq("slug", slug).abortSignal(s);
+        }),
+        K.anfrage(function (c, s) {
+          return c.from("bilder").select("datei, alt_text, breite, hoehe, ki_generiert").order("datei").abortSignal(s);
+        })
+      ]).then(function (r) {
+        var zeilen = r[0], bilder = r[1];
+        if (!Array.isArray(zeilen) || !Array.isArray(bilder) || !bilder.every(pruefeBild)) { throw K.fehler("antwort"); }
         if (!zeilen.length) {
           K.sperre();
           K.zeigeStatus("Dieses Produkt gibt es nicht. Bitte öffne es über die Produktliste.", true);
@@ -386,8 +422,11 @@
         f.kurz.value = produkt.kurzbeschreibung;
         f.beschreibung.value = produkt.beschreibung;
         f.anmerkung.value = produkt.lieferumfang_anmerkung || "";
+        anzahl = {};
         baueInfos();
         baueDaten();
+        bildAuswahl($("p-bilder"), "p-bild", bilder, produkt.bild_datei);
+        zeigeStatusFehler("");
         $("admin-bereich").hidden = false;
       }).catch(ladeFehler);
     }
@@ -411,6 +450,79 @@
         produkt.lieferumfang_anmerkung = z.lieferumfang_anmerkung; produkt.geaendert_am = z.geaendert_am;
         zeigeKopf();
         return "Die Texte sind gespeichert und im Shop sichtbar.";
+      });
+    });
+
+    // ---- Status: Veröffentlichen und Zurückziehen ----
+    var statusBeschaeftigt = false;
+    function setzeStatus(aktiv, knopf) {
+      if (!produkt || statusBeschaeftigt) { return; }
+      zeigeStatusFehler("");
+      var meldung = $("status-meldung");
+      if (aktiv) {
+        var fehlt = fehlendeAngaben();
+        if (fehlt.length) {
+          meldung.textContent = "";
+          zeigeStatusFehler("Veröffentlichen ist noch nicht möglich. Es fehlt:", fehlt);
+          return;
+        }
+        if (!window.confirm("„" + produkt.name + "“ wird veröffentlicht. Es erscheint sofort im Shop: auf der Startseite, als eigene Produktseite, im Warenkorb und im Chat. Fortfahren?")) {
+          meldung.textContent = "Nicht veröffentlicht.";
+          return;
+        }
+      } else if (!window.confirm("„" + produkt.name + "“ wird zurückgezogen. Es verschwindet sofort aus dem Shop und beim nächsten Öffnen aus den Warenkörben. Gelöscht wird nichts. Fortfahren?")) {
+        meldung.textContent = "Nicht zurückgezogen.";
+        return;
+      }
+      statusBeschaeftigt = true;
+      knopf.setAttribute("aria-disabled", "true");
+      meldung.textContent = aktiv ? "Wird veröffentlicht …" : "Wird zurückgezogen …";
+      K.anfrage(function (c, s) {
+        return c.from("produkte").update({ ist_aktiv: aktiv }).eq("id", produkt.id).eq("geaendert_am", produkt.geaendert_am)
+          .select("id, ist_aktiv, bild_datei, geaendert_am").abortSignal(s);
+      }).then(function (zeilen) {
+        if (!Array.isArray(zeilen) || zeilen.length !== 1 || zeilen[0].ist_aktiv !== aktiv) { throw K.fehler("keine_zeile"); }
+        produkt.ist_aktiv = zeilen[0].ist_aktiv;
+        produkt.geaendert_am = zeilen[0].geaendert_am;
+        zeigeKopf();
+        meldung.textContent = aktiv ? "Veröffentlicht. Das Produkt ist ab dem nächsten Seitenaufruf im Shop sichtbar."
+          : "Zurückgezogen. Das Produkt ist wieder ein Entwurf und nicht mehr im Shop.";
+        (aktiv ? $("zurueckziehen") : $("veroeffentlichen")).focus();
+      }).catch(function (err) {
+        if (err && err.code === "verworfen") { return; }
+        meldung.textContent = "";
+        // Die Meldungen der Veröffentlichungsprüfung (cms.sql) sind verständlich und enthalten keine Daten
+        var text = err && err.code === "23514" && /^(Veröffentlichen nicht möglich|Ein veröffentlichtes Produkt braucht)/.test(err.message || "")
+          ? err.message : K.fehlertext(err);
+        zeigeStatusFehler(aktiv ? "Nicht veröffentlicht." : "Nicht zurückgezogen.", [text]);
+      }).finally(function () {
+        statusBeschaeftigt = false;
+        knopf.removeAttribute("aria-disabled");
+      });
+    }
+    $("veroeffentlichen").addEventListener("click", function () { setzeStatus(true, $("veroeffentlichen")); });
+    $("zurueckziehen").addEventListener("click", function () { setzeStatus(false, $("zurueckziehen")); });
+
+    // ---- Bild ----
+    var bildForm = $("bild-formular");
+    bildForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      if (!produkt) { return; }
+      var gewaehlt = bildForm.querySelector('input[name="p-bild"]:checked');
+      var datei = gewaehlt && gewaehlt.value ? gewaehlt.value : null;
+      if (datei === produkt.bild_datei) { K.leereFehler(bildForm); K.meldung(bildForm, "Keine Änderung, nichts gespeichert."); return; }
+      speichern(bildForm, function (fehler) {
+        if (!datei && produkt.ist_aktiv) {
+          fehler.push({ feld: null, text: "Ein veröffentlichtes Produkt braucht ein Bild. Wähle ein Bild aus oder ziehe das Produkt zuerst zurück." });
+        }
+        return { bild_datei: datei };
+      }, function (c, s, w) {
+        return c.from("produkte").update(w).eq("id", produkt.id).eq("geaendert_am", produkt.geaendert_am)
+          .select("id, bild_datei, geaendert_am").abortSignal(s);
+      }, function (z) {
+        produkt.bild_datei = z.bild_datei;
+        produkt.geaendert_am = z.geaendert_am;
+        return z.bild_datei ? (produkt.ist_aktiv ? "Bild gespeichert und im Shop sichtbar." : "Bild gespeichert.") : "Bild entfernt.";
       });
     });
 
@@ -467,6 +579,8 @@
       var leer = neu("p", "Noch keine Einträge.", "demo-hinweis-klein");
       box.append(liste, leer);
       var eintraege = cfg.eintraege.slice();
+      var grenze = GRENZEN[cfg.id] || {};
+      anzahl[cfg.id] = function () { return eintraege.length; };
 
       function aktualisiereLeer() { leer.hidden = eintraege.length > 0; }
 
@@ -503,6 +617,12 @@
 
         loeschen.addEventListener("click", function () {
           if (K.istBeschaeftigt(g.form)) { return; }
+          // Solange das Produkt veröffentlicht ist, nicht unter die Mindestzahl löschen (die Datenbank prüft das hier nicht)
+          if (produkt && produkt.ist_aktiv && grenze.min && eintraege.length <= grenze.min) {
+            K.zeigeFehler(g.form, [{ feld: null, text: "Nicht gelöscht: Ein veröffentlichtes Produkt braucht " + grenze.text +
+              ". Füge zuerst einen neuen Eintrag hinzu oder ziehe das Produkt zurück." }]);
+            return;
+          }
           if (!window.confirm("Diesen Eintrag wirklich löschen? Das lässt sich nicht rückgängig machen.")) { return; }
           K.beschaeftigt(g.form, true);
           K.anfrage(function (c, s) {
@@ -538,6 +658,9 @@
         e.preventDefault();
         var position = eintraege.reduce(function (m, x) { return Math.max(m, x.position); }, 0) + 1;
         speichern(neuG.form, function (fehler) {
+          if (grenze.max && eintraege.length >= grenze.max) {
+            fehler.push({ feld: null, text: "Nicht hinzugefügt: Hier sind höchstens " + grenze.max + " Einträge vorgesehen. Ändere oder lösche zuerst einen vorhandenen Eintrag." });
+          }
           var w = {};
           cfg.felder.forEach(function (fd) {
             w[fd.name] = K.pruefePflicht($(cfg.id + "-neu-" + fd.name), fd.label, fehler, fd.max);

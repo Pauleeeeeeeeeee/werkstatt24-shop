@@ -41,7 +41,7 @@
   <div class="konto-seite">
     <div class="inhalt">
       <h1>Admin: Produkt bearbeiten</h1>
-      <p class="demo-hinweis-klein">Admin-Bereich des Demo-Shops. Änderungen an Produkten sind sofort im Shop sichtbar.</p>
+      <p class="demo-hinweis-klein">Admin-Bereich des Demo-Shops. Änderungen an veröffentlichten Produkten sind sofort im Shop sichtbar. Entwürfe sieht nur der Admin-Bereich.</p>
       <noscript>
         <p class="daten-hinweis">Anmeldung und Kundenkonto brauchen JavaScript. Bitte schalte JavaScript in deinem Browser ein.</p>
       </noscript>
@@ -69,8 +69,34 @@
         </ul>
       </nav>
         <p class="zurueck"><a href="admin.html">← Zurück zur Produktliste</a></p>
-        <p>Produktkennung (slug, nicht änderbar): <code data-ausgabe id="produkt-slug"></code> · Status: <span data-ausgabe id="produkt-aktiv"></span></p>
-        <p><a id="shop-link" href="index.html#produkte">Im Shop ansehen</a></p>
+        <p>Produktkennung (slug, nicht änderbar): <code data-ausgabe id="produkt-slug"></code></p>
+
+        <section class="konto-abschnitt" aria-labelledby="status-titel">
+          <h2 id="status-titel">Status</h2>
+          <p>Status: <strong data-ausgabe id="produkt-aktiv"></strong></p>
+          <p id="shop-link-zeile" hidden><a id="shop-link" href="index.html#produkte">Im Shop ansehen</a></p>
+          <p class="feld-hinweis">Zum Veröffentlichen braucht das Produkt ein gespeichertes Bild, mindestens 1 Eintrag „Das ist dabei“, 2 bis 3 Einträge „Dafür eignet es sich“, mindestens 1 Eintrag „Gut zu wissen“ und mindestens 1 technische Angabe.</p>
+          <div id="status-fehler" class="formular-fehler" role="alert" tabindex="-1"></div>
+          <div class="karte-knoepfe">
+            <button type="button" class="button" id="veroeffentlichen" hidden>Veröffentlichen</button>
+            <button type="button" class="button-zweit" id="zurueckziehen" hidden>Zurückziehen</button>
+          </div>
+          <p id="status-meldung" class="formular-meldung" role="status" aria-live="polite" data-ausgabe></p>
+        </section>
+
+        <section class="konto-abschnitt" aria-labelledby="bild-titel">
+          <h2 id="bild-titel">Produktbild</h2>
+          <form id="bild-formular" class="formular" method="post" novalidate>
+            <div class="formular-fehler" role="alert" tabindex="-1"></div>
+            <fieldset class="feld bild-auswahl" aria-describedby="p-bild-hinweis">
+              <legend>Produktbild aus dem Bildkatalog</legend>
+              <p class="feld-hinweis" id="p-bild-hinweis">Ein veröffentlichtes Produkt braucht immer ein Bild. Neue Bilder kommen nur über den Bildkatalog in die Auswahl.</p>
+              <div id="p-bilder" data-liste></div>
+            </fieldset>
+            <button type="submit" class="button">Bild speichern</button>
+            <p class="formular-meldung" role="status" aria-live="polite"></p>
+          </form>
+        </section>
 
         <section class="konto-abschnitt" aria-labelledby="texte-titel">
           <h2 id="texte-titel">Texte</h2>
